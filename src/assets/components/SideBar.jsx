@@ -18,7 +18,7 @@ import {
     Avatar,
     Divider,
   } from '@mui/material';
-  import avatarHazem from 'D:\\eng\\Project\\react\\Feed\\src\\assets\\hazem.jpg'
+  import avatarHazem from '../../assets/hazem.jpg'
   
   const menuItems = [
     { label: 'Home', icon: <Home />, active: true },

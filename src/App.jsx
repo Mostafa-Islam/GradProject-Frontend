@@ -1,6 +1,6 @@
 import React from 'react';
 import './App.css'
-import ResponsiveAppBar from '../../Home page/src/HomePage/ResponsiveAppBar'
+import ResponsiveAppBar from './assets/components/ResponsiveAppBar'
 import PostCard from './assets/components/post';
 import posts from './assets/components/posts';
 import { Box } from '@mui/material';
