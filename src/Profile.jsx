@@ -75,13 +75,16 @@ function Profile() {
           {/* Cover Photo */}
           <Box
             sx={{
-              backgroundColor: '#ccc',
-              height: 220,
-              borderRadius: 3,
-              position: 'relative',
-              mb: 10,
+                backgroundImage: `url(${postJinzo})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                height: 220,
+                borderRadius: 3,
+                position: 'relative',
+                mb: 10,
             }}
-          >
+            >
+
             <Avatar
               src= {avatarHazem}
               alt="Profile"
