@@ -1,8 +1,8 @@
 import React from 'react';
 import { Card, CardContent, Typography, Avatar, Box, Divider, Link, IconButton } from '@mui/material';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
-import avatarHazem from 'D:\\eng\\Project\\react\\Feed\\src\\assets\\hazem.jpg'
-import avatarHany from 'D:\\eng\\Project\\react\\Feed\\src\\assets\\hany.jpg'
+import avatarHazem from '../../assets/hazem.jpg'
+import avatarHany from '../../assets/hany.jpg'
 
 const suggestions = [
   { name: 'Omar Ahmed', avatar: avatarHazem },
