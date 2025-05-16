@@ -1,0 +1,160 @@
+import React from 'react';
+import './App.css';
+import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
+import PostCard from './assets/components/post';
+import posts from './assets/components/posts';
+import Sidebar from './assets/components/SideBar';
+import AboutSection from './assets/components/AboutSection';
+import {
+  Box,
+  Avatar,
+  Typography,
+  Tabs,
+  Tab,
+  Paper
+} from '@mui/material';
+import avatarKhalid from './assets/khalid.jpg'
+import avatarHany from './assets/hany.jpg'
+import avatarHazem from './assets/hazem.jpg'
+import postKhalid from './assets/postKhalid.jpg'
+import postJinzo from './assets/jinzo.jpg'
+
+const user = {
+  name: 'Mohamed Hazem',
+  username: 'MohamedHazem',
+  bio: `a passionate traveler and adventure seeker. 🌍
+I've been to over 25 countries and counting, with a love for exploring hidden gems, meeting new people, and embracing diverse cultures.`,
+  location: 'Alexandria, Egypt',
+  joined: 'June 2024',
+  job: 'Sporting scout',
+  relationship: 'Single',
+  preferences: ['Beaches', 'Hiking', 'Camping', 'Skiing', 'Shopping', 'Mountains', 'History'],
+  photos: [
+    postKhalid,
+    avatarHazem,
+    avatarHany,
+    avatarKhalid
+  ]
+};
+
+function Profile() {
+  return (
+    <>
+      <title>Profile</title>
+      <ResponsiveAppBar />
+
+      <Box display="flex" bgcolor="#f0f2f5">
+        {/* Sidebar */}
+        <Box
+          sx={{
+            width: 250,
+            display: { xs: 'none', md: 'block' },
+            position: 'fixed',
+            top: 64,
+            bottom: 0,
+            overflowY: 'auto',
+            borderRight: '1px solid #eee',
+            backgroundColor: '#fff',
+            zIndex: 10,
+          }}
+        >
+          <Sidebar page="profile" />
+        </Box>
+
+        {/* Main Content */}
+        <Box
+          sx={{
+            flexGrow: 1,
+            ml: { md: '250px' },
+            pt: 3,
+            px: { xs: 2, sm: 4, md: 8 },
+            maxWidth: '1300px',
+            width: '100%',
+          }}
+        >
+          {/* Cover Photo */}
+          <Box
+            sx={{
+              backgroundColor: '#ccc',
+              height: 220,
+              borderRadius: 3,
+              position: 'relative',
+              mb: 10,
+            }}
+          >
+            <Avatar
+              src= {avatarHazem}
+              alt="Profile"
+              sx={{
+                width: 120,
+                height: 120,
+                border: '4px solid white',
+                position: 'absolute',
+                bottom: -60,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                boxShadow: 3,
+              }}
+            />
+          </Box>
+
+          {/* Layout */}
+          <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={4}>
+            {/* Left: About Section */}
+            <Box flex={1} maxWidth={{ md: 360 }}>
+              <AboutSection user={user} />
+            </Box>
+
+            {/* Right: Feed Section */}
+            <Box flex={2}>
+              {/* Tabs */}
+              <Paper
+                elevation={1}
+                sx={{
+                  px: 2,
+                  py: 1,
+                  mb: 3,
+                  borderRadius: 2,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  background: '#fff'
+                }}
+              >
+                <Tabs
+                  value={0}
+                  textColor="primary"
+                  indicatorColor="primary"
+                  sx={{
+                    '& .MuiTab-root': {
+                      textTransform: 'none',
+                      fontWeight: 600,
+                      fontSize: '16px',
+                      mr: 3,
+                    },
+                  }}
+                >
+                  <Tab label="Posts" />
+                  <Tab label="Photos/videos" />
+                  <Tab label="Friends" />
+                </Tabs>
+                <Typography variant="body2" color="text.secondary">
+                  200
+                </Typography>
+              </Paper>
+
+              {/* Posts */}
+              {posts.map((post, i) => (
+                <Box key={i} mb={3}>
+                  <PostCard post={post} />
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    </>
+  );
+}
+
+export default Profile;

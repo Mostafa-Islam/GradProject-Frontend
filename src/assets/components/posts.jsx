@@ -1,8 +1,8 @@
-import avatarKhalid from 'D:\\eng\\Project\\react\\Feed\\src\\assets\\khalid.jpg'
-import avatarHany from 'D:\\eng\\Project\\react\\Feed\\src\\assets\\hany.jpg'
-import avatarHazem from 'D:\\eng\\Project\\react\\Feed\\src\\assets\\hazem.jpg'
-import postKhalid from 'D:\\eng\\Project\\react\\Feed\\src\\assets\\postKhalid.jpg'
-import postHazem from 'D:\\eng\\Project\\react\\Feed\\src\\assets\\video.mp4'
+import avatarKhalid from '../../assets/khalid.jpg'
+import avatarHany from '../../assets/hany.jpg'
+import avatarHazem from '../../assets/hazem.jpg'
+import postKhalid from '../../assets/postKhalid.jpg'
+import postJinzo from '../../assets/jinzo.jpg'
 
 const posts = [{
     user: {
@@ -27,13 +27,13 @@ const posts = [{
   },
   {
     user: {
-      name: 'Mohamed Hazem',
+      name: 'Omar Ahmed',
       avatar: avatarHazem,
     },
     time: new Date('2025-04-27T18:45:00'),
-    contentType: 'video',
-    contentSrc: postHazem, 
-    text: 'See my video from my trip to Idku',
+    contentType: 'image',
+    contentSrc: postJinzo, 
+    text: 'See my video from my trip to Rasheed',
   },
   {
     user: {
