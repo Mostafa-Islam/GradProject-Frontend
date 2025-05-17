@@ -1,3 +1,5 @@
+import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home,
   Search,
@@ -18,8 +20,9 @@ import {
   Avatar,
   Divider,
 } from '@mui/material';
-import avatarHazem from '../../assets/hazem.jpg';
-import { useNavigate, useLocation } from 'react-router-dom';
+import avatarHazem from '../hazem.jpg';
+import CreatePost from './CreatePost';
+import { usePostContext } from '../context/PostContext';
 
 const menuItems = [
   { label: 'Home', icon: <Home />, path: '/feed' },
@@ -27,23 +30,39 @@ const menuItems = [
   { label: 'Notification', icon: <Notifications />, path: '/notifications' },
   { label: 'Messages', icon: <Message />, path: '/messages' },
   { label: 'Friend Requests', icon: <PersonAdd />, path: '/friends' },
-  { label: 'Post', icon: <AddBox />, path: '/post' },
+  // 'Post' is handled separately below
   { label: 'Groups', icon: <Groups />, path: '/groups' },
 ];
 
-function Sidebar() {
+function Sidebar({ page }) {
+  const [showCreatePost, setShowCreatePost] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const { addPost } = usePostContext();
+
+  const handleOpenCreatePost = () => {
+    setShowCreatePost(true);
+  };
+
+  const handleCloseCreatePost = () => {
+    setShowCreatePost(false);
+  };
+
+  const handlePostCreated = (newPost) => {
+    console.log("Sidebar received new post:", newPost);
+    // Use the context to add the new post
+    addPost(newPost);
+    // Navigate to profile to see the new post
+    navigate('/profile');
+  };
 
   return (
     <Box
       sx={{
-        width: 250,
-        height: '50vh',
+        height: '100%',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        borderRight: '1px solid #e0e0e0',
         bgcolor: 'background.paper',
       }}
     >
@@ -52,8 +71,21 @@ function Sidebar() {
           {menuItems.map(({ label, icon, path }) => (
             <ListItem key={label} disablePadding>
               <ListItemButton
-                selected={location.pathname === path}
+                selected={location.pathname === path || (page === 'feed' && path === '/feed') || (page === 'profile' && path === '/profile')}
                 onClick={() => navigate(path)}
+                sx={{
+                  borderRadius: '8px',
+                  mx: 1,
+                  '&.Mui-selected': {
+                    backgroundColor: '#e6f0ff',
+                    '&:hover': {
+                      backgroundColor: '#d9e6ff',
+                    }
+                  },
+                  '&:hover': {
+                    backgroundColor: '#f0f2f5',
+                  }
+                }}
               >
                 <ListItemIcon>{icon}</ListItemIcon>
                 <ListItemText primary={label} />
@@ -61,11 +93,47 @@ function Sidebar() {
             </ListItem>
           ))}
 
+          {/* Post Button - Special handling for opening the dialog */}
+          <ListItem disablePadding>
+            <ListItemButton 
+              onClick={handleOpenCreatePost}
+              sx={{
+                borderRadius: '8px',
+                mx: 1,
+                '&:hover': { 
+                  backgroundColor: '#f0f2f5',
+                },
+                '&.Mui-selected': {
+                  backgroundColor: '#e6f0ff',
+                  '&:hover': {
+                    backgroundColor: '#d9e6ff',
+                  }
+                }
+              }}
+            >
+              <ListItemIcon><AddBox /></ListItemIcon>
+              <ListItemText primary="Post" />
+            </ListItemButton>
+          </ListItem>
+
           {/* Profile Button */}
           <ListItem disablePadding>
             <ListItemButton
-              selected={location.pathname === '/profile'}
+              selected={location.pathname === '/profile' || page === 'profile'}
               onClick={() => navigate('/profile')}
+              sx={{
+                borderRadius: '8px',
+                mx: 1,
+                '&.Mui-selected': {
+                  backgroundColor: '#e6f0ff',
+                  '&:hover': {
+                    backgroundColor: '#d9e6ff',
+                  }
+                },
+                '&:hover': {
+                  backgroundColor: '#f0f2f5',
+                }
+              }}
             >
               <ListItemIcon>
                 <Avatar
@@ -84,7 +152,15 @@ function Sidebar() {
         <Divider />
         <List>
           <ListItem disablePadding>
-            <ListItemButton>
+            <ListItemButton
+              sx={{
+                borderRadius: '8px',
+                mx: 1,
+                '&:hover': {
+                  backgroundColor: '#f0f2f5',
+                }
+              }}
+            >
               <ListItemIcon>
                 <Menu />
               </ListItemIcon>
@@ -93,6 +169,13 @@ function Sidebar() {
           </ListItem>
         </List>
       </Box>
+
+      {/* Create Post Dialog */}
+      <CreatePost 
+        open={showCreatePost} 
+        onClose={handleCloseCreatePost} 
+        onPostCreated={handlePostCreated} 
+      />
     </Box>
   );
 }

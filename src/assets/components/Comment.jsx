@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Box, TextField, Typography, List, ListItem,
-  ListItemAvatar, Avatar, ListItemText, IconButton
+  ListItemAvatar, Avatar, ListItemText, IconButton, Popover
 } from '@mui/material';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import FavoriteIcon from '@mui/icons-material/Favorite';
-import userAvatar from '../../assets/khalid.jpg'; // Import your profile picture
+import SendIcon from '@mui/icons-material/Send';
+import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
+import userAvatar from '../../assets/khalid.jpg';
+import EmojiPicker from 'emoji-picker-react';
 
 function timeAgo(date) {
   const now = new Date();
@@ -30,6 +33,42 @@ function timeAgo(date) {
 }
 
 function ReplyItem({ reply, onLikeReply, likedReplies, onReplyToReply, replyToReplyId, onReplyTextChange, replyToReplyText, onSubmitReplyToReply, parentUsername }) {
+  const [emojiAnchorEl, setEmojiAnchorEl] = useState(null);
+  const replyInputRef = useRef(null);
+
+  const handleEmojiClick = (event) => {
+    setEmojiAnchorEl(event.currentTarget);
+  };
+
+  const handleEmojiClose = () => {
+    setEmojiAnchorEl(null);
+  };
+
+  // Handle emoji selection for reply
+  const onEmojiSelect = (emojiObject) => {
+    const emoji = emojiObject.emoji;
+    const inputField = replyInputRef.current;
+    
+    // Insert emoji at cursor position or at the end
+    if (inputField) {
+      const start = inputField.selectionStart || replyToReplyText.length;
+      const end = inputField.selectionEnd || replyToReplyText.length;
+      const newText = replyToReplyText.substring(0, start) + emoji + replyToReplyText.substring(end);
+      onReplyTextChange(newText);
+      
+      // Set cursor position after the inserted emoji
+      setTimeout(() => {
+        inputField.selectionStart = inputField.selectionEnd = start + emoji.length;
+        inputField.focus();
+      }, 0);
+    } else {
+      // Fallback if direct insertion isn't possible
+      onReplyTextChange(prevText => prevText + emoji);
+    }
+    
+    handleEmojiClose();
+  };
+
   return (
     <Box sx={{ 
       borderLeft: '2px solid #e6f2ff', 
@@ -73,25 +112,43 @@ function ReplyItem({ reply, onLikeReply, likedReplies, onReplyToReply, replyToRe
           }
           secondary={
             <Box>
-              <Typography sx={{ whiteSpace: 'normal', fontSize: 13, mb: 0.5, mt: 0.5 }}>
+              <Typography sx={{ 
+                whiteSpace: 'normal', 
+                fontSize: 13, 
+                mb: 0.5, 
+                mt: 0.5,
+                wordWrap: 'break-word',    
+                overflowWrap: 'break-word', 
+                wordBreak: 'break-word',   
+                maxWidth: '100%'           
+              }}>
                 {reply.text}
               </Typography>
               
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <IconButton
-                  size="small"
-                  onClick={() => onLikeReply(reply.id)}
-                  sx={{
-                    padding: "0px",
-                    color: likedReplies[reply.id] ? '#d32f2f' : '#65676B',
-                    '&:hover': { color: '#d32f2f', background: 'transparent' }
-                  }}
-                >
-                  {likedReplies[reply.id] ? 
-                    <FavoriteIcon sx={{ fontSize: 16 }} /> : 
-                    <FavoriteBorderIcon sx={{ fontSize: 16 }} />
-                  }
-                </IconButton>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <IconButton
+                    size="small"
+                    onClick={() => onLikeReply(reply.id)}
+                    sx={{
+                      padding: "0px",
+                      color: likedReplies[reply.id] ? '#d32f2f' : '#65676B',
+                      '&:hover': { color: '#d32f2f', background: 'transparent' }
+                    }}
+                  >
+                    {likedReplies[reply.id] ? 
+                      <FavoriteIcon sx={{ fontSize: 16 }} /> : 
+                      <FavoriteBorderIcon sx={{ fontSize: 16 }} />
+                    }
+                  </IconButton>
+                  <Typography 
+                    variant="caption" 
+                    color="text.secondary" 
+                    sx={{ fontSize: 11, ml: 0.5 }}
+                  >
+                    {reply.likeCount || 0}
+                  </Typography>
+                </Box>
                 <Typography
                   variant="body2"
                   sx={{
@@ -115,40 +172,80 @@ function ReplyItem({ reply, onLikeReply, likedReplies, onReplyToReply, replyToRe
       
       {replyToReplyId === reply.id && (
         <Box sx={{ pl: 3, pr: 1, mb: 1.5 }}>
-          <TextField
-            fullWidth
-            size="small"
-            autoFocus
-            placeholder={`Reply to ${reply.user}...`}
-            value={replyToReplyText}
-            onChange={e => onReplyTextChange(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                onSubmitReplyToReply(reply.id, reply.user);
-              }
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <TextField
+              fullWidth
+              size="small"
+              autoFocus
+              placeholder={`Reply to ${reply.user}...`}
+              value={replyToReplyText}
+              onChange={e => onReplyTextChange(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  onSubmitReplyToReply(reply.id, reply.user);
+                }
+              }}
+              variant="outlined"
+              inputRef={replyInputRef}
+              sx={{ 
+                backgroundColor: '#f0f2f5',
+                '& .MuiOutlinedInput-root': {
+                  '& fieldset': {
+                    borderColor: 'transparent',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: 'transparent',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#1976d2',
+                    borderWidth: '1px',
+                  },
+                }
+              }}
+              InputProps={{ 
+                style: { color: '#000', fontSize: 13 },
+                sx: { py: 0.5, px: 1 }
+              }}
+            />
+            <IconButton 
+              color="warning"
+              onClick={handleEmojiClick}
+              sx={{ ml: 0.5 }}
+            >
+              <EmojiEmotionsIcon fontSize="small" />
+            </IconButton>
+            <IconButton 
+              color="primary"
+              onClick={() => onSubmitReplyToReply(reply.id, reply.user)}
+              disabled={!replyToReplyText.trim()}
+              sx={{ ml: 0.5 }}
+            >
+              <SendIcon fontSize="small" />
+            </IconButton>
+          </Box>
+          
+          {/* Emoji Picker Popover */}
+          <Popover
+            open={Boolean(emojiAnchorEl)}
+            anchorEl={emojiAnchorEl}
+            onClose={handleEmojiClose}
+            anchorOrigin={{
+              vertical: 'top',
+              horizontal: 'center',
             }}
-            variant="outlined"
-            sx={{ 
-              backgroundColor: '#f0f2f5',
-              '& .MuiOutlinedInput-root': {
-                '& fieldset': {
-                  borderColor: 'transparent',
-                },
-                '&:hover fieldset': {
-                  borderColor: 'transparent',
-                },
-                '&.Mui-focused fieldset': {
-                  borderColor: '#1976d2',
-                  borderWidth: '1px',
-                },
-              }
+            transformOrigin={{
+              vertical: 'bottom',
+              horizontal: 'center',
             }}
-            InputProps={{ 
-              style: { color: '#000', fontSize: 13 },
-              sx: { py: 0.5, px: 1 }
-            }}
-          />
+          >
+            <EmojiPicker 
+              onEmojiClick={onEmojiSelect} 
+              searchDisabled={false}
+              width={280}
+              height={350}
+            />
+          </Popover>
         </Box>
       )}
     </Box>
@@ -165,6 +262,10 @@ export default function CommentSection({ comments, setComments }) {
   const [replyToReplyText, setReplyToReplyText] = useState('');
   const [replyingTo, setReplyingTo] = useState('');
   const [expandedReplies, setExpandedReplies] = useState({});
+  const [emojiAnchorEl, setEmojiAnchorEl] = useState(null);
+  const [replyEmojiAnchorEl, setReplyEmojiAnchorEl] = useState(null);
+  const commentInputRef = useRef(null);
+  const replyInputRef = useRef(null);
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -178,10 +279,11 @@ export default function CommentSection({ comments, setComments }) {
     const newComment = {
       id: Date.now(),
       user: 'You',
-      avatar: userAvatar, // Use your profile picture here
+      avatar: userAvatar,
       text: comment.trim(),
       time: new Date().toISOString(),
       replies: [],
+      likeCount: 0
     };
     setComments([newComment, ...comments]);
     setComment('');
@@ -189,10 +291,49 @@ export default function CommentSection({ comments, setComments }) {
 
   const toggleLike = (id) => {
     setLikedComments((prev) => ({ ...prev, [id]: !prev[id] }));
+    
+    // Update like count in the comments
+    setComments(comments.map(comment => {
+      if (comment.id === id) {
+        const newLikeCount = (comment.likeCount || 0) + (likedComments[id] ? -1 : 1);
+        return {
+          ...comment,
+          likeCount: Math.max(0, newLikeCount) // Ensure count doesn't go below 0
+        };
+      }
+      return comment;
+    }));
   };
 
   const toggleLikeReply = (id) => {
     setLikedReplies((prev) => ({ ...prev, [id]: !prev[id] }));
+    
+    // Find which comment contains this reply and update the like count
+    setComments(comments.map(comment => {
+      // Check if this comment has the reply
+      const replyIndex = comment.replies.findIndex(reply => reply.id === id);
+      
+      if (replyIndex >= 0) {
+        // This comment contains the reply we want to update
+        const updatedReplies = [...comment.replies];
+        const reply = updatedReplies[replyIndex];
+        
+        // If not previously liked, increment; otherwise decrement
+        const newLikeCount = (reply.likeCount || 0) + (likedReplies[id] ? -1 : 1);
+        
+        updatedReplies[replyIndex] = {
+          ...reply,
+          likeCount: Math.max(0, newLikeCount) // Ensure count doesn't go below 0
+        };
+        
+        return {
+          ...comment,
+          replies: updatedReplies
+        };
+      }
+      
+      return comment;
+    }));
   };
 
   const handleReply = (id) => {
@@ -221,6 +362,74 @@ export default function CommentSection({ comments, setComments }) {
     }));
   };
 
+  // Handle emoji picker for main comment
+  const handleEmojiClick = (event) => {
+    setEmojiAnchorEl(event.currentTarget);
+  };
+
+  const handleEmojiClose = () => {
+    setEmojiAnchorEl(null);
+  };
+
+  // Handle emoji selection for main comment
+  const onEmojiSelect = (emojiObject) => {
+    const emoji = emojiObject.emoji;
+    const inputField = commentInputRef.current;
+    
+    // Insert emoji at cursor position or at the end
+    if (inputField) {
+      const start = inputField.selectionStart || comment.length;
+      const end = inputField.selectionEnd || comment.length;
+      const newText = comment.substring(0, start) + emoji + comment.substring(end);
+      setComment(newText);
+      
+      // Set cursor position after the inserted emoji
+      setTimeout(() => {
+        inputField.selectionStart = inputField.selectionEnd = start + emoji.length;
+        inputField.focus();
+      }, 0);
+    } else {
+      // Fallback if direct insertion isn't possible
+      setComment(prevText => prevText + emoji);
+    }
+    
+    handleEmojiClose();
+  };
+
+  // Handle emoji picker for reply
+  const handleReplyEmojiClick = (event) => {
+    setReplyEmojiAnchorEl(event.currentTarget);
+  };
+
+  const handleReplyEmojiClose = () => {
+    setReplyEmojiAnchorEl(null);
+  };
+
+  // Handle emoji selection for reply
+  const onReplyEmojiSelect = (emojiObject) => {
+    const emoji = emojiObject.emoji;
+    const inputField = replyInputRef.current;
+    
+    // Insert emoji at cursor position or at the end
+    if (inputField) {
+      const start = inputField.selectionStart || replyText.length;
+      const end = inputField.selectionEnd || replyText.length;
+      const newText = replyText.substring(0, start) + emoji + replyText.substring(end);
+      setReplyText(newText);
+      
+      // Set cursor position after the inserted emoji
+      setTimeout(() => {
+        inputField.selectionStart = inputField.selectionEnd = start + emoji.length;
+        inputField.focus();
+      }, 0);
+    } else {
+      // Fallback if direct insertion isn't possible
+      setReplyText(prevText => prevText + emoji);
+    }
+    
+    handleReplyEmojiClose();
+  };
+
   // Flat structure for all replies
   const submitReply = (parentId) => {
     if (replyText.trim() === '') return;
@@ -228,11 +437,12 @@ export default function CommentSection({ comments, setComments }) {
     const newReply = {
       id: Date.now(),
       user: 'You',
-      avatar: userAvatar, // Use your profile picture here
+      avatar: userAvatar,
       text: replyText.trim(),
       time: new Date().toISOString(),
       parentId: parentId,
       parentType: 'comment',
+      likeCount: 0
     };
     
     setComments(comments =>
@@ -271,12 +481,13 @@ export default function CommentSection({ comments, setComments }) {
     const newReply = {
       id: Date.now(),
       user: 'You',
-      avatar: userAvatar, // Use your profile picture here
+      avatar: userAvatar,
       text: replyToReplyText.trim(),
       time: new Date().toISOString(),
       parentId: parentReplyId,
       parentType: 'reply',
-      replyingTo: replyingToUsername
+      replyingTo: replyingToUsername,
+      likeCount: 0
     };
     
     setComments(comments =>
@@ -306,7 +517,7 @@ export default function CommentSection({ comments, setComments }) {
           </Typography>
         ) : (
           <List dense>
-            {comments.map(({ id, user, avatar, text, time, replies }) => {
+            {comments.map(({ id, user, avatar, text, time, replies, likeCount = 0 }) => {
               const shouldShowReplies = expandedReplies[id] || false;
               
               return (
@@ -334,19 +545,35 @@ export default function CommentSection({ comments, setComments }) {
                       }
                       secondary={
                         <Box>
-                          <Typography sx={{ whiteSpace: 'normal', mb: 0.5 }}>{text}</Typography>
+                          <Typography sx={{ 
+                            whiteSpace: 'normal', 
+                            mb: 0.5,
+                            wordWrap: 'break-word',
+                            overflowWrap: 'break-word',
+                            wordBreak: 'break-word',
+                            maxWidth: '100%'
+                          }}>{text}</Typography>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <IconButton
-                              size="small"
-                              onClick={() => toggleLike(id)}
-                              sx={{
-                                padding: "2px",
-                                color: likedComments[id] ? '#d32f2f' : '#65676B',
-                                '&:hover': { color: '#d32f2f', background: 'transparent' }
-                              }}
-                            >
-                              {likedComments[id] ? <FavoriteIcon fontSize="small" /> : <FavoriteBorderIcon fontSize="small" />}
-                            </IconButton>
+                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                              <IconButton
+                                size="small"
+                                onClick={() => toggleLike(id)}
+                                sx={{
+                                  padding: "2px",
+                                  color: likedComments[id] ? '#d32f2f' : '#65676B',
+                                  '&:hover': { color: '#d32f2f', background: 'transparent' }
+                                }}
+                              >
+                                {likedComments[id] ? <FavoriteIcon fontSize="small" /> : <FavoriteBorderIcon fontSize="small" />}
+                              </IconButton>
+                              <Typography 
+                                variant="caption" 
+                                color="text.secondary" 
+                                sx={{ fontSize: 12, ml: 0.5 }}
+                              >
+                                {likeCount}
+                              </Typography>
+                            </Box>
                             <Typography
                               variant="body2"
                               sx={{
@@ -366,18 +593,58 @@ export default function CommentSection({ comments, setComments }) {
                           
                           {replyAnchor === id && (
                             <Box sx={{ pl: 5, pr: 2, mt: 1 }}>
-                              <TextField
-                                fullWidth
-                                size="small"
-                                autoFocus
-                                placeholder="Write a reply and press Enter to send..."
-                                value={replyText}
-                                onChange={e => setReplyText(e.target.value)}
-                                onKeyDown={e => handleReplyKeyPress(e, id)}
-                                variant="outlined"
-                                sx={{ backgroundColor: '#f8f8fa' }}
-                                InputProps={{ style: { color: '#000', fontSize: 14 } }}
-                              />
+                              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                <TextField
+                                  fullWidth
+                                  size="small"
+                                  autoFocus
+                                  placeholder="Write a reply..."
+                                  value={replyText}
+                                  onChange={e => setReplyText(e.target.value)}
+                                  onKeyDown={e => handleReplyKeyPress(e, id)}
+                                  variant="outlined"
+                                  inputRef={replyInputRef}
+                                  sx={{ backgroundColor: '#f8f8fa' }}
+                                  InputProps={{ style: { color: '#000', fontSize: 14 } }}
+                                />
+                                <IconButton 
+                                  color="warning"
+                                  onClick={handleReplyEmojiClick}
+                                  sx={{ ml: 0.5 }}
+                                >
+                                  <EmojiEmotionsIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton 
+                                  color="primary"
+                                  onClick={() => submitReply(id)}
+                                  disabled={!replyText.trim()}
+                                  sx={{ ml: 0.5 }}
+                                >
+                                  <SendIcon fontSize="small" />
+                                </IconButton>
+                              </Box>
+                              
+                              {/* Emoji Picker Popover for Reply */}
+                              <Popover
+                                open={Boolean(replyEmojiAnchorEl)}
+                                anchorEl={replyEmojiAnchorEl}
+                                onClose={handleReplyEmojiClose}
+                                anchorOrigin={{
+                                  vertical: 'top',
+                                  horizontal: 'center',
+                                }}
+                                transformOrigin={{
+                                  vertical: 'bottom',
+                                  horizontal: 'center',
+                                }}
+                              >
+                                <EmojiPicker 
+                                  onEmojiClick={onReplyEmojiSelect} 
+                                  searchDisabled={false}
+                                  width={280}
+                                  height={350}
+                                />
+                              </Popover>
                             </Box>
                           )}
                           
@@ -450,26 +717,68 @@ export default function CommentSection({ comments, setComments }) {
             mt: 0.5
           }} 
         />
-        <TextField
-          fullWidth
-          multiline
-          minRows={1}
-          maxRows={3}
-          placeholder="Write a comment and press Enter to send..."
-          variant="outlined"
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          onKeyDown={handleKeyPress}
-          sx={{ 
-            backgroundColor: '#f5f5f7',
-            borderRadius: 1,
-            '& .MuiOutlinedInput-root': {
-              p: '8px 10px',
-            }
-          }}
-          InputProps={{ style: { color: '#000' } }}
-        />
+        <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+          <TextField
+            fullWidth
+            multiline
+            minRows={1}
+            maxRows={3}
+            placeholder="Write a comment..."
+            variant="outlined"
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            onKeyDown={handleKeyPress}
+            inputRef={commentInputRef}
+            sx={{ 
+              backgroundColor: '#f5f5f7',
+              borderRadius: 1,
+              '& .MuiOutlinedInput-root': {
+                p: '8px 10px',
+              }
+            }}
+            InputProps={{ style: { color: '#000' } }}
+          />
+          <IconButton 
+            color="warning"
+            onClick={handleEmojiClick}
+            sx={{ ml: 1 }}
+            aria-label="Add emoji"
+          >
+            <EmojiEmotionsIcon />
+          </IconButton>
+          <IconButton 
+            color="primary"
+            onClick={submitComment}
+            disabled={!comment.trim()}
+            sx={{ ml: 1 }}
+            aria-label="Post comment"
+          >
+            <SendIcon />
+          </IconButton>
+        </Box>
       </Box>
+      
+      {/* Emoji Picker Popover for Main Comment */}
+      <Popover
+        open={Boolean(emojiAnchorEl)}
+        anchorEl={emojiAnchorEl}
+        onClose={handleEmojiClose}
+        anchorOrigin={{
+          vertical: 'top',
+          horizontal: 'center',
+        }}
+        transformOrigin={{
+          vertical: 'bottom',
+          horizontal: 'center',
+        }}
+      >
+        <EmojiPicker 
+          onEmojiClick={onEmojiSelect} 
+          searchDisabled={false}
+          width={280}
+          height={350}
+        />
+      </Popover>
     </Box>
   );
 }

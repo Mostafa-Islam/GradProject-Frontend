@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import './App.css';
 import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
 import PostCard from './assets/components/post';
-import posts from './assets/components/posts';
 import Sidebar from './assets/components/SideBar';
 import AboutSection from './assets/components/AboutSection';
 import {
@@ -18,6 +17,7 @@ import avatarHany from './assets/hany.jpg'
 import avatarHazem from './assets/hazem.jpg'
 import postKhalid from './assets/postKhalid.jpg'
 import postJinzo from './assets/jinzo.jpg'
+import { usePostContext } from './assets/context/PostContext';
 
 const user = {
   name: 'Mohamed Hazem',
@@ -38,6 +38,34 @@ I've been to over 25 countries and counting, with a love for exploring hidden ge
 };
 
 function Profile() {
+  // Get posts from context
+  const { posts } = usePostContext();
+  
+  // Debug: Log posts from context when component mounts or posts change
+  useEffect(() => {
+    console.log('Posts from context:', posts);
+  }, [posts]);
+  
+  // Filter posts for the current user
+  // Be inclusive in what we consider "user's posts"
+  const userPosts = posts.filter(post => {
+    // Check for typical names from new posts or the current user
+    const isUserPost = 
+      post.user.name === 'You' || 
+      post.user.name === 'Mohamed Hazem' || 
+      post.user.name === user.name;
+    
+    // Log for debugging
+    if (isUserPost) {
+      console.log('Found user post:', post);
+    }
+    
+    return isUserPost;
+  });
+  
+  // Post count
+  const postCount = userPosts.length;
+
   return (
     <>
       <title>Profile</title>
@@ -142,16 +170,32 @@ function Profile() {
                   <Tab label="Friends" />
                 </Tabs>
                 <Typography variant="body2" color="text.secondary">
-                  200
+                  {postCount}
                 </Typography>
               </Paper>
 
               {/* Posts */}
-              {posts.map((post, i) => (
-                <Box key={i} mb={3}>
-                  <PostCard post={post} />
-                </Box>
-              ))}
+              {userPosts.length > 0 ? (
+                userPosts.map((post, i) => (
+                  <Box key={i} mb={3}>
+                    <PostCard post={post} />
+                  </Box>
+                ))
+              ) : (
+                <Paper
+                  elevation={1}
+                  sx={{
+                    p: 4,
+                    textAlign: 'center',
+                    borderRadius: 2,
+                    background: '#fff'
+                  }}
+                >
+                  <Typography variant="body1" color="text.secondary">
+                    No posts yet. Click the Post button in the sidebar to create your first post!
+                  </Typography>
+                </Paper>
+              )}
             </Box>
           </Box>
         </Box>

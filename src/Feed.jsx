@@ -2,7 +2,7 @@ import React from 'react';
 import './App.css'
 import ResponsiveAppBar from './assets/components/ResponsiveAppBar'
 import PostCard from './assets/components/post';
-import posts from './assets/components/posts';
+import {initialPosts} from './assets/context/PostContext';
 import { Box } from '@mui/material';
 import People from './assets/components/People';
 import Sidebar from './assets/components/SideBar';
@@ -45,7 +45,7 @@ function Feed() {
   
           {/* Posts Section */}
           <Box flex={1} overflow="auto">
-            {posts.map((post, i) => (
+            {initialPosts.map((post, i) => (
               <PostCard key={i} post={post} />
             ))}
           </Box>
