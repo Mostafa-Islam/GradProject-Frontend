@@ -65,7 +65,6 @@ function Feed() {
           </Box>
         </Box>
       </Box>
-      <CurrencyConverter />
     </>
   );  
   

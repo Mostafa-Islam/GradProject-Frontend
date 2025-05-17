@@ -11,14 +11,20 @@ import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import Tooltip from '@mui/material/Tooltip';
 import MenuItem from '@mui/material/MenuItem';
-import Logo from '../../assets/logo.png'
+import Modal from '@mui/material/Modal';
+import Backdrop from '@mui/material/Backdrop';
+import Fade from '@mui/material/Fade';
+import CloseIcon from '@mui/icons-material/Close'; // Import CloseIcon
+import Logo from '../../assets/logo.png';
+import CurrencyConverter from './Currency'; // Import the CurrencyConverter component
 
 const pages = ['Discover', 'Trip Planner', 'Feed', 'Trending Trips'];
-const settings = ['Profile', 'Logout'];
+const settings = ['Profile', 'Currency Converter', 'Logout']; // Added Currency Converter between Profile and Logout
 
 function ResponsiveAppBar() {
   const [anchorElNav, setAnchorElNav] = React.useState(null);
   const [anchorElUser, setAnchorElUser] = React.useState(null);
+  const [converterOpen, setConverterOpen] = React.useState(false); // State for currency converter modal
 
   const handleOpenNavMenu = (event) => {
     setAnchorElNav(event.currentTarget);
@@ -33,6 +39,20 @@ function ResponsiveAppBar() {
 
   const handleCloseUserMenu = () => {
     setAnchorElUser(null);
+  };
+
+  // Handle menu item clicks
+  const handleMenuItemClick = (setting) => {
+    if (setting === 'Currency Converter') {
+      setConverterOpen(true);
+    }
+    // Handle other menu items as needed
+    handleCloseUserMenu();
+  };
+
+  // Close the currency converter modal
+  const handleCloseConverter = () => {
+    setConverterOpen(false);
   };
 
   return (
@@ -88,10 +108,9 @@ function ResponsiveAppBar() {
                 key={page}
                 sx={{
                   my: 2, mx: {
-                    md: '1px',  // Margin for medium screens (md)
-                    lg: '10 px',  // Margin for large screens (lg)
+                    md: '1px',
+                    lg: '10px',
                   }, color: '#1E1E1E', textTransform: 'capitalize', fontWeight: 600, '&:hover': { backgroundColor: 'transparent', color: '#147DFF', transition: 'color 0.3s ease' }
-
                 }}
               >
                 {page}
@@ -119,18 +138,18 @@ function ResponsiveAppBar() {
                 width: '160px',
                 height: 'auto',
                 cursor: 'pointer',
-                transition: 'transform 0.3s ease', // Smooth transition
+                transition: 'transform 0.3s ease',
                 '&:hover': {
-                  transform: 'scale(1.2)', // Scaling effect
-                  transformOrigin: 'center', // Ensure scaling happens from the center
-                  transition: 'transform 0.3s ease', // Smooth transition
+                  transform: 'scale(1.2)',
+                  transformOrigin: 'center',
+                  transition: 'transform 0.3s ease',
                   backgroundColor: 'transparent',
                 },
               }}
             />
           </IconButton>
 
-          {/* SHOULD BE LOGIN OR PROFILE PICTURE IF SIGNED IN */}
+          {/* User menu with profile and currency converter */}
           <Box sx={{ flexGrow: 1, display: 'flex', justifyContent: 'flex-end' }}>
             <Tooltip title="Open settings">
               <IconButton onClick={handleOpenUserMenu} >
@@ -154,7 +173,7 @@ function ResponsiveAppBar() {
               onClose={handleCloseUserMenu}
             >
               {settings.map((setting) => (
-                <MenuItem key={setting} onClick={handleCloseUserMenu}>
+                <MenuItem key={setting} onClick={() => handleMenuItemClick(setting)}>
                   <Typography sx={{ textAlign: 'center', fontWeight: 700, }}>{setting}</Typography>
                 </MenuItem>
               ))}
@@ -162,8 +181,63 @@ function ResponsiveAppBar() {
           </Box>
         </Toolbar>
       </Container>
-    </AppBar >
 
+      {/* Currency Converter Modal */}
+      <Modal
+        aria-labelledby="currency-converter-modal"
+        aria-describedby="currency-converter-description"
+        open={converterOpen}
+        onClose={handleCloseConverter}
+        closeAfterTransition
+        slots={{ backdrop: Backdrop }}
+        slotProps={{
+          backdrop: {
+            sx: {
+              backgroundColor: 'rgba(255, 255, 255, 0.7)',
+              backdropFilter: 'blur(5px)',
+            },
+          }
+        }}
+      >
+        <Fade in={converterOpen}>
+          <Box sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            maxWidth: 500,
+            width: '90%',
+            bgcolor: 'background.paper',
+            boxShadow: 24,
+            p: 4,
+            borderRadius: 2,
+            outline: 'none',
+            position: 'relative', // Required for absolute positioning of the X button
+          }}>
+            {/* Close (X) button in the top right */}
+            <IconButton
+              aria-label="close"
+              onClick={handleCloseConverter}
+              sx={{
+                position: 'absolute',
+                right: 8,
+                top: 8,
+                color: (theme) => theme.palette.grey[500],
+                '&:hover': {
+                  color: '#147DFF',
+                  backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                },
+              }}
+            >
+              <CloseIcon />
+            </IconButton>
+            
+            <CurrencyConverter />
+          </Box>
+        </Fade>
+      </Modal>
+    </AppBar>
   );
 }
+
 export default ResponsiveAppBar;

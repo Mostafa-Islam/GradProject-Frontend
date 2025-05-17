@@ -56,7 +56,7 @@ export default function CurrencyConverter() {
   }, [amount, fromCurrency, toCurrency]);
 
   return (
-    <div className="flex flex-col max-w-md mx-auto p-6 bg-white rounded-lg shadow-md">
+    <div className="flex flex-col max-w-md mx-auto p-6 bg-white rounded-lg">
       <h1 className="text-2xl font-bold text-center mb-6">Currency Converter</h1>
 
       <div className="space-y-4">
