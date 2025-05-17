@@ -1,5 +1,5 @@
 /** @jsxImportSource @emotion/react */
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Avatar,
   Box,
@@ -10,7 +10,9 @@ import {
   IconButton,
   Typography,
   Dialog,
-  DialogContent
+  DialogContent,
+  Chip,
+  Tooltip
 } from '@mui/material';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import FavoriteIcon from '@mui/icons-material/Favorite';
@@ -19,8 +21,22 @@ import ShareIcon from '@mui/icons-material/Share';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
 import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import CloseIcon from '@mui/icons-material/Close';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import MapIcon from '@mui/icons-material/Map';
 import { css, keyframes } from '@emotion/react';
 import CommentSection from './Comment';
+// Import for map
+import { MapContainer, TileLayer, Marker } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+
+// Fix for default marker icons in Leaflet
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+});
 
 const fadeInOut = keyframes`
   0% { opacity: 0; transform: scale(0.6); }
@@ -32,15 +48,24 @@ const fadeInOut = keyframes`
 const MAX_TEXT_LENGTH = 150;
 
 function PostCard({ post }) {
-  const { user, time, contentType, contentSrc, text, isFirstPost, likeCount: initialLikeCount = 0 } = post;
+  const { user, time, contentType, contentSrc, text, isFirstPost, likeCount: initialLikeCount = 0, location } = post;
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(initialLikeCount);
   const [showComments, setShowComments] = useState(false);
   const [showHeart, setShowHeart] = useState(false);
   const [expandedView, setExpandedView] = useState(false);
   const [expandedText, setExpandedText] = useState(false);
+  const [showLocationMap, setShowLocationMap] = useState(false);
   // Lift comments state here to persist
   const [comments, setComments] = useState([]);
+
+  // Check if post has media
+  const hasMedia = contentType === 'image' || contentType === 'video';
+
+  // Log post data for debugging
+  useEffect(() => {
+    console.log("Post with location:", post);
+  }, [post]);
 
   // Check if text is long enough to need truncation
   const isTextLong = text.length > MAX_TEXT_LENGTH;
@@ -110,6 +135,11 @@ function PostCard({ post }) {
     setExpandedText(true); // Only set to true, no toggling back
   };
 
+  // Handle opening location map dialog
+  const handleOpenLocationMap = () => {
+    setShowLocationMap(true);
+  };
+
   // Function to render text with "See more" if needed
   const renderText = (fullText, inExpandedView = false) => {
     if (!isTextLong || expandedText || inExpandedView) {
@@ -142,6 +172,109 @@ function PostCard({ post }) {
     }
   };
 
+  // Render location as text (for media posts)
+  const renderLocationText = () => {
+    if (!location) return null;
+    
+    return (
+      <Box 
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          mt: 1.5
+        }}
+      >
+        <Chip
+          icon={<LocationOnIcon sx={{ color: '#e57373 !important' }}/>}
+          label={location.name || `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}`}
+          size="small"
+          sx={{
+            maxWidth: '100%', 
+            height: 'auto', 
+            py: 0.5, 
+            borderRadius: '4px',
+            '& .MuiChip-label': { 
+              whiteSpace: 'normal',
+              display: 'block',
+              fontSize: '0.75rem',
+            }
+          }}
+        />
+        <Tooltip title="View on map">
+          <IconButton 
+            size="small" 
+            color="primary"
+            onClick={handleOpenLocationMap}
+            sx={{ ml: 1 }}
+          >
+            <MapIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Box>
+    );
+  };
+
+  // Render location map
+  const renderLocationMap = (size = 'small') => {
+    if (!location || !location.lat || !location.lng) return null;
+    
+    const position = [location.lat, location.lng];
+    const mapHeight = size === 'small' ? 200 : 400; // Taller map for text-only posts
+    const zoom = size === 'small' ? 13 : 14;
+    
+    return (
+      <Box 
+        sx={{ 
+          mt: 2, 
+          borderRadius: '8px', 
+          overflow: 'hidden',
+          border: '1px solid #ddd',
+          height: mapHeight,
+        }}
+      >
+        <Box sx={{ position: 'relative', height: '100%', width: '100%' }}>
+          <MapContainer
+            center={position}
+            zoom={zoom}
+            style={{ height: '100%', width: '100%' }}
+            zoomControl={size !== 'small'}
+            attributionControl={true}
+            dragging={size !== 'small'}
+            scrollWheelZoom={size !== 'small'}
+            doubleClickZoom={size !== 'small'}
+            touchZoom={size !== 'small'}
+          >
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+            <Marker position={position} />
+          </MapContainer>
+          
+          {/* Location name overlay */}
+          <Box
+            sx={{
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              bgcolor: 'rgba(255, 255, 255, 0.8)',
+              p: 1,
+              zIndex: 1000, // Above map
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
+            <LocationOnIcon sx={{ color: '#e57373', mr: 1, fontSize: '1rem' }} />
+            <Typography variant="caption" sx={{ fontSize: '0.75rem', fontWeight: 500 }}>
+              {location.name || `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}`}
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
+    );
+  };
+
   return (
     <>
       <Card sx={{ maxWidth: 600, margin: 'auto', mt: isFirstPost ? 5 : 2, mb: 4, bgcolor: '#fff' }}>
@@ -161,6 +294,8 @@ function PostCard({ post }) {
           <>
             <CardContent sx={{ textAlign: 'left' }}>
               {renderText(text)}
+              {/* Location as text for media posts */}
+              {location && renderLocationText()}
             </CardContent>
             <Box
               position="relative"
@@ -191,6 +326,8 @@ function PostCard({ post }) {
           <>
             <CardContent sx={{ textAlign: 'left' }}>
               {renderText(text)}
+              {/* Location as text for media posts */}
+              {location && renderLocationText()}
             </CardContent>
             <CardMedia
               component="video"
@@ -205,6 +342,8 @@ function PostCard({ post }) {
         {contentType === 'text' && (
           <CardContent sx={{ textAlign: 'left' }}>
             {renderText(text)}
+            {/* For text-only posts, show map directly if location exists */}
+            {location && renderLocationMap('small')}
           </CardContent>
         )}
 
@@ -232,7 +371,7 @@ function PostCard({ post }) {
             <BookmarkBorderIcon sx={{ color: '#000' }} />
           </IconButton>
           
-          {/* Only show expand button for image or video posts */}
+          {/* Show expand button for media posts */}
           {contentType !== 'text' && (
             <IconButton onClick={handleExpandClick}>
               <OpenInFullIcon sx={{ color: '#000' }} />
@@ -307,6 +446,91 @@ function PostCard({ post }) {
             </Box>
           </Box>
         </DialogContent>
+      </Dialog>
+
+      {/* Location Map Dialog */}
+      <Dialog
+        open={showLocationMap}
+        onClose={() => setShowLocationMap(false)}
+        maxWidth="md"
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            width: '90vw',
+            maxWidth: '600px',
+            height: 'auto',
+            maxHeight: '80vh',
+            backgroundColor: '#fff',
+            color: '#000',
+            margin: '60px auto',
+            boxShadow: '0px 8px 30px rgba(0, 0, 0, 0.12)',
+            overflow: 'hidden',
+          },
+        }}
+        BackdropProps={{
+          sx: {
+            backdropFilter: 'blur(8px)',
+            backgroundColor: 'rgba(200,200,200,0.25)',
+          },
+        }}
+      >
+        <Box sx={{ position: 'relative', height: '500px' }}>
+          <IconButton
+            onClick={() => setShowLocationMap(false)}
+            sx={{
+              position: 'absolute',
+              top: 8,
+              right: 8,
+              zIndex: 2000,
+              backgroundColor: 'rgba(255, 255, 255, 0.8)',
+              '&:hover': {
+                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+              }
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
+          
+          {/* Full interactive map */}
+          {location && (
+            <Box sx={{ height: '100%', width: '100%' }}>
+              <MapContainer
+                center={[location.lat, location.lng]}
+                zoom={14}
+                style={{ height: '100%', width: '100%' }}
+                zoomControl={true}
+                attributionControl={true}
+              >
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+                                <Marker position={[location.lat, location.lng]} />
+              </MapContainer>
+              
+              {/* Location title at the bottom */}
+              <Box
+                sx={{
+                  position: 'absolute',
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  bgcolor: 'rgba(255, 255, 255, 0.9)',
+                  p: 2,
+                  zIndex: 1000,
+                  display: 'flex',
+                  alignItems: 'center',
+                  borderTop: '1px solid rgba(0,0,0,0.1)'
+                }}
+              >
+                <LocationOnIcon sx={{ color: '#e57373', mr: 2, fontSize: '1.25rem' }} />
+                <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>
+                  {location.name || `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}`}
+                </Typography>
+              </Box>
+            </Box>
+          )}
+        </Box>
       </Dialog>
 
       {/* Expanded View Dialog */}
@@ -402,11 +626,51 @@ function PostCard({ post }) {
               </IconButton>
             </Box>
 
-            {/* Caption - always show full text in expanded view */}
+            {/* Caption and Location */}
             <Box sx={{ p: 2, borderBottom: '1px solid #eee' }}>
               <Typography variant="body1" color="#000">
                 {text}
               </Typography>
+              
+              {/* Location display in expanded view */}
+              {location && (
+                <Box sx={{ mt: 2 }}>
+                  {hasMedia ? (
+                    // For media posts, show text with map button
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                      <Chip
+                        icon={<LocationOnIcon sx={{ color: '#e57373 !important' }}/>}
+                        label={location.name || `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}`}
+                        size="small"
+                        sx={{
+                          maxWidth: '90%', 
+                          height: 'auto', 
+                          py: 0.5, 
+                          borderRadius: '4px',
+                          '& .MuiChip-label': { 
+                            whiteSpace: 'normal',
+                            display: 'block',
+                            fontSize: '0.75rem',
+                          }
+                        }}
+                      />
+                      <Tooltip title="View on map">
+                        <IconButton 
+                          size="small" 
+                          color="primary"
+                          onClick={handleOpenLocationMap}
+                          sx={{ ml: 1 }}
+                        >
+                          <MapIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                  ) : (
+                    // For text-only posts, show the map directly
+                    renderLocationMap('large')
+                  )}
+                </Box>
+              )}
             </Box>
 
             {/* Action buttons */}

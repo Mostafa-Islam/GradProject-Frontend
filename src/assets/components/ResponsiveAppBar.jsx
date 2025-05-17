@@ -212,8 +212,7 @@ function ResponsiveAppBar() {
             p: 4,
             borderRadius: 2,
             outline: 'none',
-            position: 'relative', // Required for absolute positioning of the X button
-          }}>
+            }}>
             {/* Close (X) button in the top right */}
             <IconButton
               aria-label="close"
