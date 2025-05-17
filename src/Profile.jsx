@@ -75,11 +75,12 @@ function Profile() {
         {/* Sidebar */}
         <Box
           sx={{
-            width: 250,
+            width: 300,
             display: { xs: 'none', md: 'block' },
             position: 'fixed',
             top: 64,
             bottom: 0,
+            left: 100,
             overflowY: 'auto',
             borderRight: '1px solid #eee',
             backgroundColor: '#fff',
@@ -93,28 +94,28 @@ function Profile() {
         <Box
           sx={{
             flexGrow: 1,
-            ml: { md: '250px' },
-            pt: 3,
-            px: { xs: 2, sm: 4, md: 8 },
-            maxWidth: '1300px',
+            ml: { md: '250px', xs: 0 },
+            pt: 2,
+            px: { xs: 1, sm: 2, md: 3 },
+            maxWidth: { xs: '100%', md: 'calc(100% - 250px)' },
             width: '100%',
+            mx: 'auto',
           }}
         >
           {/* Cover Photo */}
           <Box
             sx={{
-                backgroundImage: `url(${postJinzo})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                height: 220,
-                borderRadius: 3,
-                position: 'relative',
-                mb: 10,
+              backgroundImage: `url(${postJinzo})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              height: 220,
+              borderRadius: 3,
+              position: 'relative',
+              mb: 6,
             }}
-            >
-
+          >
             <Avatar
-              src= {avatarHazem}
+              src={avatarHazem}
               alt="Profile"
               sx={{
                 width: 120,
@@ -122,7 +123,7 @@ function Profile() {
                 border: '4px solid white',
                 position: 'absolute',
                 bottom: -60,
-                left: '50%',
+                left: '16%',
                 transform: 'translateX(-50%)',
                 boxShadow: 3,
               }}
@@ -130,26 +131,31 @@ function Profile() {
           </Box>
 
           {/* Layout */}
-          <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={4}>
+          <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={2} flexWrap="wrap">
             {/* Left: About Section */}
-            <Box flex={1} maxWidth={{ md: 360 }}>
-              <AboutSection user={user} />
+            <Box flex={1} width="100%" maxWidth={{ md: 360 }}>
+              <Paper elevation={1} sx={{ borderRadius: 3, overflow: 'hidden' }}>
+                <AboutSection user={user} />
+              </Paper>
             </Box>
 
+
             {/* Right: Feed Section */}
-            <Box flex={2}>
+            <Box flex={2} minWidth={0}>
               {/* Tabs */}
               <Paper
                 elevation={1}
                 sx={{
-                  px: 2,
-                  py: 1,
-                  mb: 3,
+                  px: { xs: 1, sm: 1.5 },
+                  py: 0.75,
+                  mb: 2,
                   borderRadius: 2,
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  background: '#fff'
+                  background: '#fff',
+                  flexWrap: 'wrap',
+                  rowGap: 1,
                 }}
               >
                 <Tabs
