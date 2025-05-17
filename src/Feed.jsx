@@ -1,7 +1,7 @@
 import React from 'react';
 import './App.css'
 import ResponsiveAppBar from './assets/components/ResponsiveAppBar'
-import PostCard from './assets/components/post';
+import PostCard from './assets/components/Post';
 import {initialPosts} from './assets/context/PostContext';
 import { Box } from '@mui/material';
 import People from './assets/components/People';
