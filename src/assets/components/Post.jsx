@@ -127,6 +127,8 @@ function PostCard({ post }) {
   const carouselRef = useRef(null);
   // Lift comments state here to persist
   const [comments, setComments] = useState([]);
+  // Add missing isSaved state
+  const [isSaved, setIsSaved] = useState(false);
 
   // Check if post has media and if it's an array of multiple media items
   const hasMedia = contentType === 'image' || contentType === 'video';
@@ -163,25 +165,25 @@ function PostCard({ post }) {
   };
 
   // Helper function to navigate images
-const handleImageNavigation = (direction) => {
-  if (!hasMultipleMedia) return;
-  
-  // Set direction first
-  setSlideDirection(direction);
-  
-  // Then update the index after a small delay
-  setTimeout(() => {
-    if (direction === 'next') {
-      setCurrentImageIndex(prev => 
-        prev === contentSrc.length - 1 ? 0 : prev + 1
-      );
-    } else {
-      setCurrentImageIndex(prev => 
-        prev === 0 ? contentSrc.length - 1 : prev - 1
-      );
-    }
-  }, 10);
-};
+  const handleImageNavigation = (direction) => {
+    if (!hasMultipleMedia) return;
+    
+    // Set direction first
+    setSlideDirection(direction);
+    
+    // Then update the index after a small delay
+    setTimeout(() => {
+      if (direction === 'next') {
+        setCurrentImageIndex(prev => 
+          prev === contentSrc.length - 1 ? 0 : prev + 1
+        );
+      } else {
+        setCurrentImageIndex(prev => 
+          prev === 0 ? contentSrc.length - 1 : prev - 1
+        );
+      }
+    }, 10);
+  };
 
   // Helper to process media src
   const processMediaSrc = (src) => {
@@ -238,6 +240,16 @@ const handleImageNavigation = (direction) => {
   const handleSeeMore = (e) => {
     e.preventDefault();
     setExpandedText(true); // Only set to true, no toggling back
+  };
+
+  // Add missing handleSavePost function
+  const handleSavePost = () => {
+    setIsSaved(prevSaved => !prevSaved);
+  };
+
+  // Add missing handleOpenLocationMap function
+  const handleOpenLocationMap = () => {
+    setShowLocationMap(true);
   };
 
   // Function to render text with "See more" if needed
@@ -509,6 +521,7 @@ const handleImageNavigation = (direction) => {
             <Box
               sx={{
                 position: 'absolute',
+                                position: 'absolute',
                 top: 16,
                 right: 16,
                 bgcolor: 'rgba(0,0,0,0.7)',
@@ -534,7 +547,7 @@ const handleImageNavigation = (direction) => {
             sx={{ transform: 'translate(-50%, -50%)', pointerEvents: 'none', zIndex: 3 }}
             css={css`animation: ${fadeInOut} 0.8s ease-in-out;`}
           >
-                        <FavoriteIcon sx={{ fontSize: 80, color: 'red', opacity: 0.7 }} />
+            <FavoriteIcon sx={{ fontSize: 80, color: 'red', opacity: 0.7 }} />
           </Box>
         )}
       </Box>
