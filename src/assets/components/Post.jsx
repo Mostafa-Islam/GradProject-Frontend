@@ -1,5 +1,5 @@
 /** @jsxImportSource @emotion/react */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Avatar,
   Box,
@@ -23,8 +23,11 @@ import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import CloseIcon from '@mui/icons-material/Close';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import MapIcon from '@mui/icons-material/Map';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { css, keyframes } from '@emotion/react';
 import CommentSection from './Comment';
+import { motion, AnimatePresence } from 'framer-motion'; // Add framer-motion for animations
 // Import for map
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -47,6 +50,68 @@ const fadeInOut = keyframes`
 // Maximum characters to show before truncating
 const MAX_TEXT_LENGTH = 150;
 
+// Create a styled slider component
+const PhotoSlider = ({ total, active, onSliderChange }) => {
+  return (
+    <Box 
+      sx={{ 
+        position: 'absolute', 
+        bottom: 16, 
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: '80%',
+        maxWidth: '300px',
+        height: 4,
+        bgcolor: 'rgba(255,255,255,0.3)',
+        borderRadius: 2,
+        zIndex: 1,
+        cursor: 'pointer',
+        overflow: 'hidden'
+      }}
+      onClick={(e) => {
+        // Calculate click position relative to slider width
+        const rect = e.currentTarget.getBoundingClientRect();
+        const clickPos = (e.clientX - rect.left) / rect.width;
+        const newIndex = Math.floor(clickPos * total);
+        onSliderChange(Math.min(Math.max(newIndex, 0), total - 1));
+      }}
+    >
+      {/* Animated active section */}
+      <motion.div
+        initial={false}
+        animate={{
+          width: `${(1/total) * 100}%`,
+          x: `${active * (100/total) * (total/(total-1 || 1))}%`
+        }}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+        style={{
+          height: '100%',
+          backgroundColor: '#fff',
+          borderRadius: 4,
+          position: 'absolute',
+          top: 0,
+          left: 0
+        }}
+      />
+      
+      {/* Segment markers */}
+      {Array.from({ length: total }).map((_, i) => (
+        <Box
+          key={i}
+          sx={{
+            position: 'absolute',
+            height: '100%',
+            width: 1,
+            bgcolor: 'rgba(255,255,255,0.5)',
+            left: `${(i / total) * 100}%`,
+            display: i === 0 || i === total ? 'none' : 'block'
+          }}
+        />
+      ))}
+    </Box>
+  );
+};
+
 function PostCard({ post }) {
   const { user, time, contentType, contentSrc, text, isFirstPost, likeCount: initialLikeCount = 0, location } = post;
   const [liked, setLiked] = useState(false);
@@ -56,15 +121,32 @@ function PostCard({ post }) {
   const [expandedView, setExpandedView] = useState(false);
   const [expandedText, setExpandedText] = useState(false);
   const [showLocationMap, setShowLocationMap] = useState(false);
+  // For multiple photos navigation
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [slideDirection, setSlideDirection] = useState('next');
+  const carouselRef = useRef(null);
   // Lift comments state here to persist
   const [comments, setComments] = useState([]);
 
-  // Check if post has media
+  // Check if post has media and if it's an array of multiple media items
   const hasMedia = contentType === 'image' || contentType === 'video';
+  const hasMultipleMedia = hasMedia && Array.isArray(contentSrc) && contentSrc.length > 1;
+  
+  // Get current media source
+  const getCurrentMedia = () => {
+    if (!hasMedia) return null;
+    
+    if (Array.isArray(contentSrc)) {
+      return contentSrc[currentImageIndex];
+    }
+    
+    return contentSrc;
+  };
 
   // Log post data for debugging
   useEffect(() => {
     console.log("Post with location:", post);
+    console.log("Media items:", contentSrc);
   }, [post]);
 
   // Check if text is long enough to need truncation
@@ -84,10 +166,37 @@ function PostCard({ post }) {
     return total;
   };
 
-  let mediaSrc = contentSrc;
-  try {
-    mediaSrc = contentSrc.startsWith('/') ? require(`${contentSrc}`) : contentSrc;
-  } catch { /* ignore */ }
+  // Helper function to navigate images
+const handleImageNavigation = (direction) => {
+  if (!hasMultipleMedia) return;
+  
+  // Set direction first
+  setSlideDirection(direction);
+  
+  // Then update the index after a small delay
+  setTimeout(() => {
+    if (direction === 'next') {
+      setCurrentImageIndex(prev => 
+        prev === contentSrc.length - 1 ? 0 : prev + 1
+      );
+    } else {
+      setCurrentImageIndex(prev => 
+        prev === 0 ? contentSrc.length - 1 : prev - 1
+      );
+    }
+  }, 10);
+};
+
+  // Helper to process media src
+  const processMediaSrc = (src) => {
+    if (!src) return '';
+    
+    try {
+      return src.startsWith('/') ? require(`${src}`) : src;
+    } catch {
+      return src;
+    }
+  };
 
   function timeAgo(date) {
     const now = new Date();
@@ -275,6 +384,172 @@ function PostCard({ post }) {
     );
   };
 
+  // Render the image carousel with animation
+  const renderMediaCarousel = (inExpandedView = false) => {
+    const currentSrc = processMediaSrc(getCurrentMedia());
+    
+    return (
+      <Box
+        position="relative"
+        onDoubleClick={handleDoubleClick}
+        ref={carouselRef}
+        sx={{ 
+          overflow: 'hidden',
+          width: '100%', 
+          height: inExpandedView ? 'calc(90vh - 64px)' : '450px',
+          backgroundColor: inExpandedView ? '#000' : 'inherit'
+        }}
+      >
+        {contentType === 'image' ? (
+          <AnimatePresence mode="wait" custom={slideDirection}>
+            <motion.div
+              key={currentImageIndex}
+              custom={slideDirection}
+              initial={(direction) => {
+                return {
+                  x: direction === 'next' ? '100%' : '-100%',
+                  opacity: 0
+                };
+              }}
+              animate={{ 
+                x: 0,
+                opacity: 1
+              }}
+              exit={(direction) => {
+                return {
+                  x: direction === 'next' ? '-100%' : '100%',
+                  opacity: 0
+                };
+              }}
+              transition={{
+                x: { type: "spring", stiffness: 300, damping: 30 },
+                opacity: { duration: 0.2 }
+              }}
+              style={{
+                width: '100%',
+                height: '100%', 
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <Box
+                component="img"
+                src={currentSrc}
+                alt={`post content ${currentImageIndex + 1}`}
+                sx={{ 
+                  width: '100%', 
+                  height: '100%',
+                  objectFit: 'contain',
+                  backgroundColor: inExpandedView ? '#000' : 'inherit'
+                }}
+              />
+            </motion.div>
+          </AnimatePresence>
+        ) : (
+          <CardMedia
+            component="video"
+            controls
+            src={currentSrc}
+            alt="post video"
+            sx={{ 
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain'
+            }}
+          />
+        )}
+        
+        {/* Navigation buttons */}
+        {hasMultipleMedia && (
+          <>
+            {/* Left Arrow */}
+            <IconButton
+              onClick={(e) => {
+                e.stopPropagation();
+                handleImageNavigation('prev');
+              }}
+              sx={{
+                position: 'absolute',
+                left: 10,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                bgcolor: 'rgba(0,0,0,0.4)',
+                color: '#fff',
+                '&:hover': {
+                  bgcolor: 'rgba(0,0,0,0.7)',
+                },
+                zIndex: 2
+              }}
+            >
+              <ChevronLeftIcon />
+            </IconButton>
+            
+            {/* Right Arrow */}
+            <IconButton
+              onClick={(e) => {
+                e.stopPropagation();
+                handleImageNavigation('next');
+              }}
+              sx={{
+                position: 'absolute',
+                right: 10,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                bgcolor: 'rgba(0,0,0,0.4)',
+                color: '#fff',
+                '&:hover': {
+                  bgcolor: 'rgba(0,0,0,0.7)',
+                },
+                zIndex: 2
+              }}
+            >
+              <ChevronRightIcon />
+            </IconButton>
+            
+            {/* Improved position slider instead of just dots */}
+            <PhotoSlider 
+              total={contentSrc.length} 
+              active={currentImageIndex} 
+              onSliderChange={setCurrentImageIndex}
+            />
+            
+            {/* Position indicator */}
+            <Box
+              sx={{
+                position: 'absolute',
+                top: 16,
+                right: 16,
+                bgcolor: 'rgba(0,0,0,0.7)',
+                color: '#fff',
+                px: 1.5,
+                py: 0.5,
+                borderRadius: 4,
+                fontSize: '0.75rem',
+                fontWeight: 500,
+                zIndex: 2
+              }}
+            >
+              {currentImageIndex + 1}/{contentSrc.length}
+            </Box>
+          </>
+        )}
+        
+        {showHeart && (
+          <Box
+            position="absolute"
+            top="50%"
+            left="50%"
+            sx={{ transform: 'translate(-50%, -50%)', pointerEvents: 'none', zIndex: 3 }}
+            css={css`animation: ${fadeInOut} 0.8s ease-in-out;`}
+          >
+                        <FavoriteIcon sx={{ fontSize: 80, color: 'red', opacity: 0.7 }} />
+          </Box>
+        )}
+      </Box>
+    );
+  };
+
   return (
     <>
       <Card sx={{ maxWidth: 600, margin: 'auto', mt: isFirstPost ? 5 : 2, mb: 4, bgcolor: '#fff' }}>
@@ -290,55 +565,21 @@ function PostCard({ post }) {
           </Typography>
         </Box>
 
-        {contentType === 'image' && (
+        {/* Content for image or video post */}
+        {(contentType === 'image' || contentType === 'video') && (
           <>
             <CardContent sx={{ textAlign: 'left' }}>
               {renderText(text)}
               {/* Location as text for media posts */}
               {location && renderLocationText()}
             </CardContent>
-            <Box
-              position="relative"
-              onDoubleClick={handleDoubleClick}
-            >
-              <CardMedia
-                component="img"
-                image={mediaSrc}
-                alt="post content"
-                sx={{ cursor: 'pointer', width: '100%', height: 'auto' }}
-              />
-              {showHeart && (
-                <Box
-                  position="absolute"
-                  top="43%"
-                  left="43%"
-                  sx={{ transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}
-                  css={css`animation: ${fadeInOut} 0.8s ease-in-out;`}
-                >
-                  <FavoriteIcon sx={{ fontSize: 80, color: 'red', opacity: 0.7 }} />
-                </Box>
-              )}
-            </Box>
+            
+            {/* Media carousel with animation */}
+            {renderMediaCarousel()}
           </>
         )}
 
-        {contentType === 'video' && (
-          <>
-            <CardContent sx={{ textAlign: 'left' }}>
-              {renderText(text)}
-              {/* Location as text for media posts */}
-              {location && renderLocationText()}
-            </CardContent>
-            <CardMedia
-              component="video"
-              controls
-              src={mediaSrc}
-              alt="post video"
-              sx={{ cursor: 'pointer' }}
-            />
-          </>
-        )}
-
+        {/* Content for text-only post */}
         {contentType === 'text' && (
           <CardContent sx={{ textAlign: 'left' }}>
             {renderText(text)}
@@ -505,7 +746,7 @@ function PostCard({ post }) {
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
-                                <Marker position={[location.lat, location.lng]} />
+                <Marker position={[location.lat, location.lng]} />
               </MapContainer>
               
               {/* Location title at the bottom */}
@@ -561,37 +802,17 @@ function PostCard({ post }) {
           width: '100%', 
           height: '100%',
         }}>
-          {/* Left side - Image/Video */}
+          {/* Left side - Image/Video Carousel with animation */}
           <Box sx={{ 
             flex: contentType === 'text' ? '0 0 0%' : '1 1 65%', 
             display: 'flex', 
             alignItems: 'center', 
             justifyContent: 'center',
             backgroundColor: '#000',
+            position: 'relative'
           }}>
-            {contentType === 'image' && (
-              <Box 
-                component="img"
-                src={mediaSrc}
-                alt="post content"
-                sx={{ 
-                  maxWidth: '100%', 
-                  maxHeight: '100%', 
-                  objectFit: 'contain' 
-                }}
-              />
-            )}
-            {contentType === 'video' && (
-              <Box 
-                component="video"
-                controls
-                src={mediaSrc}
-                sx={{ 
-                  maxWidth: '100%', 
-                  maxHeight: '100%' 
-                }}
-              />
-            )}
+            {/* Use same carousel rendering function with expanded view flag */}
+            {contentType !== 'text' && renderMediaCarousel(true)}
           </Box>
 
           {/* Right side - Info and Comments */}
@@ -631,6 +852,15 @@ function PostCard({ post }) {
               <Typography variant="body1" color="#000">
                 {text}
               </Typography>
+              
+              {/* Media info for multiple photos */}
+              {hasMultipleMedia && (
+                <Box sx={{ mt: 1, display: 'flex', alignItems: 'center' }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight="medium">
+                    {currentImageIndex + 1} of {contentSrc.length} photos
+                  </Typography>
+                </Box>
+              )}
               
               {/* Location display in expanded view */}
               {location && (

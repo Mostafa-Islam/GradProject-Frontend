@@ -97,8 +97,8 @@ function LocationMarker({ onLocationSelect, position, setPosition }) {
 
 const CreatePost = ({ open, onClose, onPostCreated }) => {
   const [postText, setPostText] = useState('');
-  const [selectedMedia, setSelectedMedia] = useState(null);
-  const [mediaPreview, setMediaPreview] = useState(null);
+  const [selectedMedia, setSelectedMedia] = useState([]);
+  const [mediaPreview, setMediaPreview] = useState([]);
   const [isPosting, setIsPosting] = useState(false);
   const [emojiAnchorEl, setEmojiAnchorEl] = useState(null);
   const [locationAnchorEl, setLocationAnchorEl] = useState(null);
@@ -113,38 +113,42 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
   
   // Handle media file selection
   const handleFileSelect = (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    setSelectedMedia(file);
+    const files = Array.from(event.target.files);
+    if (!files.length) return;
     
-    // Create preview URL
-    const fileReader = new FileReader();
-    fileReader.onload = () => {
-      setMediaPreview(fileReader.result);
-    };
-    fileReader.readAsDataURL(file);
+    // Add new files to existing selection
+    setSelectedMedia(prevMedia => [...prevMedia, ...files]);
+    
+    // Create preview URLs for all new files
+    files.forEach(file => {
+      const fileReader = new FileReader();
+      fileReader.onload = () => {
+        setMediaPreview(prevPreviews => [...prevPreviews, fileReader.result]);
+      };
+      fileReader.readAsDataURL(file);
+    });
   };
 
   // Handle submitting the post
   const handleSubmitPost = () => {
-    if (!postText.trim() && !selectedMedia) return;
+    if (!postText.trim() && selectedMedia.length === 0) return;
     
     setIsPosting(true);
     
-    // Create new post object
+    // Create new post object with multiple media
     const newPost = {
       user: {
         name: 'Mohamed Hazem',
         avatar: userAvatar
       },
       time: new Date(),
-      contentType: selectedMedia ? 'image' : 'text',
-      contentSrc: mediaPreview,
+      contentType: selectedMedia.length > 0 ? 'image' : 'text',
+      contentSrc: mediaPreview, // Now this is an array
+      mediaCount: mediaPreview.length,
       text: postText,
       isFirstPost: true,
       likeCount: 0,
-      location: selectedLocation // Add the location data
+      location: selectedLocation
     };
     
     console.log('Creating new post:', newPost);
@@ -161,8 +165,8 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
   // Reset the form state
   const resetForm = () => {
     setPostText('');
-    setSelectedMedia(null);
-    setMediaPreview(null);
+    setSelectedMedia([]);
+    setMediaPreview([]);
     setEmojiAnchorEl(null);
     setSelectedLocation(null);
     setMarkerPosition(null);
@@ -172,14 +176,25 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
   const handleImageButtonClick = () => {
     if (fileInputRef.current) {
       fileInputRef.current.accept = 'image/*';
+      fileInputRef.current.multiple = true; // Enable multiple selection
       fileInputRef.current.click();
     }
   };
 
-  // Remove selected media
-  const handleRemoveMedia = () => {
-    setSelectedMedia(null);
-    setMediaPreview(null);
+  // Remove a specific media item by index
+  const handleRemoveMedia = (index) => {
+    setSelectedMedia(prevMedia => 
+      prevMedia.filter((_, i) => i !== index)
+    );
+    setMediaPreview(prevPreviews => 
+      prevPreviews.filter((_, i) => i !== index)
+    );
+  };
+
+  // Remove all selected media
+  const handleRemoveAllMedia = () => {
+    setSelectedMedia([]);
+    setMediaPreview([]);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -435,39 +450,78 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
             sx={{ mb: 2 }}
           />
 
-          {/* Media preview */}
-          {mediaPreview && (
-            <Box 
-              sx={{ 
-                position: 'relative', 
-                mb: 2, 
+          {/* Multiple Media preview */}
+          {mediaPreview.length > 0 && (
+            <Box sx={{ mb: 2 }}>
+              <Box sx={{ 
+                display: 'flex', 
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                mb: 1
+              }}>
+                <Typography variant="subtitle2" color="text.secondary">
+                  {mediaPreview.length} {mediaPreview.length === 1 ? 'photo' : 'photos'} selected
+                </Typography>
+                <Button 
+                  size="small" 
+                  onClick={handleRemoveAllMedia}
+                  disabled={isPosting}
+                  sx={{ textTransform: 'none' }}
+                >
+                  Remove all
+                </Button>
+              </Box>
+              
+              <Box sx={{ 
+                display: 'grid',
+                gridTemplateColumns: mediaPreview.length === 1 ? '1fr' : 
+                                     mediaPreview.length === 2 ? '1fr 1fr' : 
+                                     'repeat(3, 1fr)',
+                gap: 1,
                 borderRadius: '16px',
                 overflow: 'hidden',
                 border: '1px solid #eee'
-              }}
-            >
-              <Box
-                component="img"
-                src={mediaPreview}
-                alt="Post preview"
-                sx={{ width: '100%', maxHeight: '250px', objectFit: 'contain' }}
-              />
-              <IconButton
-                onClick={handleRemoveMedia}
-                disabled={isPosting}
-                sx={{
-                  position: 'absolute',
-                  top: 8,
-                  right: 8,
-                  bgcolor: 'rgba(0,0,0,0.7)',
-                  color: '#fff',
-                  '&:hover': {
-                    bgcolor: 'rgba(0,0,0,0.8)',
-                  }
-                }}
-              >
-                <CloseIcon />
-              </IconButton>
+              }}>
+                {mediaPreview.map((preview, index) => (
+                  <Box 
+                    key={index}
+                    sx={{
+                      position: 'relative',
+                      aspectRatio: '1/1',
+                      bgcolor: '#f0f2f5'
+                    }}
+                  >
+                    <Box
+                      component="img"
+                      src={preview}
+                      alt={`Preview ${index + 1}`}
+                      sx={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover'
+                      }}
+                    />
+                    <IconButton
+                      onClick={() => handleRemoveMedia(index)}
+                      disabled={isPosting}
+                      sx={{
+                        position: 'absolute',
+                        top: 4,
+                        right: 4,
+                        bgcolor: 'rgba(0,0,0,0.7)',
+                        color: '#fff',
+                        padding: '4px',
+                        '&:hover': {
+                          bgcolor: 'rgba(0,0,0,0.8)',
+                        }
+                      }}
+                      size="small"
+                    >
+                      <CloseIcon fontSize="small" />
+                    </IconButton>
+                  </Box>
+                ))}
+              </Box>
             </Box>
           )}
 
@@ -490,7 +544,7 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
                 </Typography>
               </Box>
               <IconButton 
-                size="small" 
+                                size="small" 
                 onClick={handleRemoveLocation}
                 disabled={isPosting}
               >
@@ -693,13 +747,14 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
             </Box>
           </Popover>
 
-          {/* Hidden file input */}
+          {/* Hidden file input with multiple option enabled */}
           <input
             type="file"
             ref={fileInputRef}
             style={{ display: 'none' }}
             onChange={handleFileSelect}
             accept="image/*"
+            multiple
           />
 
           {/* Post button */}
@@ -707,7 +762,7 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
             fullWidth
             variant="contained"
             disableElevation
-            disabled={(!postText.trim() && !selectedMedia) || isPosting}
+            disabled={(!postText.trim() && selectedMedia.length === 0) || isPosting}
             onClick={handleSubmitPost}
             sx={{
               textTransform: 'none',
@@ -737,3 +792,4 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
 };
 
 export default CreatePost;
+                

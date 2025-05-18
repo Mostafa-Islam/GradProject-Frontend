@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import './App.css';
 import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
 import PostCard from './assets/components/post';
 import Sidebar from './assets/components/SideBar';
 import AboutSection from './assets/components/AboutSection';
+import VisitedCountriesMap from './assets/components/VisitedCountries';
 import {
   Box,
   Avatar,
@@ -37,9 +38,37 @@ I've been to over 25 countries and counting, with a love for exploring hidden ge
   ]
 };
 
+// Sample list of visited countries (ISO codes)
+const visitedCountries = [
+  "EG", // Egypt
+  "US", // United States
+  "JP", // Japan
+  "FR", // France
+  "IT", // Italy
+  "ES", // Spain
+  "GB", // United Kingdom
+  "DE", // Germany
+  "TH", // Thailand
+  "AU", // Australia
+  "TR", // Turkey
+  "GR", // Greece
+  "RU",
+];
+
+// Remove the VisitedCountriesMap component definition from here
+// since it's now in its own file
+
 function Profile() {
   // Get posts from context
   const { posts } = usePostContext();
+  
+  // State to track active tab
+  const [activeTab, setActiveTab] = useState(0);
+  
+  // Handle tab change
+  const handleTabChange = (event, newValue) => {
+    setActiveTab(newValue);
+  };
   
   // Debug: Log posts from context when component mounts or posts change
   useEffect(() => {
@@ -47,7 +76,6 @@ function Profile() {
   }, [posts]);
   
   // Filter posts for the current user
-  // Be inclusive in what we consider "user's posts"
   const userPosts = posts.filter(post => {
     // Check for typical names from new posts or the current user
     const isUserPost = 
@@ -66,12 +94,80 @@ function Profile() {
   // Post count
   const postCount = userPosts.length;
 
+  // Render content based on active tab
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 0: // Posts
+        return userPosts.length > 0 ? (
+          userPosts.map((post, i) => (
+            <Box key={i} mb={3}>
+              <PostCard post={post} />
+            </Box>
+          ))
+        ) : (
+          <Paper
+            elevation={1}
+            sx={{
+              p: 4,
+              textAlign: 'center',
+              borderRadius: 2,
+              background: '#fff'
+            }}
+          >
+            <Typography variant="body1" color="text.secondary">
+              No posts yet. Click the Post button in the sidebar to create your first post!
+            </Typography>
+          </Paper>
+        );
+      
+      case 1: // Photos/videos
+        return (
+          <Paper
+            elevation={1}
+            sx={{
+              p: 4,
+              textAlign: 'center',
+              borderRadius: 2,
+              background: '#fff'
+            }}
+          >
+            <Typography variant="body1" color="text.secondary">
+              Photos and videos will appear here
+            </Typography>
+          </Paper>
+        );
+      
+      case 2: // Friends
+        return (
+          <Paper
+            elevation={1}
+            sx={{
+              p: 4,
+              textAlign: 'center',
+              borderRadius: 2,
+              background: '#fff'
+            }}
+          >
+            <Typography variant="body1" color="text.secondary">
+              Friends will appear here
+            </Typography>
+          </Paper>
+        );
+      
+      case 3: // Visited Countries
+        return <VisitedCountriesMap visitedCountries={visitedCountries} />;
+      
+      default:
+        return null;
+    }
+  };
+
   return (
     <>
       <title>Profile</title>
       <ResponsiveAppBar />
 
-      <Box display="flex" bgcolor="#f0f2f5">
+      <Box display="flex" >
         {/* Sidebar */}
         <Box
           sx={{
@@ -90,14 +186,14 @@ function Profile() {
           <Sidebar page="profile" />
         </Box>
 
-        {/* Main Content */}
+        {/* Main Content - Made wider */}
         <Box
           sx={{
             flexGrow: 1,
             ml: { md: '250px', xs: 0 },
             pt: 2,
             px: { xs: 1, sm: 2, md: 3 },
-            maxWidth: { xs: '100%', md: 'calc(100% - 250px)' },
+            maxWidth: { xs: '100%', md: 'calc(100% - 200px)' }, // Increased width
             width: '100%',
             mx: 'auto',
           }}
@@ -133,16 +229,15 @@ function Profile() {
           {/* Layout */}
           <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={2} flexWrap="wrap">
             {/* Left: About Section */}
-            <Box flex={1} width="100%" maxWidth={{ md: 360 }}>
+            <Box flex={1} width="100%" maxWidth={{ md: 340 }}> {/* Slightly reduced width */}
               <Paper elevation={1} sx={{ borderRadius: 3, overflow: 'hidden' }}>
                 <AboutSection user={user} />
               </Paper>
             </Box>
 
-
-            {/* Right: Feed Section */}
+            {/* Right: Feed Section - Made wider */}
             <Box flex={2} minWidth={0}>
-              {/* Tabs */}
+              {/* Tabs - modified to keep count beside tabs */}
               <Paper
                 elevation={1}
                 sx={{
@@ -154,54 +249,44 @@ function Profile() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   background: '#fff',
-                  flexWrap: 'wrap',
-                  rowGap: 1,
                 }}
               >
-                <Tabs
-                  value={0}
-                  textColor="primary"
-                  indicatorColor="primary"
-                  sx={{
-                    '& .MuiTab-root': {
-                      textTransform: 'none',
-                      fontWeight: 600,
-                      fontSize: '16px',
-                      mr: 3,
-                    },
-                  }}
-                >
-                  <Tab label="Posts" />
-                  <Tab label="Photos/videos" />
-                  <Tab label="Friends" />
-                </Tabs>
-                <Typography variant="body2" color="text.secondary">
-                  {postCount}
-                </Typography>
+                <Box sx={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  width: '100%',
+                  justifyContent: 'space-between',
+                }}>
+                  <Tabs
+                    value={activeTab}
+                    onChange={handleTabChange}
+                    textColor="primary"
+                    indicatorColor="primary"
+                    sx={{
+                      '& .MuiTab-root': {
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        fontSize: '16px',
+                        mr: 1, // Reduced margin
+                      },
+                    }}
+                  >
+                    <Tab label="Posts" />
+                    <Tab label="Photos/videos" />
+                    <Tab label="Friends" />
+                    <Tab label="Visited Countries" />
+                  </Tabs>
+                  
+                  {/* Counter always visible at right */}
+                  <Typography variant="body2" color="text.secondary" sx={{ pr: 2 }}>
+                    {activeTab === 0 ? `${postCount} posts` : 
+                     activeTab === 3 ? `${visitedCountries.length} countries` : ''}
+                  </Typography>
+                </Box>
               </Paper>
 
-              {/* Posts */}
-              {userPosts.length > 0 ? (
-                userPosts.map((post, i) => (
-                  <Box key={i} mb={3}>
-                    <PostCard post={post} />
-                  </Box>
-                ))
-              ) : (
-                <Paper
-                  elevation={1}
-                  sx={{
-                    p: 4,
-                    textAlign: 'center',
-                    borderRadius: 2,
-                    background: '#fff'
-                  }}
-                >
-                  <Typography variant="body1" color="text.secondary">
-                    No posts yet. Click the Post button in the sidebar to create your first post!
-                  </Typography>
-                </Paper>
-              )}
+              {/* Content based on selected tab */}
+              {renderTabContent()}
             </Box>
           </Box>
         </Box>
