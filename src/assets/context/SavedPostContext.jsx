@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 
 // Create context for saved posts
 const SavedPostContext = createContext();
@@ -8,13 +8,31 @@ export const useSavedPostContext = () => useContext(SavedPostContext);
 
 // Provider component
 export const SavedPostProvider = ({ children }) => {
-  const [savedPosts, setSavedPosts] = useState([]);
+  // Initialize state from localStorage if available
+  const [savedPosts, setSavedPosts] = useState(() => {
+    try {
+      const storedPosts = localStorage.getItem('savedPosts');
+      return storedPosts ? JSON.parse(storedPosts) : [];
+    } catch (error) {
+      console.error('Error retrieving saved posts from localStorage:', error);
+      return [];
+    }
+  });
+
+  // Update localStorage whenever savedPosts changes
+  useEffect(() => {
+    try {
+      localStorage.setItem('savedPosts', JSON.stringify(savedPosts));
+    } catch (error) {
+      console.error('Error saving posts to localStorage:', error);
+    }
+  }, [savedPosts]);
 
   // Function to add a post to saved posts
   const addSavedPost = (post) => {
-    console.log("Adding post to saved:", post); // Debug logging
+    console.log("Adding post to saved:", post);
     setSavedPosts((prevSavedPosts) => {
-      // Check if post already exists in saved posts to avoid duplicates
+      // Check if post already exists
       const isDuplicate = prevSavedPosts.some(
         (savedPost) => savedPost.id === post.id
       );
@@ -24,28 +42,28 @@ export const SavedPostProvider = ({ children }) => {
         return prevSavedPosts;
       }
       
-      // Add post with additional properties if needed
+      // Create new post with timestamp
       const newPost = { 
         ...post, 
-        savedAt: new Date() 
+        savedAt: new Date().toISOString() // Use ISO string for better serialization
       };
       
-      console.log("New saved posts:", [...prevSavedPosts, newPost]);
-      return [...prevSavedPosts, newPost];
+      const updatedPosts = [...prevSavedPosts, newPost];
+      console.log("New saved posts:", updatedPosts);
+      return updatedPosts;
     });
   };
 
   // Function to remove a post from saved posts
   const removeSavedPost = (post) => {
-    console.log("Removing post from saved:", post); // Debug logging
+    console.log("Removing post from saved:", post);
     setSavedPosts((prevSavedPosts) => {
       const updatedPosts = prevSavedPosts.filter((savedPost) => {
-        // Check multiple ways to identify the same post
         const idsMatch = savedPost.id === post.id;
-        const contentAndTimeMatch = savedPost.contentSrc === post.contentSrc && 
-                                    savedPost.time === post.time;
+        const contentAndTimeMatch = 
+          savedPost.contentSrc === post.contentSrc && 
+          savedPost.time === post.time;
         
-        // Return false (to filter out) if any condition matches
         return !(idsMatch || contentAndTimeMatch);
       });
       console.log("Updated saved posts after removal:", updatedPosts);
@@ -57,7 +75,7 @@ export const SavedPostProvider = ({ children }) => {
   const contextValue = {
     savedPosts,
     addSavedPost,
-    removeSavedPost,  // Added the removeSavedPost function
+    removeSavedPost,
   };
 
   return (
