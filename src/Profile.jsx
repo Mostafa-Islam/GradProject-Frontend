@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
-import PostCard from './assets/components/post';
+import PostCard from './assets/components/Post';
 import Sidebar from './assets/components/SideBar';
 import AboutSection from './assets/components/AboutSection';
 import VisitedCountriesMap from './assets/components/VisitedCountries';

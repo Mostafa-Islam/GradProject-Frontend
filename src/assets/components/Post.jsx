@@ -155,9 +155,6 @@ function PostCard({ post }) {
     id: post.id || `post-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
   }), [post]);
   
-  // Track saved state with useState and useEffect to ensure it's updated when savedPosts changes
-  const [isSaved, setIsSaved] = useState(false);
-  
   useEffect(() => {
     if (savedPosts) {
       const isPostSaved = savedPosts.some(savedPost => 
@@ -555,7 +552,6 @@ function PostCard({ post }) {
             <Box
               sx={{
                 position: 'absolute',
-                                position: 'absolute',
                 top: 16,
                 right: 16,
                 bgcolor: 'rgba(0,0,0,0.7)',
