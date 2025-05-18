@@ -26,6 +26,9 @@ import LocationOnIcon from '@mui/icons-material/LocationOn';
 import MapIcon from '@mui/icons-material/Map';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import PublicIcon from '@mui/icons-material/Public';
+import PeopleIcon from '@mui/icons-material/People';
+import LockIcon from '@mui/icons-material/Lock';
 import { css, keyframes } from '@emotion/react';
 import CommentSection from './Comment';
 import { motion, AnimatePresence } from 'framer-motion'; // Add framer-motion for animations
@@ -114,7 +117,7 @@ const PhotoSlider = ({ total, active, onSliderChange }) => {
 };
 
 function PostCard({ post }) {
-  const { user, time, contentType, contentSrc, text, isFirstPost, likeCount: initialLikeCount = 0, location } = post;
+  const { user, time, contentType, contentSrc, text, isFirstPost, likeCount: initialLikeCount = 0, location, privacy = 'public' } = post;
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(initialLikeCount);
   const [showComments, setShowComments] = useState(false);
@@ -146,7 +149,7 @@ function PostCard({ post }) {
     return contentSrc;
   };
 
- // Use the saved post context
+  // Use the saved post context
   const { savedPosts, addSavedPost, removeSavedPost } = useSavedPostContext();
   
   // Ensure post has a consistent ID
@@ -173,6 +176,20 @@ function PostCard({ post }) {
 
   // Check if text is long enough to need truncation
   const isTextLong = text.length > MAX_TEXT_LENGTH;
+
+  // Get privacy icon based on post privacy
+  const getPrivacyIcon = () => {
+    switch (privacy) {
+      case 'public':
+        return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+      case 'friends':
+        return <PeopleIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+      case 'only_me':
+        return <LockIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+      default:
+        return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+    }
+  };
 
   const getTotalCommentCount = () => {
     let total = comments.length;
@@ -267,7 +284,7 @@ function PostCard({ post }) {
     setShowLocationMap(true);
   };
 
-    // Toggle save/unsave functionality
+  // Toggle save/unsave functionality
   const handleSavePost = () => {
     console.log("Save button clicked, current state:", isSaved);
     console.log("Post to save/unsave:", postWithId);
@@ -418,7 +435,7 @@ function PostCard({ post }) {
     );
   };
 
-  // Render the image carousel with animation
+   // Render the image carousel with animation
   const renderMediaCarousel = (inExpandedView = false) => {
     const currentSrc = processMediaSrc(getCurrentMedia());
     
@@ -594,9 +611,12 @@ function PostCard({ post }) {
               {user.name}
             </Typography>
           </Box>
-          <Typography variant="caption" color="text.secondary">
-            {timeAgo(time)}
-          </Typography>
+          <Box display="flex" alignItems="center">
+            {getPrivacyIcon()} {/* Display privacy icon */}
+            <Typography variant="caption" color="text.secondary" ml={1}>
+              {timeAgo(time)}
+            </Typography>
+          </Box>
         </Box>
 
         {/* Content for image or video post */}
@@ -872,12 +892,15 @@ function PostCard({ post }) {
                   {timeAgo(time)}
                 </Typography>
               </Box>
-              <IconButton 
-                sx={{ ml: 'auto' }}
-                onClick={() => setExpandedView(false)}
-              >
-                <CloseIcon />
-              </IconButton>
+              <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center' }}>
+                {getPrivacyIcon()} {/* Display privacy icon in expanded view */}
+                <IconButton 
+                  sx={{ ml: 1 }}
+                  onClick={() => setExpandedView(false)}
+                >
+                  <CloseIcon />
+                </IconButton>
+              </Box>
             </Box>
 
             {/* Caption - always show full text in expanded view */}
@@ -928,7 +951,7 @@ function PostCard({ post }) {
                         </IconButton>
                       </Tooltip>
                     </Box>
-                  ) : (
+                                   ) : (
                     // For text-only posts, show the map directly
                     renderLocationMap('large')
                   )}

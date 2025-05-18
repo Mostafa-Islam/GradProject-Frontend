@@ -21,12 +21,15 @@ import ShareIcon from '@mui/icons-material/Share';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import PublicIcon from '@mui/icons-material/Public';
+import PeopleIcon from '@mui/icons-material/People';
+import LockIcon from '@mui/icons-material/Lock';
 
 // Updated imports with correct paths
 import Sidebar from './assets/components/SideBar';
 import CommentSection from './assets/components/Comment';
 import { useSavedPostContext } from './assets/context/SavedPostContext';
-import ResponsiveAppBar from './assets/components/ResponsiveAppBar'
+import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
 
 function SavedPosts() {
   const { savedPosts, removeSavedPost } = useSavedPostContext();
@@ -36,6 +39,20 @@ function SavedPosts() {
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [comments, setComments] = useState([]);
+
+  // Get privacy icon based on post privacy
+  const getPrivacyIcon = (privacy = 'public') => {
+    switch (privacy) {
+      case 'public':
+        return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+      case 'friends':
+        return <PeopleIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+      case 'only_me':
+        return <LockIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+      default:
+        return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+    }
+  };
 
   function timeAgo(date) {
     const now = new Date();
@@ -389,9 +406,14 @@ function SavedPosts() {
                               boxShadow: '0 2px 5px rgba(0,0,0,0.1)'
                             }} 
                           />
-                          <Typography variant="body2" color="#65676B" sx={{ fontSize: '13px', fontWeight: 500 }}>
-                            {post.user?.name || "Unknown user"} · {timeAgo(post.time)}
-                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                            <Typography variant="body2" color="#65676B" sx={{ fontSize: '13px', fontWeight: 500 }}>
+                              {post.user?.name || "Unknown user"} · {timeAgo(post.time)}
+                            </Typography>
+                            <Box sx={{ display: 'flex', alignItems: 'center', ml: 1 }}>
+                              {getPrivacyIcon(post.privacy)}
+                            </Box>
+                          </Box>
                         </Box>
                         <IconButton 
                           size="small"
@@ -461,7 +483,7 @@ function SavedPosts() {
                   src={getImageSrc(selectedPost)}
                   alt={selectedPost.text || "Post content"}
                   sx={{ 
-                    maxWidth: '100%', 
+                                        maxWidth: '100%', 
                     maxHeight: '100%', 
                     objectFit: 'contain' 
                   }}
@@ -474,7 +496,7 @@ function SavedPosts() {
                   controls
                   src={getImageSrc(selectedPost)}
                   sx={{ 
-                                        maxWidth: '100%', 
+                    maxWidth: '100%', 
                     maxHeight: '100%' 
                   }}
                 />
@@ -509,9 +531,12 @@ function SavedPosts() {
                   <Typography variant="subtitle1" fontWeight="bold" color="#000">
                     {selectedPost.user?.name || "Unknown user"}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {timeAgo(selectedPost.time)}
-                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    {getPrivacyIcon(selectedPost.privacy)} {/* Display privacy icon */}
+                    <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+                      {timeAgo(selectedPost.time)}
+                    </Typography>
+                  </Box>
                 </Box>
                 <IconButton 
                   sx={{ 
@@ -533,6 +558,16 @@ function SavedPosts() {
                 <Typography variant="body1" color="#000" sx={{ lineHeight: 1.6 }}>
                   {selectedPost.text || "No caption"}
                 </Typography>
+                
+                {/* Display privacy text alongside the icon for better understanding */}
+                <Box sx={{ mt: 2, display: 'flex', alignItems: 'center' }}>
+                  {getPrivacyIcon(selectedPost.privacy)}
+                  <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+                    {selectedPost.privacy === 'public' ? 'Public' : 
+                     selectedPost.privacy === 'friends' ? 'Friends only' : 
+                     selectedPost.privacy === 'only_me' ? 'Only me' : 'Public'}
+                  </Typography>
+                </Box>
               </Box>
 
               {/* Action buttons */}
@@ -620,4 +655,3 @@ function SavedPosts() {
 }
 
 export default SavedPosts;
-                    

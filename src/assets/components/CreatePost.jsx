@@ -1,3 +1,4 @@
+/** @jsxImportSource @emotion/react */
 import React, { useState, useRef } from 'react';
 import {
   Dialog,
@@ -14,7 +15,11 @@ import {
   Paper,
   InputBase,
   Divider,
-  Chip
+  Chip,
+  Menu,
+  MenuItem,
+  ListItemIcon,
+  ListItemText
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import ImageIcon from '@mui/icons-material/Image';
@@ -22,13 +27,14 @@ import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import PublicIcon from '@mui/icons-material/Public';
-import SearchIcon from '@mui/icons-material/Search';
+import PeopleIcon from '@mui/icons-material/People';
+import LockIcon from '@mui/icons-material/Lock';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import SearchIcon from '@mui/icons-material/Search';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import userAvatar from '../hazem.jpg';
 import EmojiPicker from 'emoji-picker-react';
-// Install these packages:
-// npm install react-leaflet leaflet
+// Import for map
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -108,6 +114,11 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
   const [markerPosition, setMarkerPosition] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isMapLoading, setIsMapLoading] = useState(false);
+  
+  // Privacy settings
+  const [privacyLevel, setPrivacyLevel] = useState('public');
+  const [privacyMenuAnchor, setPrivacyMenuAnchor] = useState(null);
+  
   const fileInputRef = useRef(null);
   const textFieldRef = useRef(null);
   
@@ -135,7 +146,7 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
     
     setIsPosting(true);
     
-    // Create new post object with multiple media
+    // Create new post object with multiple media and privacy
     const newPost = {
       user: {
         name: 'Mohamed Hazem',
@@ -143,12 +154,13 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
       },
       time: new Date(),
       contentType: selectedMedia.length > 0 ? 'image' : 'text',
-      contentSrc: mediaPreview, // Now this is an array
+      contentSrc: mediaPreview, // Array of media
       mediaCount: mediaPreview.length,
       text: postText,
       isFirstPost: true,
       likeCount: 0,
-      location: selectedLocation
+      location: selectedLocation,
+      privacy: privacyLevel // Include privacy level
     };
     
     console.log('Creating new post:', newPost);
@@ -170,6 +182,7 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
     setEmojiAnchorEl(null);
     setSelectedLocation(null);
     setMarkerPosition(null);
+    setPrivacyLevel('public'); // Reset privacy to public
   };
 
   // Trigger file input click for image selection
@@ -216,6 +229,45 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
 
   const handleLocationClose = () => {
     setLocationAnchorEl(null);
+  };
+
+  // Handle privacy button click
+  const handlePrivacyClick = (event) => {
+    setPrivacyMenuAnchor(event.currentTarget);
+  };
+  
+  // Handle privacy level selection
+  const handlePrivacySelect = (level) => {
+    setPrivacyLevel(level);
+    setPrivacyMenuAnchor(null);
+  };
+  
+  // Get privacy icon based on selected level
+  const getPrivacyIcon = () => {
+    switch (privacyLevel) {
+      case 'public':
+        return <PublicIcon fontSize="small" />;
+      case 'friends':
+        return <PeopleIcon fontSize="small" />;
+      case 'only_me':
+        return <LockIcon fontSize="small" />;
+      default:
+        return <PublicIcon fontSize="small" />;
+    }
+  };
+  
+  // Get privacy text based on selected level
+  const getPrivacyText = () => {
+    switch (privacyLevel) {
+      case 'public':
+        return 'Public';
+      case 'friends':
+        return 'Friends';
+      case 'only_me':
+        return 'Only me';
+      default:
+        return 'Public';
+    }
   };
 
   // Handle location selection from map
@@ -344,6 +396,7 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
 
   const isEmojiPickerOpen = Boolean(emojiAnchorEl);
   const isLocationPickerOpen = Boolean(locationAnchorEl);
+  const isPrivacyMenuOpen = Boolean(privacyMenuAnchor);
 
   return (
     <Dialog
@@ -405,8 +458,9 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
             </Typography>
             <Button
               size="small"
-              startIcon={<PublicIcon fontSize="small" />}
+              startIcon={getPrivacyIcon()}
               endIcon={<KeyboardArrowDownIcon fontSize="small" />}
+              onClick={handlePrivacyClick}
               sx={{
                 textTransform: 'none',
                 fontWeight: 'medium',
@@ -420,8 +474,46 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
                 }
               }}
             >
-              Public
+              {getPrivacyText()}
             </Button>
+            
+            {/* Privacy menu */}
+            <Menu
+              anchorEl={privacyMenuAnchor}
+              open={isPrivacyMenuOpen}
+              onClose={() => setPrivacyMenuAnchor(null)}
+              PaperProps={{
+                sx: { width: 200, maxWidth: '100%', borderRadius: '8px' }
+              }}
+            >
+              <MenuItem 
+                selected={privacyLevel === 'public'} 
+                onClick={() => handlePrivacySelect('public')}
+              >
+                <ListItemIcon>
+                  <PublicIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText>Public</ListItemText>
+              </MenuItem>
+              <MenuItem 
+                selected={privacyLevel === 'friends'} 
+                onClick={() => handlePrivacySelect('friends')}
+              >
+                <ListItemIcon>
+                  <PeopleIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText>Friends</ListItemText>
+              </MenuItem>
+              <MenuItem 
+                selected={privacyLevel === 'only_me'} 
+                onClick={() => handlePrivacySelect('only_me')}
+              >
+                <ListItemIcon>
+                  <LockIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText>Only me</ListItemText>
+              </MenuItem>
+            </Menu>
           </Box>
         </Box>
 
@@ -544,7 +636,7 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
                 </Typography>
               </Box>
               <IconButton 
-                                size="small" 
+                size="small" 
                 onClick={handleRemoveLocation}
                 disabled={isPosting}
               >
@@ -792,4 +884,3 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
 };
 
 export default CreatePost;
-                
