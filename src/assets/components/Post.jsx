@@ -1,5 +1,5 @@
 /** @jsxImportSource @emotion/react */
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Avatar,
   Box,
@@ -17,10 +17,12 @@ import FavoriteIcon from '@mui/icons-material/Favorite';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import ShareIcon from '@mui/icons-material/Share';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
+import BookmarkIcon from '@mui/icons-material/Bookmark';
 import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import CloseIcon from '@mui/icons-material/Close';
 import { css, keyframes } from '@emotion/react';
 import CommentSection from './Comment';
+import { useSavedPostContext } from '../context/SavedPostContext'; // Ensure correct path
 
 const fadeInOut = keyframes`
   0% { opacity: 0; transform: scale(0.6); }
@@ -28,7 +30,6 @@ const fadeInOut = keyframes`
   100% { opacity: 0; transform: scale(1); }
 `;
 
-// Maximum characters to show before truncating
 const MAX_TEXT_LENGTH = 150;
 
 function PostCard({ post }) {
@@ -39,23 +40,39 @@ function PostCard({ post }) {
   const [showHeart, setShowHeart] = useState(false);
   const [expandedView, setExpandedView] = useState(false);
   const [expandedText, setExpandedText] = useState(false);
-  // Lift comments state here to persist
   const [comments, setComments] = useState([]);
+  
+  // Use the saved post context
+  const { savedPosts, addSavedPost, removeSavedPost } = useSavedPostContext();
+  
+  // Ensure post has a consistent ID
+  const postWithId = React.useMemo(() => ({
+    ...post,
+    id: post.id || `post-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+  }), [post]);
+  
+  // Track saved state with useState and useEffect to ensure it's updated when savedPosts changes
+  const [isSaved, setIsSaved] = useState(false);
+  
+  useEffect(() => {
+    if (savedPosts) {
+      const isPostSaved = savedPosts.some(savedPost => 
+        savedPost.id === postWithId.id || 
+        (savedPost.contentSrc === postWithId.contentSrc && savedPost.time === postWithId.time)
+      );
+      setIsSaved(isPostSaved);
+    }
+  }, [savedPosts, postWithId.id, postWithId.contentSrc, postWithId.time]);
 
-  // Check if text is long enough to need truncation
   const isTextLong = text.length > MAX_TEXT_LENGTH;
 
-  // Calculate total comments (including replies)
   const getTotalCommentCount = () => {
     let total = comments.length;
-    
-    // Add count of all replies
     comments.forEach(comment => {
       if (comment.replies && Array.isArray(comment.replies)) {
         total += comment.replies.length;
       }
     });
-    
     return total;
   };
 
@@ -107,10 +124,25 @@ function PostCard({ post }) {
 
   const handleSeeMore = (e) => {
     e.preventDefault();
-    setExpandedText(true); // Only set to true, no toggling back
+    setExpandedText(true);
   };
 
-  // Function to render text with "See more" if needed
+  // Toggle save/unsave functionality
+  const handleSavePost = () => {
+    console.log("Save button clicked, current state:", isSaved);
+    console.log("Post to save/unsave:", postWithId);
+    
+    if (isSaved) {
+      // If already saved, remove it
+      console.log("Removing post from saved:", postWithId.id);
+      removeSavedPost(postWithId);
+    } else {
+      // If not saved, add it
+      console.log("Adding post to saved:", postWithId);
+      addSavedPost(postWithId);
+    }
+  };
+
   const renderText = (fullText, inExpandedView = false) => {
     if (!isTextLong || expandedText || inExpandedView) {
       return (
@@ -228,11 +260,13 @@ function PostCard({ post }) {
           </Box>
           
           <IconButton><ShareIcon sx={{ color: '#000' }} /></IconButton>
-          <IconButton sx={{ marginLeft: 'auto' }}>
-            <BookmarkBorderIcon sx={{ color: '#000' }} />
+          <IconButton 
+            sx={{ marginLeft: 'auto', color: '#000' }} 
+            onClick={handleSavePost}
+          >
+            {isSaved ? <BookmarkIcon /> : <BookmarkBorderIcon />}
           </IconButton>
           
-          {/* Only show expand button for image or video posts */}
           {contentType !== 'text' && (
             <IconButton onClick={handleExpandClick}>
               <OpenInFullIcon sx={{ color: '#000' }} />
@@ -241,7 +275,6 @@ function PostCard({ post }) {
         </CardActions>
       </Card>
 
-      {/* Comments Dialog */}
       <Dialog
         open={showComments}
         onClose={() => setShowComments(false)}
@@ -249,11 +282,11 @@ function PostCard({ post }) {
         PaperProps={{
           sx: {
             borderRadius: '40px',
-            width: '550px',         // Fixed width
-            height: '650px',        // Fixed height
+            width: '550px',
+            height: '650px',
             backgroundColor: '#fff',
             color: '#000',
-            margin: '60px auto',    // Space from top and bottom
+            margin: '60px auto',
             boxShadow: '0px 8px 30px rgba(0, 0, 0, 0.12)',
             overflow: 'hidden',
             position: 'relative'
@@ -271,7 +304,7 @@ function PostCard({ post }) {
             p: 3,
             height: '100%',
             bgcolor: '#fff',
-            borderRadius: '16px',    
+            borderRadius: '16px',
             position: 'relative',
             boxSizing: 'border-box',
             display: 'flex',
@@ -309,7 +342,6 @@ function PostCard({ post }) {
         </DialogContent>
       </Dialog>
 
-      {/* Expanded View Dialog */}
       <Dialog
         open={expandedView}
         onClose={() => setExpandedView(false)}
@@ -337,7 +369,6 @@ function PostCard({ post }) {
           width: '100%', 
           height: '100%',
         }}>
-          {/* Left side - Image/Video */}
           <Box sx={{ 
             flex: contentType === 'text' ? '0 0 0%' : '1 1 65%', 
             display: 'flex', 
@@ -370,7 +401,6 @@ function PostCard({ post }) {
             )}
           </Box>
 
-          {/* Right side - Info and Comments */}
           <Box sx={{ 
             flex: contentType === 'text' ? '1 1 100%' : '1 1 35%',  
             display: 'flex', 
@@ -378,7 +408,6 @@ function PostCard({ post }) {
             bgcolor: '#fff',
             borderLeft: contentType !== 'text' ? '1px solid #ddd' : 'none',
           }}>
-            {/* Header with user info */}
             <Box sx={{ 
               p: 2, 
               borderBottom: '1px solid #eee', 
@@ -402,14 +431,12 @@ function PostCard({ post }) {
               </IconButton>
             </Box>
 
-            {/* Caption - always show full text in expanded view */}
             <Box sx={{ p: 2, borderBottom: '1px solid #eee' }}>
               <Typography variant="body1" color="#000">
                 {text}
               </Typography>
             </Box>
 
-            {/* Action buttons */}
             <Box sx={{ 
               display: 'flex', 
               p: 1, 
@@ -424,12 +451,14 @@ function PostCard({ post }) {
                 </Typography>
               </Box>
               <IconButton><ShareIcon /></IconButton>
-              <IconButton sx={{ marginLeft: 'auto' }}>
-                <BookmarkBorderIcon />
+              <IconButton 
+                sx={{ marginLeft: 'auto', color: '#000' }} 
+                onClick={handleSavePost}
+              >
+                {isSaved ? <BookmarkIcon /> : <BookmarkBorderIcon />}
               </IconButton>
             </Box>
 
-            {/* Comments Section */}
             <Box sx={{ 
               flex: 1, 
               display: 'flex', 

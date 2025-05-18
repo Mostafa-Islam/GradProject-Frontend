@@ -32,7 +32,7 @@ function Feed() {
           {/* Left Sidebar */}
           <Box
             sx={{
-              width: 250,
+              width: 150,
               display: { xs: 'none', md: 'block' },
               position: 'sticky',
               top: 64,
