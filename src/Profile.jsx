@@ -167,30 +167,26 @@ function Profile() {
       <title>Profile</title>
       <ResponsiveAppBar />
 
-      <Box display="flex" >
-        {/* Sidebar */}
+      <Box display="flex" bgcolor="#fffff">
+               {/* Left Sidebar */}
+          <Box
+            sx={{
+              width: 250,
+              display: { xs: 'none', md: 'block' },
+              position: 'sticky',
+              top: 64,
+              height: 'calc(100vh - 64px)',
+              overflowY: 'auto',
+            }}
+          >
+            <Sidebar page = "feed"/>
+          </Box>
+          
+        {/* Main Content */}
         <Box
           sx={{
-            width: 300,
-            display: { xs: 'none', md: 'block' },
-            position: 'fixed',
-            top: 64,
-            bottom: 0,
-            left: 100,
-            overflowY: 'auto',
-            borderRight: '1px solid #eee',
-            backgroundColor: '#fff',
-            zIndex: 10,
-          }}
-        >
-          <Sidebar page="profile" />
-        </Box>
 
-        {/* Main Content - Made wider */}
-        <Box
-          sx={{
-            flexGrow: 1,
-            ml: { md: '250px', xs: 0 },
+            ml: { md: '40px', xs: 0 },
             pt: 2,
             px: { xs: 1, sm: 2, md: 3 },
             maxWidth: { xs: '100%', md: 'calc(100% - 200px)' }, // Increased width

@@ -19,6 +19,7 @@ import FavoriteIcon from '@mui/icons-material/Favorite';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import ShareIcon from '@mui/icons-material/Share';
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
+import BookmarkIcon from '@mui/icons-material/Bookmark';
 import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import CloseIcon from '@mui/icons-material/Close';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
@@ -47,7 +48,6 @@ const fadeInOut = keyframes`
   100% { opacity: 0; transform: scale(1); }
 `;
 
-// Maximum characters to show before truncating
 const MAX_TEXT_LENGTH = 150;
 
 // Create a styled slider component
@@ -152,17 +152,13 @@ function PostCard({ post }) {
   // Check if text is long enough to need truncation
   const isTextLong = text.length > MAX_TEXT_LENGTH;
 
-  // Calculate total comments (including replies)
   const getTotalCommentCount = () => {
     let total = comments.length;
-    
-    // Add count of all replies
     comments.forEach(comment => {
       if (comment.replies && Array.isArray(comment.replies)) {
         total += comment.replies.length;
       }
     });
-    
     return total;
   };
 
@@ -242,11 +238,6 @@ const handleImageNavigation = (direction) => {
   const handleSeeMore = (e) => {
     e.preventDefault();
     setExpandedText(true); // Only set to true, no toggling back
-  };
-
-  // Handle opening location map dialog
-  const handleOpenLocationMap = () => {
-    setShowLocationMap(true);
   };
 
   // Function to render text with "See more" if needed
@@ -608,11 +599,14 @@ const handleImageNavigation = (direction) => {
           </Box>
           
           <IconButton><ShareIcon sx={{ color: '#000' }} /></IconButton>
-          <IconButton sx={{ marginLeft: 'auto' }}>
-            <BookmarkBorderIcon sx={{ color: '#000' }} />
+          <IconButton 
+            sx={{ marginLeft: 'auto', color: '#000' }} 
+            onClick={handleSavePost}
+          >
+            {isSaved ? <BookmarkIcon /> : <BookmarkBorderIcon />}
           </IconButton>
           
-          {/* Show expand button for media posts */}
+          {/* Only show expand button for image or video posts */}
           {contentType !== 'text' && (
             <IconButton onClick={handleExpandClick}>
               <OpenInFullIcon sx={{ color: '#000' }} />
@@ -621,7 +615,6 @@ const handleImageNavigation = (direction) => {
         </CardActions>
       </Card>
 
-      {/* Comments Dialog */}
       <Dialog
         open={showComments}
         onClose={() => setShowComments(false)}
@@ -629,11 +622,11 @@ const handleImageNavigation = (direction) => {
         PaperProps={{
           sx: {
             borderRadius: '40px',
-            width: '550px',         // Fixed width
-            height: '650px',        // Fixed height
+            width: '550px',
+            height: '650px',
             backgroundColor: '#fff',
             color: '#000',
-            margin: '60px auto',    // Space from top and bottom
+            margin: '60px auto',
             boxShadow: '0px 8px 30px rgba(0, 0, 0, 0.12)',
             overflow: 'hidden',
             position: 'relative'
@@ -651,7 +644,7 @@ const handleImageNavigation = (direction) => {
             p: 3,
             height: '100%',
             bgcolor: '#fff',
-            borderRadius: '16px',    
+            borderRadius: '16px',
             position: 'relative',
             boxSizing: 'border-box',
             display: 'flex',
@@ -774,7 +767,6 @@ const handleImageNavigation = (direction) => {
         </Box>
       </Dialog>
 
-      {/* Expanded View Dialog */}
       <Dialog
         open={expandedView}
         onClose={() => setExpandedView(false)}
@@ -815,7 +807,6 @@ const handleImageNavigation = (direction) => {
             {contentType !== 'text' && renderMediaCarousel(true)}
           </Box>
 
-          {/* Right side - Info and Comments */}
           <Box sx={{ 
             flex: contentType === 'text' ? '1 1 100%' : '1 1 35%',  
             display: 'flex', 
@@ -823,7 +814,6 @@ const handleImageNavigation = (direction) => {
             bgcolor: '#fff',
             borderLeft: contentType !== 'text' ? '1px solid #ddd' : 'none',
           }}>
-            {/* Header with user info */}
             <Box sx={{ 
               p: 2, 
               borderBottom: '1px solid #eee', 
@@ -847,7 +837,7 @@ const handleImageNavigation = (direction) => {
               </IconButton>
             </Box>
 
-            {/* Caption and Location */}
+            {/* Caption - always show full text in expanded view */}
             <Box sx={{ p: 2, borderBottom: '1px solid #eee' }}>
               <Typography variant="body1" color="#000">
                 {text}
@@ -903,7 +893,6 @@ const handleImageNavigation = (direction) => {
               )}
             </Box>
 
-            {/* Action buttons */}
             <Box sx={{ 
               display: 'flex', 
               p: 1, 
@@ -918,12 +907,14 @@ const handleImageNavigation = (direction) => {
                 </Typography>
               </Box>
               <IconButton><ShareIcon /></IconButton>
-              <IconButton sx={{ marginLeft: 'auto' }}>
-                <BookmarkBorderIcon />
+              <IconButton 
+                sx={{ marginLeft: 'auto', color: '#000' }} 
+                onClick={handleSavePost}
+              >
+                {isSaved ? <BookmarkIcon /> : <BookmarkBorderIcon />}
               </IconButton>
             </Box>
 
-            {/* Comments Section */}
             <Box sx={{ 
               flex: 1, 
               display: 'flex', 

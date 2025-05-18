@@ -15,7 +15,7 @@ import Modal from '@mui/material/Modal';
 import Backdrop from '@mui/material/Backdrop';
 import Fade from '@mui/material/Fade';
 import CloseIcon from '@mui/icons-material/Close'; // Import CloseIcon
-import Logo from '../../assets/logo.png';
+import Logo from '../../assets/Logo.png';
 import CurrencyConverter from './Currency'; // Import the CurrencyConverter component
 
 const pages = ['Discover', 'Trip Planner', 'Feed', 'Trending Trips'];
