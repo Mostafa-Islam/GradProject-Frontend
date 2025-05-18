@@ -179,7 +179,7 @@ function Profile() {
               overflowY: 'auto',
             }}
           >
-            <Sidebar page = "feed"/>
+            <Sidebar page = "profile"/>
           </Box>
           
         {/* Main Content */}

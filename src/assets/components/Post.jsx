@@ -33,6 +33,7 @@ import { motion, AnimatePresence } from 'framer-motion'; // Add framer-motion fo
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+import { useSavedPostContext } from '../context/SavedPostContext'; // Ensure correct path
 
 // Fix for default marker icons in Leaflet
 delete L.Icon.Default.prototype._getIconUrl;
@@ -143,6 +144,28 @@ function PostCard({ post }) {
     return contentSrc;
   };
 
+ // Use the saved post context
+  const { savedPosts, addSavedPost, removeSavedPost } = useSavedPostContext();
+  
+  // Ensure post has a consistent ID
+  const postWithId = React.useMemo(() => ({
+    ...post,
+    id: post.id || `post-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+  }), [post]);
+  
+  // Track saved state with useState and useEffect to ensure it's updated when savedPosts changes
+  const [isSaved, setIsSaved] = useState(false);
+  
+  useEffect(() => {
+    if (savedPosts) {
+      const isPostSaved = savedPosts.some(savedPost => 
+        savedPost.id === postWithId.id || 
+        (savedPost.contentSrc === postWithId.contentSrc && savedPost.time === postWithId.time)
+      );
+      setIsSaved(isPostSaved);
+    }
+  }, [savedPosts, postWithId.id, postWithId.contentSrc, postWithId.time]);
+
   // Log post data for debugging
   useEffect(() => {
     console.log("Post with location:", post);
@@ -238,6 +261,27 @@ const handleImageNavigation = (direction) => {
   const handleSeeMore = (e) => {
     e.preventDefault();
     setExpandedText(true); // Only set to true, no toggling back
+  };
+
+  // Handle opening location map dialog
+  const handleOpenLocationMap = () => {
+    setShowLocationMap(true);
+  };
+
+    // Toggle save/unsave functionality
+  const handleSavePost = () => {
+    console.log("Save button clicked, current state:", isSaved);
+    console.log("Post to save/unsave:", postWithId);
+    
+    if (isSaved) {
+      // If already saved, remove it
+      console.log("Removing post from saved:", postWithId.id);
+      removeSavedPost(postWithId);
+    } else {
+      // If not saved, add it
+      console.log("Adding post to saved:", postWithId);
+      addSavedPost(postWithId);
+    }
   };
 
   // Function to render text with "See more" if needed
