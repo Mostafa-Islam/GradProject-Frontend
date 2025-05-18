@@ -15,11 +15,21 @@ import Modal from '@mui/material/Modal';
 import Backdrop from '@mui/material/Backdrop';
 import Fade from '@mui/material/Fade';
 import CloseIcon from '@mui/icons-material/Close'; // Import CloseIcon
-import Logo from '../../assets/logo.png';
+import Logo from '../../assets/Logo.png';
 import CurrencyConverter from './Currency'; // Import the CurrencyConverter component
 
 const pages = ['Discover', 'Trip Planner', 'Feed', 'Trending Trips'];
 const settings = ['Profile', 'Currency Converter', 'Logout']; // Added Currency Converter between Profile and Logout
+
+// Define page routes
+const pageRoutes = {
+  'Discover': '/discover',
+  'Trip Planner': '/trip-planner',
+  'Feed': '/feed',
+  'Trending Trips': '/trending-trips',
+  'Profile': '/profile',
+  'Logout': '/logout'
+};
 
 function ResponsiveAppBar() {
   const [anchorElNav, setAnchorElNav] = React.useState(null);
@@ -41,12 +51,21 @@ function ResponsiveAppBar() {
     setAnchorElUser(null);
   };
 
+  // Handle navigation to pages
+  const handleNavigation = (page) => {
+    if (pageRoutes[page]) {
+      window.location.href = pageRoutes[page];
+    }
+    handleCloseNavMenu();
+  };
+
   // Handle menu item clicks
   const handleMenuItemClick = (setting) => {
     if (setting === 'Currency Converter') {
       setConverterOpen(true);
+    } else if (pageRoutes[setting]) {
+      window.location.href = pageRoutes[setting];
     }
-    // Handle other menu items as needed
     handleCloseUserMenu();
   };
 
@@ -89,7 +108,7 @@ function ResponsiveAppBar() {
               sx={{ display: { xs: 'block', md: 'none' } }}
             >
               {pages.map((page) => (
-                <MenuItem key={page} onClick={handleCloseNavMenu} sx={{
+                <MenuItem key={page} onClick={() => handleNavigation(page)} sx={{
                   '&:hover': { backgroundColor: 'transparent' },
                   '& .MuiTouchRipple-root': {
                     color: '#147DFF',
@@ -106,6 +125,7 @@ function ResponsiveAppBar() {
             {pages.map((page) => (
               <Button
                 key={page}
+                onClick={() => handleNavigation(page)}
                 sx={{
                   my: 2, mx: {
                     md: '1px',
@@ -212,8 +232,7 @@ function ResponsiveAppBar() {
             p: 4,
             borderRadius: 2,
             outline: 'none',
-            position: 'relative', // Required for absolute positioning of the X button
-          }}>
+            }}>
             {/* Close (X) button in the top right */}
             <IconButton
               aria-label="close"
