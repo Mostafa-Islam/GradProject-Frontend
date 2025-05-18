@@ -1,3 +1,4 @@
+// In your Sidebar.jsx file
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -23,11 +24,13 @@ import {
 } from '@mui/material';
 import avatarHazem from '../hazem.jpg';
 import CreatePost from './CreatePost';
+import SearchModal from '../../Search'; // Import the new SearchModal component
 import { usePostContext } from '../context/PostContext';
 
 const menuItems = [
   { label: 'Home', icon: <Home />, path: '/feed' },
-  { label: 'Search', icon: <Search />, path: '/search' },
+  // Search is now handled as a modal, not through navigation
+  { label: 'Search', icon: <Search />, action: 'openSearch' },
   { label: 'Notification', icon: <Notifications />, path: '/notifications' },
   { label: 'Messages', icon: <Message />, path: '/messages' },
   { label: 'Friend Requests', icon: <PersonAdd />, path: '/friends' },
@@ -38,6 +41,7 @@ const menuItems = [
 
 function Sidebar({ page }) {
   const [showCreatePost, setShowCreatePost] = useState(false);
+  const [showSearchModal, setShowSearchModal] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { addPost } = usePostContext();
@@ -51,6 +55,22 @@ function Sidebar({ page }) {
     setShowCreatePost(false);
   };
 
+  const handleOpenSearchModal = () => {
+    setShowSearchModal(true);
+  };
+
+  const handleCloseSearchModal = () => {
+    setShowSearchModal(false);
+  };
+
+  const handleMenuItemClick = (item) => {
+    if (item.action === 'openSearch') {
+      handleOpenSearchModal();
+    } else if (item.path) {
+      navigate(item.path);
+    }
+  };
+
   const handlePostCreated = (newPost) => {
     console.log("Sidebar received new post:", newPost);
     // Use the context to add the new post
@@ -62,25 +82,25 @@ function Sidebar({ page }) {
   return (
     <Box
       sx={{
-        position: { xs: 'static', sm: 'fixed' }, // Fixed on larger screens, normal flow on small
-        top: 60, // Position below the header
+        position: { xs: 'static', sm: 'fixed' },
+        top: 60,
         left: 0,
         width: { 
-          xs: '0px',    // Hidden on extra small screens
-          sm: '60px',   // Very slim on small screens  
-          md: '200px',  // Narrower on medium screens
-          lg: '300px'   // Full width on large screens
+          xs: '0px',
+          sm: '60px',
+          md: '200px',
+          lg: '300px'
         },
         height: 'calc(100vh - 60px)', 
         overflowY: 'auto',
-        overflowX: 'hidden', // Prevent horizontal scrolling
+        overflowX: 'hidden',
         bgcolor: 'background.paper',
         zIndex: 100,
         borderRight: '1px solid #dbdbdb',
-        transition: 'width 0.3s ease', // Smooth transition effect
+        transition: 'width 0.3s ease',
         display: { 
-          xs: 'none',  // Hidden on xs screens
-          sm: 'block'  // Visible from sm and up
+          xs: 'none',
+          sm: 'block'
         },
         '&::-webkit-scrollbar': {
           width: '4px',
@@ -92,11 +112,17 @@ function Sidebar({ page }) {
       }}
     >
       <List sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2, pb: 4 }}>
-        {menuItems.map(({ label, icon, path }) => (
-          <ListItem key={label} disablePadding>
+        {menuItems.map((item) => (
+          <ListItem key={item.label} disablePadding>
             <ListItemButton
-              selected={location.pathname === path || (page === 'feed' && path === '/feed') || (page === 'profile' && path === '/profile') || (page === 'saved-posts' && path === '/saved-posts')}
-              onClick={() => navigate(path)}
+              selected={
+                (item.path && location.pathname === item.path) || 
+                (page === 'feed' && item.path === '/feed') || 
+                (page === 'profile' && item.path === '/profile') || 
+                (page === 'saved-posts' && item.path === '/saved-posts') ||
+                (page === 'search' && item.label === 'Search')
+              }
+              onClick={() => handleMenuItemClick(item)}
               sx={{
                 borderRadius: '8px',
                 mx: 1,
@@ -111,10 +137,9 @@ function Sidebar({ page }) {
                 }
               }}
             >
-              <ListItemIcon>{icon}</ListItemIcon>
-              {/* Only show text on larger screens */}
+              <ListItemIcon>{item.icon}</ListItemIcon>
               <ListItemText 
-                primary={label} 
+                primary={item.label} 
                 sx={{ 
                   display: { xs: 'none', md: 'block' } 
                 }} 
@@ -192,6 +217,12 @@ function Sidebar({ page }) {
         open={showCreatePost} 
         onClose={handleCloseCreatePost} 
         onPostCreated={handlePostCreated} 
+      />
+      
+      {/* Search Modal */}
+      <SearchModal
+        open={showSearchModal}
+        onClose={handleCloseSearchModal}
       />
     </Box>
   );

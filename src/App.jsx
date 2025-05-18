@@ -2,7 +2,8 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Feed from './Feed';
 import Profile from './Profile';
-import SavedPosts from './SavedPosts'; // Correct path based on the structure
+import SavedPosts from './SavedPosts';
+import Search from './Search'; // Import the Search component
 import { PostProvider } from './assets/context/PostContext';
 import { SavedPostProvider } from './assets/context/SavedPostContext';
 
@@ -16,6 +17,7 @@ function App() {
             <Route path="/feed" element={<Feed />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/saved-posts" element={<SavedPosts />} />
+            <Route path="/search" element={<Search />} /> {/* Add Search route */}
             {/* Add more routes as needed */}
             <Route path="*" element={<Navigate to="/feed" replace />} />
           </Routes>
