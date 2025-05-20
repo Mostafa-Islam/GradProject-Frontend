@@ -1,22 +1,19 @@
 import React from 'react';
-import './App.css'
-import ResponsiveAppBar from './assets/components/ResponsiveAppBar'
-import PostCard from './assets/components/Post';
-import {initialPosts} from './assets/context/PostContext';
 import { Box } from '@mui/material';
+import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
+import PostCard from './assets/components/Post';
 import People from './assets/components/People';
 import Sidebar from './assets/components/SideBar';
-import CurrencyConverter from './assets/components/Currency';
-
+import { usePostContext } from './assets/context/PostContext';
 
 function Feed() {
+  const { posts } = usePostContext();
 
-  
   return (
     <>
-    <title>Feed</title>
+      <title>Feed</title>
       <ResponsiveAppBar />
-  
+
       <Box
         display="flex"
         justifyContent="center"
@@ -40,16 +37,16 @@ function Feed() {
               overflowY: 'auto',
             }}
           >
-            <Sidebar page = "feed"/>
+            <Sidebar page="feed"/>
           </Box>
-  
+
           {/* Posts Section */}
           <Box flex={1} overflow="auto">
-            {initialPosts.map((post, i) => (
+            {posts.map((post, i) => (
               <PostCard key={i} post={post} />
             ))}
           </Box>
-  
+
           {/* Right Sidebar */}
           <Box
             width={200}
@@ -66,8 +63,7 @@ function Feed() {
         </Box>
       </Box>
     </>
-  );  
-  
+  );
 }
 
-export default Feed
+export default Feed;

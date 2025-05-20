@@ -17,6 +17,7 @@ import Fade from '@mui/material/Fade';
 import CloseIcon from '@mui/icons-material/Close'; // Import CloseIcon
 import Logo from '../../assets/Logo.png';
 import CurrencyConverter from './Currency'; // Import the CurrencyConverter component
+import UserAvatar from './UserAvatar';
 
 const pages = ['Discover', 'Trip Planner', 'Feed', 'Trending Trips'];
 const settings = ['Profile', 'Currency Converter', 'Logout']; // Added Currency Converter between Profile and Logout
@@ -172,8 +173,8 @@ function ResponsiveAppBar() {
           {/* User menu with profile and currency converter */}
           <Box sx={{ flexGrow: 1, display: 'flex', justifyContent: 'flex-end' }}>
             <Tooltip title="Open settings">
-              <IconButton onClick={handleOpenUserMenu} >
-                <Avatar alt="M" src="/static/images/avatar/2.jpg" />
+              <IconButton onClick={handleOpenUserMenu}>
+                <UserAvatar size={32} />
               </IconButton>
             </Tooltip>
             <Menu

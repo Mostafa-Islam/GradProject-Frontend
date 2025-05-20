@@ -5,20 +5,19 @@ import PostCard from './assets/components/Post';
 import Sidebar from './assets/components/SideBar';
 import AboutSection from './assets/components/AboutSection';
 import VisitedCountriesMap from './assets/components/VisitedCountries';
+import UserAvatar from './assets/components/UserAvatar';
 import {
   Box,
-  Avatar,
   Typography,
   Tabs,
   Tab,
-  Paper
+  Paper,
+  IconButton
 } from '@mui/material';
-import avatarKhalid from './assets/khalid.jpg'
-import avatarHany from './assets/hany.jpg'
-import avatarHazem from './assets/hazem.jpg'
 import postKhalid from './assets/postKhalid.jpg'
-import postJinzo from './assets/jinzo.jpg'
 import { usePostContext } from './assets/context/PostContext';
+import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
+import { useUserContext } from './assets/context/UserContext';
 
 const user = {
   name: 'Mohamed Hazem',
@@ -31,10 +30,7 @@ I've been to over 25 countries and counting, with a love for exploring hidden ge
   relationship: 'Single',
   preferences: ['Beaches', 'Hiking', 'Camping', 'Skiing', 'Shopping', 'Mountains', 'History'],
   photos: [
-    postKhalid,
-    avatarHazem,
-    avatarHany,
-    avatarKhalid
+    postKhalid
   ]
 };
 
@@ -55,12 +51,9 @@ const visitedCountries = [
   "RU",
 ];
 
-// Remove the VisitedCountriesMap component definition from here
-// since it's now in its own file
-
 function Profile() {
-  // Get posts from context
   const { posts } = usePostContext();
+  const { coverPhoto, updateCoverPhoto } = useUserContext();
   
   // State to track active tab
   const [activeTab, setActiveTab] = useState(0);
@@ -70,11 +63,6 @@ function Profile() {
     setActiveTab(newValue);
   };
   
-  // Debug: Log posts from context when component mounts or posts change
-  useEffect(() => {
-    console.log('Posts from context:', posts);
-  }, [posts]);
-  
   // Filter posts for the current user
   const userPosts = posts.filter(post => {
     // Check for typical names from new posts or the current user
@@ -82,11 +70,6 @@ function Profile() {
       post.user.name === 'You' || 
       post.user.name === 'Mohamed Hazem' || 
       post.user.name === user.name;
-    
-    // Log for debugging
-    if (isUserPost) {
-      console.log('Found user post:', post);
-    }
     
     return isUserPost;
   });
@@ -168,28 +151,27 @@ function Profile() {
       <ResponsiveAppBar />
 
       <Box display="flex" bgcolor="#fffff">
-               {/* Left Sidebar */}
-          <Box
-            sx={{
-              width: 250,
-              display: { xs: 'none', md: 'block' },
-              position: 'sticky',
-              top: 64,
-              height: 'calc(100vh - 64px)',
-              overflowY: 'auto',
-            }}
-          >
-            <Sidebar page = "profile"/>
-          </Box>
-          
+        {/* Left Sidebar */}
+        <Box
+          sx={{
+            width: 250,
+            display: { xs: 'none', md: 'block' },
+            position: 'sticky',
+            top: 64,
+            height: 'calc(100vh - 64px)',
+            overflowY: 'auto',
+          }}
+        >
+          <Sidebar page="profile"/>
+        </Box>
+        
         {/* Main Content */}
         <Box
           sx={{
-
             ml: { md: '40px', xs: 0 },
-            pt: 2,
+            pt: { xs: 1, sm: 2 },
             px: { xs: 1, sm: 2, md: 3 },
-            maxWidth: { xs: '100%', md: 'calc(100% - 200px)' }, // Increased width
+            maxWidth: { xs: '100%', md: 'calc(100% - 200px)' },
             width: '100%',
             mx: 'auto',
           }}
@@ -197,43 +179,90 @@ function Profile() {
           {/* Cover Photo */}
           <Box
             sx={{
-              backgroundImage: `url(${postJinzo})`,
+              backgroundImage: `url(${coverPhoto})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
-              height: 220,
+              height: { xs: 280, sm: 320, md: 360 },
               borderRadius: 3,
               position: 'relative',
               mb: 6,
+              mt: { xs: 6, sm: 7 },
+              '&:hover .cover-photo-edit': {
+                opacity: 1,
+              },
             }}
           >
-            <Avatar
-              src={avatarHazem}
-              alt="Profile"
+            {/* Cover Photo Edit Button */}
+            <Box
+              className="cover-photo-edit"
               sx={{
-                width: 120,
-                height: 120,
-                border: '4px solid white',
+                position: 'absolute',
+                bottom: 16,
+                right: 16,
+                opacity: 0,
+                transition: 'opacity 0.2s',
+                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                borderRadius: '50%',
+                '&:hover': {
+                  backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                },
+              }}
+            >
+              <input
+                type="file"
+                accept="image/*"
+                id="cover-photo-input"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                      updateCoverPhoto(reader.result);
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+              />
+              <IconButton
+                onClick={() => document.getElementById('cover-photo-input').click()}
+                sx={{ color: 'white' }}
+              >
+                <PhotoCameraIcon />
+              </IconButton>
+            </Box>
+
+            <Box
+              className="cover-photo"
+              sx={{
                 position: 'absolute',
                 bottom: -60,
                 left: '16%',
                 transform: 'translateX(-50%)',
+                border: '4px solid white',
+                borderRadius: '50%',
                 boxShadow: 3,
+                '&:hover .profile-photo-edit': {
+                  opacity: 1,
+                },
               }}
-            />
+            >
+              <UserAvatar size={120} allowChange={true} />
+            </Box>
           </Box>
 
           {/* Layout */}
           <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={2} flexWrap="wrap">
             {/* Left: About Section */}
-            <Box flex={1} width="100%" maxWidth={{ md: 340 }}> {/* Slightly reduced width */}
+            <Box flex={1} width="100%" maxWidth={{ md: 340 }}>
               <Paper elevation={1} sx={{ borderRadius: 3, overflow: 'hidden' }}>
                 <AboutSection user={user} />
               </Paper>
             </Box>
 
-            {/* Right: Feed Section - Made wider */}
+            {/* Right: Feed Section */}
             <Box flex={2} minWidth={0}>
-              {/* Tabs - modified to keep count beside tabs */}
+              {/* Tabs */}
               <Paper
                 elevation={1}
                 sx={{
@@ -263,7 +292,7 @@ function Profile() {
                         textTransform: 'none',
                         fontWeight: 600,
                         fontSize: '16px',
-                        mr: 1, // Reduced margin
+                        mr: 1,
                       },
                     }}
                   >
@@ -273,7 +302,7 @@ function Profile() {
                     <Tab label="Visited Countries" />
                   </Tabs>
                   
-                  {/* Counter always visible at right */}
+                  {/* Counter */}
                   <Typography variant="body2" color="text.secondary" sx={{ pr: 2 }}>
                     {activeTab === 0 ? `${postCount} posts` : 
                      activeTab === 3 ? `${visitedCountries.length} countries` : ''}

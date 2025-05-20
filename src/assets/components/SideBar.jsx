@@ -18,11 +18,10 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Avatar,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import avatarHazem from '../hazem.jpg';
+import UserAvatar from './UserAvatar';
 import CreatePost from './CreatePost';
 import SearchModal from '../../Search'; // Import the new SearchModal component
 import { usePostContext } from '../context/PostContext';
@@ -196,11 +195,7 @@ function Sidebar({ page }) {
             }}
           >
             <ListItemIcon>
-              <Avatar
-                alt="Profile"
-                src={avatarHazem}
-                sx={{ width: 24, height: 24 }}
-              />
+              <UserAvatar size={24} />
             </ListItemIcon>
             <ListItemText 
               primary="Profile" 

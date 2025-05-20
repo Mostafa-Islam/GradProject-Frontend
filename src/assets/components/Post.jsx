@@ -24,6 +24,7 @@ import {
   InputBase,
   Divider,
   Popover,
+  ListItemAvatar,
 } from '@mui/material';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import FavoriteIcon from '@mui/icons-material/Favorite';
@@ -51,6 +52,7 @@ import { css, keyframes } from '@emotion/react';
 import CommentSection from './Comment';
 import { motion, AnimatePresence } from 'framer-motion';
 import EmojiPicker from 'emoji-picker-react';
+import UserAvatar from './UserAvatar';
 
 // Import for map
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
@@ -972,7 +974,13 @@ function PostCard({ post, onPostUpdated }) {
       <Card sx={{ maxWidth: 600, margin: 'auto', mt: isFirstPost ? 5 : 2, mb: 4, bgcolor: '#fff' }}>
         <Box display="flex" alignItems="center" justifyContent="space-between" px={2} pt={2}>
           <Box display="flex" alignItems="center">
-            <Avatar src={user.avatar} />
+            <ListItemAvatar>
+              <Avatar
+                src={user.avatar}
+                alt={user.name}
+                sx={{ width: 40, height: 40 }}
+              />
+            </ListItemAvatar>
             <Typography fontWeight="bold" variant="subtitle1" ml={2} color="#000">
               {user.name}
             </Typography>
@@ -1105,7 +1113,13 @@ function PostCard({ post, onPostUpdated }) {
         <DialogContent sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
           {/* User info */}
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-            <Avatar src={user.avatar} sx={{ width: 48, height: 48, mr: 2 }} />
+            <ListItemAvatar>
+              <Avatar
+                src={user.avatar}
+                alt={user.name}
+                sx={{ width: 48, height: 48 }}
+              />
+            </ListItemAvatar>
             <Box>
               <Typography variant="subtitle1" fontWeight="bold">
                 {user.name}
@@ -1649,7 +1663,13 @@ function PostCard({ post, onPostUpdated }) {
               display: 'flex', 
               alignItems: 'center' 
             }}>
-              <Avatar src={user.avatar} />
+              <ListItemAvatar>
+                <Avatar
+                  src={user.avatar}
+                  alt={user.name}
+                  sx={{ width: 40, height: 40 }}
+                />
+              </ListItemAvatar>
               <Box sx={{ ml: 2 }}>
                 <Typography variant="subtitle1" fontWeight="bold" color="#000">
                   {user.name}

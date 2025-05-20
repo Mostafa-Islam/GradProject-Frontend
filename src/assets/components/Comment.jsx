@@ -7,7 +7,7 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import SendIcon from '@mui/icons-material/Send';
 import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
-import userAvatar from '../../assets/khalid.jpg';
+import UserAvatar from './UserAvatar';
 import EmojiPicker from 'emoji-picker-react';
 
 function timeAgo(date) {
@@ -79,7 +79,7 @@ function ReplyItem({ reply, onLikeReply, likedReplies, onReplyToReply, replyToRe
     }}>
       <ListItem alignItems="flex-start" sx={{ p: 0, mb: 1 }}>
         <ListItemAvatar sx={{ minWidth: 36 }}>
-          <Avatar alt={reply.user} src={reply.avatar} sx={{ width: 28, height: 28 }} />
+          <UserAvatar size={28} />
         </ListItemAvatar>
         <ListItemText
           primary={
@@ -279,7 +279,7 @@ export default function CommentSection({ comments, setComments }) {
     const newComment = {
       id: Date.now(),
       user: 'You',
-      avatar: userAvatar,
+      avatar: UserAvatar,
       text: comment.trim(),
       time: new Date().toISOString(),
       replies: [],
@@ -437,7 +437,7 @@ export default function CommentSection({ comments, setComments }) {
     const newReply = {
       id: Date.now(),
       user: 'You',
-      avatar: userAvatar,
+      avatar: UserAvatar,
       text: replyText.trim(),
       time: new Date().toISOString(),
       parentId: parentId,
@@ -481,7 +481,7 @@ export default function CommentSection({ comments, setComments }) {
     const newReply = {
       id: Date.now(),
       user: 'You',
-      avatar: userAvatar,
+      avatar: UserAvatar,
       text: replyToReplyText.trim(),
       time: new Date().toISOString(),
       parentId: parentReplyId,
@@ -517,7 +517,7 @@ export default function CommentSection({ comments, setComments }) {
           </Typography>
         ) : (
           <List dense>
-            {comments.map(({ id, user, avatar, text, time, replies, likeCount = 0 }) => {
+            {comments.map(({ id, user, text, time, replies, likeCount = 0 }) => {
               const shouldShowReplies = expandedReplies[id] || false;
               
               return (
@@ -532,7 +532,7 @@ export default function CommentSection({ comments, setComments }) {
                 >
                   <ListItem alignItems="flex-start" sx={{ alignItems: 'flex-start', p: '4px 0' }}>
                     <ListItemAvatar sx={{ minWidth: 40 }}>
-                      <Avatar alt={user} src={avatar} sx={{ width: 32, height: 32 }} />
+                      <UserAvatar size={32} />
                     </ListItemAvatar>
                     <ListItemText
                       primary={
@@ -707,12 +707,9 @@ export default function CommentSection({ comments, setComments }) {
       </Box>
       
       <Box sx={{ display: 'flex', alignItems: 'flex-start', mt: 'auto' }}>
-        <Avatar 
-          src={userAvatar} 
-          alt="Your Avatar" 
+        <UserAvatar 
+          size={32}
           sx={{ 
-            width: 32, 
-            height: 32, 
             mr: 1.5,
             mt: 0.5
           }} 
