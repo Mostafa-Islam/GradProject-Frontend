@@ -3,27 +3,30 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Feed from './Feed';
 import Profile from './Profile';
 import SavedPosts from './SavedPosts';
-import Search from './Search'; // Import the Search component
+import Search from './Search';
 import { PostProvider } from './assets/context/PostContext';
 import { SavedPostProvider } from './assets/context/SavedPostContext';
+import { NotificationProvider } from './assets/context/NotificationContext';
 
 function App() {
   return (
-    <PostProvider>
-      <SavedPostProvider>
-        <Router>
-          <Routes>
-            <Route path="/" element={<Navigate to="/feed" replace />} />
-            <Route path="/feed" element={<Feed />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/saved-posts" element={<SavedPosts />} />
-            <Route path="/search" element={<Search />} /> {/* Add Search route */}
-            {/* Add more routes as needed */}
-            <Route path="*" element={<Navigate to="/feed" replace />} />
-          </Routes>
-        </Router>
-      </SavedPostProvider>
-    </PostProvider>
+    <NotificationProvider>
+      <PostProvider>
+        <SavedPostProvider>
+          <Router>
+            <Routes>
+              <Route path="/" element={<Navigate to="/feed" replace />} />
+              <Route path="/feed" element={<Feed />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/saved-posts" element={<SavedPosts />} />
+              <Route path="/search" element={<Search />} />
+              {/* Add more routes as needed */}
+              <Route path="*" element={<Navigate to="/feed" replace />} />
+            </Routes>
+          </Router>
+        </SavedPostProvider>
+      </PostProvider>
+    </NotificationProvider>
   );
 }
 

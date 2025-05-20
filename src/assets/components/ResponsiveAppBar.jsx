@@ -14,12 +14,13 @@ import MenuItem from '@mui/material/MenuItem';
 import Modal from '@mui/material/Modal';
 import Backdrop from '@mui/material/Backdrop';
 import Fade from '@mui/material/Fade';
-import CloseIcon from '@mui/icons-material/Close'; // Import CloseIcon
+import CloseIcon from '@mui/icons-material/Close';
 import Logo from '../../assets/Logo.png';
-import CurrencyConverter from './Currency'; // Import the CurrencyConverter component
+import CurrencyConverter from './Currency';
+import NotificationIcon from './Notification';
 
 const pages = ['Discover', 'Trip Planner', 'Feed', 'Trending Trips'];
-const settings = ['Profile', 'Currency Converter', 'Logout']; // Added Currency Converter between Profile and Logout
+const settings = ['Profile', 'Currency Converter', 'Logout'];
 
 // Define page routes
 const pageRoutes = {
@@ -34,7 +35,7 @@ const pageRoutes = {
 function ResponsiveAppBar() {
   const [anchorElNav, setAnchorElNav] = React.useState(null);
   const [anchorElUser, setAnchorElUser] = React.useState(null);
-  const [converterOpen, setConverterOpen] = React.useState(false); // State for currency converter modal
+  const [converterOpen, setConverterOpen] = React.useState(false);
 
   const handleOpenNavMenu = (event) => {
     setAnchorElNav(event.currentTarget);
@@ -86,7 +87,6 @@ function ResponsiveAppBar() {
               aria-controls="menu-appbar"
               aria-haspopup="true"
               onClick={handleOpenNavMenu}
-              color="#FFFFFF"
               sx={{ color: '#1E1E1E' }}
             >
               <MenuIcon />
@@ -110,15 +110,12 @@ function ResponsiveAppBar() {
               {pages.map((page) => (
                 <MenuItem key={page} onClick={() => handleNavigation(page)} sx={{
                   '&:hover': { backgroundColor: 'transparent' },
-                  '& .MuiTouchRipple-root': {
-                    color: '#147DFF',
-                  },
+                  '& .MuiTouchRipple-root': { color: '#147DFF' },
                 }}>
                   <Typography sx={{ textAlign: 'center', color: '#1E1E1E', fontWeight: 500, fontSize: '15px', '&:hover': { backgroundColor: 'transparent', color: '#147DFF', transition: 'color 0.3s ease' } }}>{page}</Typography>
                 </MenuItem>
               ))}
             </Menu>
-
           </Box>
           {/* Labels in default mode */}
           <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' }, justifyContent: 'flex-start' }}>
@@ -127,10 +124,9 @@ function ResponsiveAppBar() {
                 key={page}
                 onClick={() => handleNavigation(page)}
                 sx={{
-                  my: 2, mx: {
-                    md: '1px',
-                    lg: '10px',
-                  }, color: '#1E1E1E', textTransform: 'capitalize', fontWeight: 600, '&:hover': { backgroundColor: 'transparent', color: '#147DFF', transition: 'color 0.3s ease' }
+                  my: 2, mx: { md: '1px', lg: '10px' },
+                  color: '#1E1E1E', textTransform: 'capitalize', fontWeight: 600,
+                  '&:hover': { backgroundColor: 'transparent', color: '#147DFF', transition: 'color 0.3s ease' }
                 }}
               >
                 {page}
@@ -159,25 +155,24 @@ function ResponsiveAppBar() {
                 height: 'auto',
                 cursor: 'pointer',
                 transition: 'transform 0.3s ease',
-                '&:hover': {
-                  transform: 'scale(1.2)',
-                  transformOrigin: 'center',
-                  transition: 'transform 0.3s ease',
-                  backgroundColor: 'transparent',
-                },
+                '&:hover': { transform: 'scale(1.2)', transformOrigin: 'center', transition: 'transform 0.3s ease', backgroundColor: 'transparent' },
               }}
             />
           </IconButton>
 
-          {/* User menu with profile and currency converter */}
-          <Box sx={{ flexGrow: 1, display: 'flex', justifyContent: 'flex-end' }}>
+          {/* Right side: Notification Icon and User menu */}
+          <Box sx={{ flexGrow: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
+            {/* Notification Icon */}
+            <NotificationIcon /> {/* mode="menu" is default; clicking opens menu */}
+            
+            {/* User Avatar */}
             <Tooltip title="Open settings">
-              <IconButton onClick={handleOpenUserMenu} >
+              <IconButton onClick={handleOpenUserMenu}>
                 <Avatar alt="M" src="/static/images/avatar/2.jpg" />
               </IconButton>
             </Tooltip>
             <Menu
-              sx={{ mt: '40px', }}
+              sx={{ mt: '40px' }}
               id="menu-appbar"
               anchorEl={anchorElUser}
               anchorOrigin={{
@@ -194,7 +189,7 @@ function ResponsiveAppBar() {
             >
               {settings.map((setting) => (
                 <MenuItem key={setting} onClick={() => handleMenuItemClick(setting)}>
-                  <Typography sx={{ textAlign: 'center', fontWeight: 700, }}>{setting}</Typography>
+                  <Typography sx={{ textAlign: 'center', fontWeight: 700 }}>{setting}</Typography>
                 </MenuItem>
               ))}
             </Menu>
@@ -232,7 +227,7 @@ function ResponsiveAppBar() {
             p: 4,
             borderRadius: 2,
             outline: 'none',
-            }}>
+          }}>
             {/* Close (X) button in the top right */}
             <IconButton
               aria-label="close"
@@ -250,7 +245,6 @@ function ResponsiveAppBar() {
             >
               <CloseIcon />
             </IconButton>
-            
             <CurrencyConverter />
           </Box>
         </Fade>
