@@ -837,6 +837,7 @@ function PostCard({ post, onPostUpdated }) {
       <Box
         position="relative"
         onDoubleClick={handleDoubleClick}
+        onClick={() => !inExpandedView && handleExpandClick()}
         ref={carouselRef}
         sx={{ 
           overflow: 'hidden',
@@ -903,6 +904,31 @@ function PostCard({ post, onPostUpdated }) {
               objectFit: 'contain'
             }}
           />
+        )}
+        
+        {/* Expand icon overlay */}
+        {!inExpandedView && (
+          <Box
+            className="expand-icon"
+            sx={{
+              position: 'absolute',
+              top: 16,
+              right: 16,
+              bgcolor: 'rgba(0,0,0,0.7)',
+              color: '#fff',
+              borderRadius: '50%',
+              width: 32,
+              height: 32,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: 0,
+              transition: 'opacity 0.2s ease-in-out',
+              zIndex: 2
+            }}
+          >
+            <OpenInFullIcon sx={{ fontSize: 20 }} />
+          </Box>
         )}
         
         {/* Navigation buttons */}
@@ -1817,12 +1843,12 @@ function PostCard({ post, onPostUpdated }) {
             flex: contentType === 'text' ? '1 1 100%' : '1 1 35%',  
             display: 'flex', 
             flexDirection: 'column',
-            bgcolor: '#242526',
-            borderLeft: contentType !== 'text' ? '1px solid #333' : 'none',
+            bgcolor: isDarkMode ? '#242526' : '#fff',
+            borderLeft: contentType !== 'text' ? `1px solid ${isDarkMode ? '#333' : '#ddd'}` : 'none',
           }}>
             <Box sx={{ 
               p: 2, 
-              borderBottom: '1px solid #333', 
+              borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}`, 
               display: 'flex', 
               alignItems: 'center' 
             }}>
@@ -1834,17 +1860,17 @@ function PostCard({ post, onPostUpdated }) {
                 />
               </ListItemAvatar>
               <Box sx={{ ml: 2 }}>
-                <Typography variant="subtitle1" fontWeight="bold" color="#fff">
+                <Typography variant="subtitle1" fontWeight="bold" color={isDarkMode ? '#fff' : '#1c1e21'}>
                   {user.name}
                 </Typography>
-                <Typography variant="caption" color="rgba(255, 255, 255, 0.7)">
+                <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'}>
                   {timeAgo(time)}
                 </Typography>
               </Box>
               <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center' }}>
                 {getPrivacyIcon()} {/* Display privacy icon in expanded view */}
                 <IconButton 
-                  sx={{ ml: 1 }}
+                  sx={{ ml: 1, color: isDarkMode ? '#fff' : '#65676b' }}
                   onClick={() => setExpandedView(false)}
                 >
                   <CloseIcon />
@@ -1853,15 +1879,15 @@ function PostCard({ post, onPostUpdated }) {
             </Box>
 
             {/* Caption - always show full text in expanded view */}
-            <Box sx={{ p: 2, borderBottom: '1px solid #333' }}>
-              <Typography variant="body1" color="#fff">
+            <Box sx={{ p: 2, borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}` }}>
+              <Typography variant="body1" color={isDarkMode ? '#fff' : '#1c1e21'}>
                 {text}
               </Typography>
               
               {/* Media info for multiple photos */}
               {hasMultipleMedia && (
                 <Box sx={{ mt: 1, display: 'flex', alignItems: 'center' }}>
-                  <Typography variant="caption" color="rgba(255, 255, 255, 0.7)" fontWeight="medium">
+                  <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'} fontWeight="medium">
                     {currentImageIndex + 1} of {contentSrc.length} photos
                   </Typography>
                 </Box>
@@ -1911,25 +1937,25 @@ function PostCard({ post, onPostUpdated }) {
             <Box sx={{ 
               display: 'flex', 
               p: 1, 
-              borderBottom: '1px solid #333' 
+              borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}` 
             }}>
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <IconButton onClick={handleLike} sx={{ color: liked ? '#1877f2' : 'rgba(255, 255, 255, 0.7)' }}>
+                <IconButton onClick={handleLike} sx={{ color: liked ? '#1877f2' : (isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b') }}>
                   {liked ? <FavoriteIcon /> : <FavoriteBorderIcon />}
                 </IconButton>
-                <Typography variant="body2" color="rgba(255, 255, 255, 0.7)">
+                <Typography variant="body2" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'}>
                   {likeCount}
                 </Typography>
               </Box>
-              <IconButton><ShareIcon /></IconButton>
+              <IconButton sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}><ShareIcon /></IconButton>
               {/* Show edit button in expanded view if it's the user's post */}
               {isCurrentUserPost() && (
-                <IconButton onClick={handleEditClick} sx={{ color: '#fff' }}>
+                <IconButton onClick={handleEditClick} sx={{ color: isDarkMode ? '#fff' : '#65676b' }}>
                   <EditIcon />
                 </IconButton>
               )}
               <IconButton 
-                sx={{ marginLeft: 'auto', color: 'rgba(255, 255, 255, 0.7)' }} 
+                sx={{ marginLeft: 'auto', color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }} 
                 onClick={handleSavePost}
               >
                 {isSaved ? <BookmarkIcon /> : <BookmarkBorderIcon />}
