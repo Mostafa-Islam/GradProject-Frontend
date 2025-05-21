@@ -843,7 +843,13 @@ function PostCard({ post, onPostUpdated }) {
           overflow: 'hidden',
           width: '100%', 
           height: inExpandedView ? 'calc(90vh - 64px)' : '450px',
-          backgroundColor: inExpandedView ? '#000' : 'inherit'
+          backgroundColor: inExpandedView ? '#000' : 'inherit',
+          cursor: !inExpandedView ? 'pointer' : 'default',
+          '&:hover': {
+            '& .expand-icon': {
+              opacity: 1
+            }
+          }
         }}
       >
         {contentType === 'image' ? (
@@ -886,7 +892,7 @@ function PostCard({ post, onPostUpdated }) {
                 sx={{ 
                   width: '100%', 
                   height: '100%',
-                  objectFit: 'contain',
+                  objectFit: 'cover',
                   backgroundColor: inExpandedView ? '#000' : 'inherit'
                 }}
               />
@@ -904,106 +910,6 @@ function PostCard({ post, onPostUpdated }) {
               objectFit: 'contain'
             }}
           />
-        )}
-        
-        {/* Expand icon overlay */}
-        {!inExpandedView && (
-          <Box
-            className="expand-icon"
-            sx={{
-              position: 'absolute',
-              top: 16,
-              right: 16,
-              bgcolor: 'rgba(0,0,0,0.7)',
-              color: '#fff',
-              borderRadius: '50%',
-              width: 32,
-              height: 32,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: 0,
-              transition: 'opacity 0.2s ease-in-out',
-              zIndex: 2
-            }}
-          >
-            <OpenInFullIcon sx={{ fontSize: 20 }} />
-          </Box>
-        )}
-        
-        {/* Navigation buttons */}
-        {hasMultipleMedia && (
-          <>
-            {/* Left Arrow */}
-            <IconButton
-              onClick={(e) => {
-                e.stopPropagation();
-                handleImageNavigation('prev');
-              }}
-              sx={{
-                position: 'absolute',
-                left: 10,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                bgcolor: 'rgba(0,0,0,0.4)',
-                color: '#fff',
-                '&:hover': {
-                  bgcolor: 'rgba(0,0,0,0.7)',
-                },
-                zIndex: 2
-              }}
-            >
-              <ChevronLeftIcon />
-            </IconButton>
-            
-            {/* Right Arrow */}
-            <IconButton
-              onClick={(e) => {
-                e.stopPropagation();
-                handleImageNavigation('next');
-              }}
-              sx={{
-                position: 'absolute',
-                right: 10,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                bgcolor: 'rgba(0,0,0,0.4)',
-                color: '#fff',
-                '&:hover': {
-                  bgcolor: 'rgba(0,0,0,0.7)',
-                },
-                zIndex: 2
-              }}
-            >
-              <ChevronRightIcon />
-            </IconButton>
-            
-            {/* Improved position slider instead of just dots */}
-            <PhotoSlider 
-              total={contentSrc.length} 
-              active={currentImageIndex} 
-              onSliderChange={setCurrentImageIndex}
-            />
-            
-            {/* Position indicator */}
-            <Box
-              sx={{
-                position: 'absolute',
-                top: 16,
-                right: 16,
-                bgcolor: 'rgba(0,0,0,0.7)',
-                color: '#fff',
-                px: 1.5,
-                py: 0.5,
-                borderRadius: 4,
-                fontSize: '0.75rem',
-                fontWeight: 500,
-                zIndex: 2
-              }}
-            >
-              {currentImageIndex + 1}/{contentSrc.length}
-            </Box>
-          </>
         )}
         
         {showHeart && (
