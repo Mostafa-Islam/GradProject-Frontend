@@ -237,8 +237,8 @@ function Profile() {
                 bottom: -60,
                 left: '16%',
                 transform: 'translateX(-50%)',
-                width: 120,
-                height: 120,
+                width: 115,
+                height: 115,
                 borderRadius: '50%',
                 border: '5px solid #fff',
                 background: '#fff',
@@ -311,6 +311,9 @@ function Profile() {
                         alignItems: 'center',
                         gap: 0.5
                       },
+                      '& .MuiTabs-indicator': {
+                        transition: 'all 0.2s ease-in-out'
+                      }
                     }}
                   >
                     <Tab 
