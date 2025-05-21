@@ -109,65 +109,65 @@ function Sidebar({ page }) {
       }}>
         {/* Main Navigation Items */}
         <List sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
-          {/* Home */}
-          <ListItem disablePadding>
-            <ListItemButton
-              selected={location.pathname === '/feed' || page === 'feed'}
-              onClick={() => navigate('/feed')}
+        {/* Home */}
+        <ListItem disablePadding>
+          <ListItemButton
+            selected={location.pathname === '/feed' || page === 'feed'}
+            onClick={() => navigate('/feed')}
               sx={getHoverStyle(true)}
-            >
+          >
               <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
                 <Home />
               </ListItemIcon>
-              <ListItemText primary="Home" sx={{ display: { xs: 'none', md: 'block' } }}/>
-            </ListItemButton>
-          </ListItem>
-          
-          {/* Search */}
-          <ListItem disablePadding>
-            <ListItemButton
-              selected={page === 'search'}
-              onClick={handleOpenSearchModal}
+            <ListItemText primary="Home" sx={{ display: { xs: 'none', md: 'block' } }}/>
+          </ListItemButton>
+        </ListItem>
+        
+        {/* Search */}
+        <ListItem disablePadding>
+          <ListItemButton
+            selected={page === 'search'}
+            onClick={handleOpenSearchModal}
               sx={getHoverStyle()}
             >
               <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
                 <Search />
               </ListItemIcon>
-              <ListItemText primary="Search" sx={{ display: { xs: 'none', md: 'block' } }}/>
-            </ListItemButton>
-          </ListItem>
-          
-          {/* Notification */}
-          <ListItem disablePadding>
-            <ListItemButton
+            <ListItemText primary="Search" sx={{ display: { xs: 'none', md: 'block' } }}/>
+          </ListItemButton>
+        </ListItem>
+        
+        {/* Notification */}
+        <ListItem disablePadding>
+          <ListItemButton
               onClick={openNotificationModal}
               sx={getHoverStyle()}
-            >
+          >
               <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
-                <Badge
-                  badgeContent={unreadCount}
-                  color="error"
-                  sx={{
-                    '& .MuiBadge-badge': {
-                      backgroundColor: '#FF4458',
-                      color: 'white',
-                      fontWeight: 700,
-                      minWidth: '18px',
-                      height: '18px',
-                      fontSize: '11px'
-                    }
-                  }}
-                >
-                  <NotificationsNone />
-                </Badge>
-              </ListItemIcon>
-              <ListItemText primary="Notification" sx={{ display: { xs: 'none', md: 'block' } }}/>
-            </ListItemButton>
-          </ListItem>
-          
-          {/* Friend Requests */}
-          <ListItem disablePadding>
-            <ListItemButton
+              <Badge
+                badgeContent={unreadCount}
+                color="error"
+                sx={{
+                  '& .MuiBadge-badge': {
+                    backgroundColor: '#FF4458',
+                    color: 'white',
+                    fontWeight: 700,
+                    minWidth: '18px',
+                    height: '18px',
+                    fontSize: '11px'
+                  }
+                }}
+              >
+                <NotificationsNone />
+              </Badge>
+            </ListItemIcon>
+            <ListItemText primary="Notification" sx={{ display: { xs: 'none', md: 'block' } }}/>
+          </ListItemButton>
+        </ListItem>
+        
+        {/* Friend Requests */}
+        <ListItem disablePadding>
+          <ListItemButton
               onClick={handleOpenFriendRequests}
               sx={getHoverStyle()}
             >
@@ -175,7 +175,7 @@ function Sidebar({ page }) {
                 <Badge
                   badgeContent={friendRequestCount}
                   color="error"
-                  sx={{
+            sx={{
                     '& .MuiBadge-badge': {
                       backgroundColor: '#FF4458',
                       color: 'white',
@@ -184,70 +184,70 @@ function Sidebar({ page }) {
                       height: '18px',
                       fontSize: '11px'
                     }
-                  }}
-                >
+            }}
+          >
                   <PersonAdd />
                 </Badge>
               </ListItemIcon>
-              <ListItemText primary="Friend Requests" sx={{ display: { xs: 'none', md: 'block' } }}/>
-            </ListItemButton>
-          </ListItem>
-          
-          {/* Groups */}
-          <ListItem disablePadding>
-            <ListItemButton
-              selected={location.pathname === '/groups'}
-              onClick={() => navigate('/groups')}
+            <ListItemText primary="Friend Requests" sx={{ display: { xs: 'none', md: 'block' } }}/>
+          </ListItemButton>
+        </ListItem>
+        
+        {/* Groups */}
+        <ListItem disablePadding>
+          <ListItemButton
+            selected={location.pathname === '/groups'}
+            onClick={() => navigate('/groups')}
               sx={getHoverStyle(true)}
-            >
+          >
               <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
                 <Groups />
               </ListItemIcon>
-              <ListItemText primary="Groups" sx={{ display: { xs: 'none', md: 'block' } }}/>
-            </ListItemButton>
-          </ListItem>
-          
-          {/* Saved Posts */}
-          <ListItem disablePadding>
-            <ListItemButton
-              selected={location.pathname === '/saved-posts'}
-              onClick={() => navigate('/saved-posts')}
+            <ListItemText primary="Groups" sx={{ display: { xs: 'none', md: 'block' } }}/>
+          </ListItemButton>
+        </ListItem>
+        
+        {/* Saved Posts */}
+        <ListItem disablePadding>
+          <ListItemButton
+            selected={location.pathname === '/saved-posts'}
+            onClick={() => navigate('/saved-posts')}
               sx={getHoverStyle(true)}
-            >
+          >
               <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
                 <BookmarkBorder />
               </ListItemIcon>
-              <ListItemText primary="Saved Posts" sx={{ display: { xs: 'none', md: 'block' } }}/>
-            </ListItemButton>
-          </ListItem>
-          
-          {/* Post Button */}
-          <ListItem disablePadding>
-            <ListItemButton
-              onClick={handleOpenCreatePost}
+            <ListItemText primary="Saved Posts" sx={{ display: { xs: 'none', md: 'block' } }}/>
+          </ListItemButton>
+        </ListItem>
+        
+        {/* Post Button */}
+        <ListItem disablePadding>
+          <ListItemButton
+            onClick={handleOpenCreatePost}
               sx={getHoverStyle()}
             >
               <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
                 <AddBox />
               </ListItemIcon>
-              <ListItemText primary="Post" sx={{ display: { xs: 'none', md: 'block' } }}/>
-            </ListItemButton>
-          </ListItem>
-          
-          {/* Profile Button */}
-          <ListItem disablePadding>
-            <ListItemButton
-              selected={location.pathname === '/profile' || page === 'profile'}
-              onClick={() => navigate('/profile')}
+            <ListItemText primary="Post" sx={{ display: { xs: 'none', md: 'block' } }}/>
+          </ListItemButton>
+        </ListItem>
+        
+        {/* Profile Button */}
+        <ListItem disablePadding>
+          <ListItemButton
+            selected={location.pathname === '/profile' || page === 'profile'}
+            onClick={() => navigate('/profile')}
               sx={getHoverStyle(true)}
             >
               <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
-                <UserAvatar size={24} />
-              </ListItemIcon>
-              <ListItemText primary="Profile" sx={{ display: { xs: 'none', md: 'block' } }}/>
-            </ListItemButton>
-          </ListItem>
-        </List>
+              <UserAvatar size={24} />
+            </ListItemIcon>
+            <ListItemText primary="Profile" sx={{ display: { xs: 'none', md: 'block' } }}/>
+          </ListItemButton>
+        </ListItem>
+      </List>
 
         {/* Bottom Section with More Button */}
         <List sx={{ mt: 'auto', mb: 2 }}>

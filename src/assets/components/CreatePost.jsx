@@ -608,15 +608,15 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
               <Box sx={{ 
                 display: 'grid',
                 gridTemplateColumns: mediaPreview.length === 1 ? '1fr' : 
-                                   mediaPreview.length === 2 ? '1fr 1fr' : 
-                                   'repeat(3, 1fr)',
+                                     mediaPreview.length === 2 ? '1fr 1fr' : 
+                                     'repeat(3, 1fr)',
                 gap: 1,
                 borderRadius: '16px',
                 overflow: 'hidden',
                 border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#eee'}`
               }}>
                 {mediaPreview.map((preview, index) => (
-                  <Box
+                  <Box 
                     key={index}
                     sx={{
                       position: 'relative',

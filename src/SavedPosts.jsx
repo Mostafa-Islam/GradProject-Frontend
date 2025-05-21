@@ -155,7 +155,7 @@ function SavedPosts() {
       display: 'flex', 
       flexDirection: 'column', 
       minHeight: '100vh', 
-      bgcolor: isDarkMode ? '#18191a' : '#ffffff', 
+      bgcolor: isDarkMode ? '#242526' : '#ffffff', 
       ml: 5,
       color: isDarkMode ? '#e4e6eb' : 'inherit',
     }}>
@@ -204,7 +204,7 @@ function SavedPosts() {
             p: 2.5,
             mt: 5,
             mb: 3,
-            bgcolor: isDarkMode ? '#242526' : 'white',
+            bgcolor: isDarkMode ? '#1a1a1a' : 'white',
             borderRadius: 3,
             boxShadow: isDarkMode 
               ? '0 2px 12px rgba(0,0,0,0.2)' 
@@ -257,7 +257,7 @@ function SavedPosts() {
                     borderRadius: 3, // Increased from 2 for smoother corners
                     cursor: 'pointer',
                     boxShadow: isDarkMode ? '0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.08)',
-                    bgcolor: isDarkMode ? '#242526' : '#ffffff',
+                    bgcolor: isDarkMode ? '#1a1a1a' : '#ffffff',
                     transition: 'all 0.3s cubic-bezier(0.17, 0.67, 0.83, 0.67)',
                     height: '100%',
                     display: 'flex',
@@ -538,7 +538,7 @@ function SavedPosts() {
               flex: selectedPost.contentType === 'text' ? '1 1 100%' : '1 1 35%',  
               display: 'flex', 
               flexDirection: 'column',
-              bgcolor: isDarkMode ? '#242526' : '#fff',
+              bgcolor: isDarkMode ? '#1a1a1a' : '#fff',
               borderLeft: selectedPost.contentType !== 'text' ? 
                 isDarkMode ? '1px solid #3a3b3c' : '1px solid #ddd' : 'none',
             }}>

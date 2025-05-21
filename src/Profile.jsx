@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import './App.css';
 import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
 import PostCard from './assets/components/Post';
@@ -23,7 +23,7 @@ import { useUserContext } from './assets/context/UserContext';
 const user = {
   name: 'Mohamed Hazem',
   username: 'MohamedHazem',
-  bio: `a passionate traveler and adventure seeker. 🌍
+  bio: `A passionate traveler and adventure seeker. 🌍
 I've been to over 25 countries and counting, with a love for exploring hidden gems, meeting new people, and embracing diverse cultures.`,
   location: 'Alexandria, Egypt',
   joined: 'June 2024',
@@ -37,66 +37,34 @@ I've been to over 25 countries and counting, with a love for exploring hidden ge
 
 // Sample list of visited countries (ISO codes)
 const visitedCountries = [
-  "EG", // Egypt
-  "US", // United States
-  "JP", // Japan
-  "FR", // France
-  "IT", // Italy
-  "ES", // Spain
-  "GB", // United Kingdom
-  "DE", // Germany
-  "TH", // Thailand
-  "AU", // Australia
-  "TR", // Turkey
-  "GR", // Greece
-  "RU",
+  "EG", "US", "JP", "FR", "IT", "ES", "GB", "DE", "TH", "AU", "TR", "GR", "RU",
 ];
 
 function Profile() {
   const { posts } = usePostContext();
   const { coverPhoto, updateCoverPhoto } = useUserContext();
   const theme = useTheme();
-  
-  // State to track active tab
   const [activeTab, setActiveTab] = useState(0);
-  
-  // Handle tab change
+
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
   };
-  
+
   // Filter posts for the current user
-  const userPosts = posts.filter(post => {
-    // Check for typical names from new posts or the current user
-    const isUserPost = 
-      post.user.name === 'You' || 
-      post.user.name === 'Mohamed Hazem' || 
-      post.user.name === user.name;
-    
-    return isUserPost;
-  });
-  
-  // Post count
+  const userPosts = posts.filter(post => (
+    post.user.name === 'You' || 
+    post.user.name === 'Mohamed Hazem' || 
+    post.user.name === user.name
+  ));
   const postCount = userPosts.length;
   const { deletePost } = usePostContext();
 
-  // Debug log for posts
-  console.log('Profile: Current user posts:', userPosts);
-
-  // Handle post update
   const handlePostUpdate = (updatedPost, action) => {
-    console.log('Profile: Post update received:', { updatedPost, action });
-    if (action === 'delete') {
-      console.log('Profile: Deleting post with ID:', updatedPost.id);
-      if (!updatedPost.id) {
-        console.error('Profile: No post ID provided for deletion');
-        return;
-      }
+    if (action === 'delete' && updatedPost.id) {
       deletePost(updatedPost.id);
     }
   };
 
-  // Render content based on active tab
   const renderTabContent = () => {
     switch (activeTab) {
       case 0: // Posts
@@ -121,17 +89,12 @@ function Profile() {
               border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
             }}
           >
-            <Typography 
-              variant="body1" 
-              sx={{ 
-                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'text.secondary'
-              }}
-            >
+            <Typography variant="body1">
               No posts yet. Click the Post button in the sidebar to create your first post!
             </Typography>
           </Paper>
         );
-      
+
       case 1: // Photos/videos
         return (
           <Paper
@@ -145,17 +108,12 @@ function Profile() {
               border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
             }}
           >
-            <Typography 
-              variant="body1" 
-              sx={{ 
-                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'text.secondary'
-              }}
-            >
+            <Typography variant="body1">
               Photos and videos will appear here
             </Typography>
           </Paper>
         );
-      
+
       case 2: // Friends
         return (
           <Paper
@@ -169,20 +127,15 @@ function Profile() {
               border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
             }}
           >
-            <Typography 
-              variant="body1" 
-              sx={{ 
-                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'text.secondary'
-              }}
-            >
+            <Typography variant="body1">
               Friends will appear here
             </Typography>
           </Paper>
         );
-      
+
       case 3: // Visited Countries
         return <VisitedCountriesMap visitedCountries={visitedCountries} />;
-      
+
       default:
         return null;
     }
@@ -193,9 +146,7 @@ function Profile() {
       <title>Profile</title>
       <ResponsiveAppBar />
 
-      <Box display="flex" bgcolor="#fffff" sx={{ 
-        bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
-      }}>
+      <Box display="flex" sx={{ bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined }}>
         {/* Left Sidebar */}
         <Box
           sx={{
@@ -233,7 +184,6 @@ function Profile() {
               borderRadius: 3,
               position: 'relative',
               mb: 6,
-              mt: { xs: 6, sm: 7 },
               '&:hover .cover-photo-edit': {
                 opacity: 1,
               },
@@ -279,6 +229,7 @@ function Profile() {
               </IconButton>
             </Box>
 
+            {/* Profile Photo with white circular frame */}
             <Box
               className="cover-photo"
               sx={{
@@ -286,15 +237,22 @@ function Profile() {
                 bottom: -60,
                 left: '16%',
                 transform: 'translateX(-50%)',
-                border: '4px solid white',
+                width: 120,
+                height: 120,
                 borderRadius: '50%',
+                border: '5px solid #fff',
+                background: '#fff',
                 boxShadow: 3,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 2,
                 '&:hover .profile-photo-edit': {
                   opacity: 1,
                 },
               }}
             >
-              <UserAvatar size={120} allowChange={true} />
+              <UserAvatar size={110} allowChange={true} />
             </Box>
           </Box>
 
