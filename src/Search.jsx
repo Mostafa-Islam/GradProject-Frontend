@@ -395,17 +395,7 @@ function SearchModal({ open, onClose }) {
         pt: 1.5,
         overflowY: 'auto',
         height: 'calc(100% - 80px)',
-        bgcolor: theme.palette.mode === 'dark' ? '#242526' : 'transparent',
-        '&::-webkit-scrollbar': { 
-          width: '4px'
-        },
-        '&::-webkit-scrollbar-track': { 
-          background: 'transparent'
-        },
-        '&::-webkit-scrollbar-thumb': { 
-          backgroundColor: theme.palette.mode === 'dark' ? '#4a4a4a' : '#bdbdbd',
-          borderRadius: '4px'
-        }
+        bgcolor: theme.palette.mode === 'dark' ? '#242526' : 'transparent'
       }}>
         {!searchQuery ? (
           <Box>

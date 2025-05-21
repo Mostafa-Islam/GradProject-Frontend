@@ -273,19 +273,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
             flex: 1,
             overflowY: 'auto',
             maxHeight: 'calc(85vh - 150px)',
-            background: theme.palette.background.paper,
-            '&::-webkit-scrollbar': { width: 8 },
-            '&::-webkit-scrollbar-track': { 
-              background: alpha(theme.palette.text.primary, 0.05),
-              borderRadius: 4 
-            },
-            '&::-webkit-scrollbar-thumb': { 
-              background: alpha(theme.palette.text.primary, 0.2),
-              borderRadius: 4,
-              '&:hover': {
-                background: alpha(theme.palette.text.primary, 0.3),
-              }
-            },
+            background: theme.palette.background.paper
         }}>
           {filteredRequests.length === 0 ? (
             searchQuery ? (

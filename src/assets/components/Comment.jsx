@@ -607,7 +607,7 @@ export default function CommentSection({ comments, setComments }) {
                                   variant="outlined"
                                   inputRef={replyInputRef}
                                   sx={{ backgroundColor: '#f8f8fa' }}
-                                  InputProps={{ style: { color: '#000', fontSize: 14 } }}
+                                  InputProps={{ style: { color: theme.palette.mode === 'dark' ? '#fff' : '#000', fontSize: 14 } }}
                                 />
                                 <IconButton 
                                   color="warning"
@@ -738,7 +738,7 @@ export default function CommentSection({ comments, setComments }) {
                 p: '8px 10px',
               }
             }}
-            InputProps={{ style: { color: '#000' } }}
+            InputProps={{ style: { color: theme.palette.mode === 'dark' ? '#fff' : '#000' } }}
           />
           <IconButton 
             color="warning"

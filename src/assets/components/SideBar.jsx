@@ -93,12 +93,7 @@ function Sidebar({ page }) {
         zIndex: 100,
         borderRight: '1px solid #dbdbdb',
         transition: 'width 0.3s ease',
-        display: { xs: 'none', sm: 'block' },
-        '&::-webkit-scrollbar': { width: '4px' },
-        '&::-webkit-scrollbar-thumb': { 
-          backgroundColor: theme.palette.mode === 'dark' ? '#4a4a4a' : '#bdbdbd',
-          borderRadius: '4px'
-        },
+        display: { xs: 'none', sm: 'block' }
       }}
     >
       <Box sx={{ 

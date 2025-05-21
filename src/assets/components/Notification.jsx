@@ -519,15 +519,6 @@ export default function NotificationIcon({ mode = "menu" }) {
           overflowY: 'auto', // Enable scrolling
           height: 'auto', // Let it grow based on content
           maxHeight: '50vh', // Limit maximum height for scrolling
-          '&::-webkit-scrollbar': { width: 6 },
-          '&::-webkit-scrollbar-track': { 
-            background: alpha(theme.palette.text.primary, 0.05),
-            borderRadius: 3 
-          },
-          '&::-webkit-scrollbar-thumb': { 
-            background: alpha(theme.palette.text.primary, 0.2),
-            borderRadius: 3 
-          },
         }}>
           {limitedNotifications.length === 0 ? (
             searchQuery ? (
@@ -690,18 +681,6 @@ export default function NotificationIcon({ mode = "menu" }) {
             flex: 1,
             overflowY: 'auto',
             maxHeight: 'calc(85vh - 150px)', // Ensure content is scrollable
-            '&::-webkit-scrollbar': { width: 8 }, // Slightly larger scrollbar
-            '&::-webkit-scrollbar-track': { 
-              background: alpha(theme.palette.text.primary, 0.05),
-              borderRadius: 4 
-            },
-            '&::-webkit-scrollbar-thumb': { 
-              background: alpha(theme.palette.text.primary, 0.2),
-              borderRadius: 4,
-              '&:hover': {
-                background: alpha(theme.palette.text.primary, 0.3),
-              }
-            },
           }}>
             {filteredNotifications.length === 0 ? (
               searchQuery ? (

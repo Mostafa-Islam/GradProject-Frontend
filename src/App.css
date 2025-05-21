@@ -40,3 +40,35 @@
 .read-the-docs {
   color: #888;
 }
+
+/* Global custom scrollbar styles */
+html {
+  --scrollbar-thumb-light: #bdbdbd;
+  --scrollbar-thumb-dark: #4a4a4a;
+  --scrollbar-bg: transparent;
+}
+
+body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb-light) var(--scrollbar-bg);
+}
+
+body[data-theme='dark'] {
+  scrollbar-color: var(--scrollbar-thumb-dark) var(--scrollbar-bg);
+}
+
+/* Webkit browsers */
+*::-webkit-scrollbar {
+  width: 8px;
+  background: var(--scrollbar-bg);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-light);
+  border-radius: 4px;
+}
+body[data-theme='dark'] *::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-dark);
+}
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-bg);
+}
