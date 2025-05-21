@@ -1649,7 +1649,7 @@ function PostCard({ post, onPostUpdated }) {
           sx={{
             p: 3,
             height: '100%',
-            bgcolor: '#242526',
+            bgcolor:  isDarkMode ? '#242526' : '#fff',
             borderRadius: '16px',
             position: 'relative',
             boxSizing: 'border-box',
@@ -1661,7 +1661,7 @@ function PostCard({ post, onPostUpdated }) {
           <IconButton
             onClick={() => setShowComments(false)}
             sx={{
-              color: '#fff',
+              color: theme.palette.mode === 'dark' ? '#fff' : '#000',
               position: 'absolute',
               top: 16,
               right: 16,
@@ -1672,7 +1672,7 @@ function PostCard({ post, onPostUpdated }) {
           </IconButton>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', pt: 2 }}>
-            <Typography variant="h6" align="center" sx={{ mb: 2, fontWeight: 700, color: '#fff' }}>
+            <Typography variant="h6" align="center" sx={{ mb: 2, fontWeight: 700, color: theme.palette.mode === 'dark' ? '#fff' : '#000' }}>
               {user.name}'s Post
             </Typography>
             

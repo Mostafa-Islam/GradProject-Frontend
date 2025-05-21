@@ -483,7 +483,7 @@ function SavedPosts() {
             borderRadius: '12px',  // Increased for smoother corners
             overflow: 'hidden',
             display: 'flex',
-            backgroundColor: isDarkMode ? '#000' : '#000',
+            backgroundColor: isDarkMode ? '#000' : '#fff',
           },
         }}
         BackdropProps={{
