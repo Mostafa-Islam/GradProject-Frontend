@@ -19,6 +19,7 @@ import postKhalid from './assets/postKhalid.jpg'
 import { usePostContext } from './assets/context/PostContext';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import { useUserContext } from './assets/context/UserContext';
+import LeftSider from './assets/components/LeftSider';
 
 const user = {
   name: 'Mohamed Hazem',
@@ -148,19 +149,9 @@ function Profile() {
 
       <Box display="flex" sx={{ bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined }}>
         {/* Left Sidebar */}
-        <Box
-          sx={{
-            width: 250,
-            display: { xs: 'none', md: 'block' },
-            position: 'sticky',
-            top: 64,
-            height: 'calc(100vh - 64px)',
-            overflowY: 'auto',
-            bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
-          }}
-        >
-          <Sidebar page="profile"/>
-        </Box>
+        <LeftSider>
+          <Sidebar page="profile" />
+        </LeftSider>
         
         {/* Main Content */}
         <Box

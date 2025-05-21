@@ -31,6 +31,7 @@ import Sidebar from './assets/components/SideBar';
 import CommentSection from './assets/components/Comment';
 import { useSavedPostContext } from './assets/context/SavedPostContext';
 import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
+import LeftSider from './assets/components/LeftSider';
 
 function SavedPosts() {
   const theme = useTheme();
@@ -174,18 +175,9 @@ function SavedPosts() {
         }}
       >
         {/* Left sidebar - Fixed position similar to feed page */}
-          <Box
-            sx={{
-              width: 70,
-              display: { xs: 'none', md: 'block' },
-              position: 'sticky',
-              top: 64,
-              height: 'calc(100vh - 64px)',
-              overflowY: 'auto',
-            }}
-          >
-            <Sidebar page = "SavedPosts"/>
-          </Box>
+        <LeftSider>
+          <Sidebar page="SavedPosts" />
+        </LeftSider>
   
         
         {/* Main content */}

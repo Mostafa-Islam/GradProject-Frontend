@@ -5,6 +5,7 @@ import PostCard from './assets/components/Post';
 import People from './assets/components/People';
 import Sidebar from './assets/components/SideBar';
 import { usePostContext } from './assets/context/PostContext';
+import LeftSider from './assets/components/LeftSider';
 
 function Feed() {
   const { posts } = usePostContext();
@@ -32,19 +33,9 @@ function Feed() {
           gap={4} // equal spacing between parts
         >
           {/* Left Sidebar */}
-          <Box
-            sx={{
-              width: 150,
-              display: { xs: 'none', md: 'block' },
-              position: 'sticky',
-              top: 64,
-              height: 'calc(100vh - 64px)',
-              overflowY: 'auto',
-              bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
-            }}
-          >
-            <Sidebar page="feed"/>
-          </Box>
+          <LeftSider>
+            <Sidebar page="feed" />
+          </LeftSider>
 
           {/* Posts Section */}
           <Box 
