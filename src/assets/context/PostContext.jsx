@@ -9,6 +9,7 @@ import postJinzo from '../jinzo.jpg';
 // Initial posts data
 const initialPosts = [
   {
+    id: '1',
     user: {
       name: 'Khalid Osama',
       avatar: avatarKhalid, 
@@ -20,6 +21,7 @@ const initialPosts = [
     isFirstPost: true,
   },
   {
+    id: '2',
     user: {
       name: 'Ahmed Hany',
       avatar: avatarHany,
@@ -30,6 +32,7 @@ const initialPosts = [
     text: "During my trip to Egypt, I explored the iconic pyramids, stood in awe of the serene Nile River, and visited the Grand Egyptian Museum. The museum showcased incredible ancient artifacts, enriching my understanding of Egypt's rich history and culture. It was a truly unforgettable journey filled with wonder and discovery.",
   },
   {
+    id: '3',
     user: {
       name: 'Omar Ahmed',
       avatar: avatarHazem,
@@ -40,6 +43,7 @@ const initialPosts = [
     text: 'See my video from my trip to Rasheed wana ba5od jinzo 3la bta3y w howa 3mal y2oll kfaya 7raaaam msh 2adr bs howa k jinzo atbst 3yni w da ay habl 3shan atol al post w check 3la 7aga',
   },
   {
+    id: '4',
     user: {
       name: 'Mostafa Islam',
       avatar: avatarHany,
@@ -50,6 +54,7 @@ const initialPosts = [
     text: "I love this website",
   },
   {
+    id: '5',
     user: {
       name: 'Mohamed Hazem',
       avatar: avatarHazem,
@@ -81,6 +86,11 @@ export const PostProvider = ({ children }) => {
   // Add a new post to the beginning of the posts array
   const addPost = (newPost) => {
     console.log('Adding new post to context:', newPost);
+    
+    // Ensure the post has an ID
+    if (!newPost.id) {
+      newPost.id = `post-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+    }
     
     // Mark the previous first post as not first anymore
     const updatedPosts = posts.map(post => ({
@@ -121,12 +131,37 @@ export const PostProvider = ({ children }) => {
     );
   };
 
+  const updatePost = (updatedPost) => {
+    setPosts(prevPosts => 
+      prevPosts.map(post => 
+        post.id === updatedPost.id ? updatedPost : post
+      )
+    );
+  };
+
+  const deletePost = (postId) => {
+    console.log('PostContext: deletePost called with postId:', postId);
+    console.log('PostContext: Current posts before deletion:', posts);
+    
+    if (!postId) {
+      console.error('PostContext: No postId provided for deletion');
+      return;
+    }
+    
+    // Use a direct state update to ensure immediate effect
+    const updatedPosts = posts.filter(post => post.id !== postId);
+    console.log('PostContext: Posts after deletion:', updatedPosts);
+    setPosts(updatedPosts);
+  };
+
   // Value to be provided to consumers
   const value = {
     posts,
     addPost,
     toggleLikePost,
-    addComment
+    addComment,
+    updatePost,
+    deletePost
   };
 
   return (

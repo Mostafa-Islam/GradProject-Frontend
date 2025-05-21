@@ -15,6 +15,7 @@ import Modal from '@mui/material/Modal';
 import Backdrop from '@mui/material/Backdrop';
 import Fade from '@mui/material/Fade';
 import CloseIcon from '@mui/icons-material/Close';
+import { useTheme } from '@mui/material/styles';
 import Logo from '../../assets/Logo.png';
 import UserAvatar from './UserAvatar';
 import CurrencyConverter from './Currency';
@@ -34,6 +35,8 @@ const pageRoutes = {
 };
 
 function ResponsiveAppBar() {
+  const theme = useTheme();
+  const isDarkMode = theme.palette.mode === 'dark';
   const [anchorElNav, setAnchorElNav] = React.useState(null);
   const [anchorElUser, setAnchorElUser] = React.useState(null);
   const [converterOpen, setConverterOpen] = React.useState(false);
@@ -77,7 +80,15 @@ function ResponsiveAppBar() {
   };
 
   return (
-    <AppBar position="fixed" sx={{ backgroundColor: '#FEFFFF', width: '100%', top: 0, left: 0, right: 0, margin: 0 }}>
+    <AppBar position="fixed" sx={{ 
+      backgroundColor: isDarkMode ? '#242526' : '#FEFFFF', 
+      width: '100%', 
+      top: 0, 
+      left: 0, 
+      right: 0, 
+      margin: 0,
+      color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
+    }}>
       <Container maxWidth="xl" sx={{ paddingLeft: 0, paddingRight: 0, mb: 0 }}>
         <Toolbar disableGutters sx={{ position: 'relative', display: 'flex', justifyContent: 'space-between' }}>
           {/* Labels in menu */}
@@ -88,7 +99,7 @@ function ResponsiveAppBar() {
               aria-controls="menu-appbar"
               aria-haspopup="true"
               onClick={handleOpenNavMenu}
-              sx={{ color: '#1E1E1E' }}
+              sx={{ color: isDarkMode ? '#e4e6eb' : '#1E1E1E' }}
             >
               <MenuIcon />
             </IconButton>
@@ -106,14 +117,30 @@ function ResponsiveAppBar() {
               }}
               open={Boolean(anchorElNav)}
               onClose={handleCloseNavMenu}
-              sx={{ display: { xs: 'block', md: 'none' } }}
+              sx={{ 
+                display: { xs: 'block', md: 'none' },
+                '& .MuiPaper-root': {
+                  bgcolor: isDarkMode ? '#242526' : '#fff',
+                  color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
+                }
+              }}
             >
               {pages.map((page) => (
                 <MenuItem key={page} onClick={() => handleNavigation(page)} sx={{
-                  '&:hover': { backgroundColor: 'transparent' },
+                  '&:hover': { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'transparent' },
                   '& .MuiTouchRipple-root': { color: '#147DFF' },
                 }}>
-                  <Typography sx={{ textAlign: 'center', color: '#1E1E1E', fontWeight: 500, fontSize: '15px', '&:hover': { backgroundColor: 'transparent', color: '#147DFF', transition: 'color 0.3s ease' } }}>{page}</Typography>
+                  <Typography sx={{ 
+                    textAlign: 'center', 
+                    color: isDarkMode ? '#e4e6eb' : '#1E1E1E', 
+                    fontWeight: 500, 
+                    fontSize: '15px', 
+                    '&:hover': { 
+                      backgroundColor: 'transparent', 
+                      color: '#147DFF', 
+                      transition: 'color 0.3s ease' 
+                    } 
+                  }}>{page}</Typography>
                 </MenuItem>
               ))}
             </Menu>
@@ -125,9 +152,16 @@ function ResponsiveAppBar() {
                 key={page}
                 onClick={() => handleNavigation(page)}
                 sx={{
-                  my: 2, mx: { md: '1px', lg: '10px' },
-                  color: '#1E1E1E', textTransform: 'capitalize', fontWeight: 600,
-                  '&:hover': { backgroundColor: 'transparent', color: '#147DFF', transition: 'color 0.3s ease' }
+                  my: 2, 
+                  mx: { md: '1px', lg: '10px' },
+                  color: isDarkMode ? '#e4e6eb' : '#1E1E1E', 
+                  textTransform: 'capitalize', 
+                  fontWeight: 600,
+                  '&:hover': { 
+                    backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'transparent', 
+                    color: '#147DFF', 
+                    transition: 'color 0.3s ease' 
+                  }
                 }}
               >
                 {page}
@@ -156,7 +190,13 @@ function ResponsiveAppBar() {
                 height: 'auto',
                 cursor: 'pointer',
                 transition: 'transform 0.3s ease',
-                '&:hover': { transform: 'scale(1.2)', transformOrigin: 'center', transition: 'transform 0.3s ease', backgroundColor: 'transparent' },
+                filter: isDarkMode ? 'brightness(0) invert(1)' : 'none',
+                '&:hover': { 
+                  transform: 'scale(1.2)', 
+                  transformOrigin: 'center', 
+                  transition: 'transform 0.3s ease', 
+                  backgroundColor: 'transparent' 
+                },
               }}
             />
           </IconButton>
@@ -164,7 +204,7 @@ function ResponsiveAppBar() {
           {/* Right side: Notification Icon and User menu */}
           <Box sx={{ flexGrow: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
             {/* Notification Icon */}
-            <NotificationIcon /> {/* mode="menu" is default; clicking opens menu */}
+            <NotificationIcon />
             
             {/* User Avatar */}
             <Tooltip title="Open settings">
@@ -173,7 +213,13 @@ function ResponsiveAppBar() {
               </IconButton>
             </Tooltip>
             <Menu
-              sx={{ mt: '40px' }}
+              sx={{ 
+                mt: '40px',
+                '& .MuiPaper-root': {
+                  bgcolor: isDarkMode ? '#242526' : '#fff',
+                  color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
+                }
+              }}
               id="menu-appbar"
               anchorEl={anchorElUser}
               anchorOrigin={{
@@ -189,8 +235,20 @@ function ResponsiveAppBar() {
               onClose={handleCloseUserMenu}
             >
               {settings.map((setting) => (
-                <MenuItem key={setting} onClick={() => handleMenuItemClick(setting)}>
-                  <Typography sx={{ textAlign: 'center', fontWeight: 700 }}>{setting}</Typography>
+                <MenuItem 
+                  key={setting} 
+                  onClick={() => handleMenuItemClick(setting)}
+                  sx={{
+                    '&:hover': {
+                      bgcolor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)'
+                    }
+                  }}
+                >
+                  <Typography sx={{ 
+                    textAlign: 'center', 
+                    fontWeight: 700,
+                    color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
+                  }}>{setting}</Typography>
                 </MenuItem>
               ))}
             </Menu>
@@ -209,7 +267,7 @@ function ResponsiveAppBar() {
         slotProps={{
           backdrop: {
             sx: {
-              backgroundColor: 'rgba(255, 255, 255, 0.7)',
+              backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.7)' : 'rgba(255, 255, 255, 0.7)',
               backdropFilter: 'blur(5px)',
             },
           }
@@ -223,11 +281,12 @@ function ResponsiveAppBar() {
             transform: 'translate(-50%, -50%)',
             maxWidth: 500,
             width: '90%',
-            bgcolor: 'background.paper',
+            bgcolor: isDarkMode ? '#242526' : 'background.paper',
             boxShadow: 24,
             p: 4,
             borderRadius: 2,
             outline: 'none',
+            color: isDarkMode ? '#e4e6eb' : 'inherit'
           }}>
             {/* Close (X) button in the top right */}
             <IconButton
@@ -237,10 +296,10 @@ function ResponsiveAppBar() {
                 position: 'absolute',
                 right: 8,
                 top: 8,
-                color: (theme) => theme.palette.grey[500],
+                color: isDarkMode ? '#e4e6eb' : theme.palette.grey[500],
                 '&:hover': {
                   color: '#147DFF',
-                  backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                  backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
                 },
               }}
             >

@@ -12,7 +12,8 @@ import {
   Tabs,
   Tab,
   Paper,
-  IconButton
+  IconButton,
+  useTheme
 } from '@mui/material';
 import postKhalid from './assets/postKhalid.jpg'
 import { usePostContext } from './assets/context/PostContext';
@@ -54,6 +55,7 @@ const visitedCountries = [
 function Profile() {
   const { posts } = usePostContext();
   const { coverPhoto, updateCoverPhoto } = useUserContext();
+  const theme = useTheme();
   
   // State to track active tab
   const [activeTab, setActiveTab] = useState(0);
@@ -76,6 +78,23 @@ function Profile() {
   
   // Post count
   const postCount = userPosts.length;
+  const { deletePost } = usePostContext();
+
+  // Debug log for posts
+  console.log('Profile: Current user posts:', userPosts);
+
+  // Handle post update
+  const handlePostUpdate = (updatedPost, action) => {
+    console.log('Profile: Post update received:', { updatedPost, action });
+    if (action === 'delete') {
+      console.log('Profile: Deleting post with ID:', updatedPost.id);
+      if (!updatedPost.id) {
+        console.error('Profile: No post ID provided for deletion');
+        return;
+      }
+      deletePost(updatedPost.id);
+    }
+  };
 
   // Render content based on active tab
   const renderTabContent = () => {
@@ -83,8 +102,11 @@ function Profile() {
       case 0: // Posts
         return userPosts.length > 0 ? (
           userPosts.map((post, i) => (
-            <Box key={i} mb={3}>
-              <PostCard post={post} />
+            <Box key={post.id || i} mb={3}>
+              <PostCard 
+                post={post} 
+                onPostUpdated={handlePostUpdate}
+              />
             </Box>
           ))
         ) : (
@@ -94,10 +116,17 @@ function Profile() {
               p: 4,
               textAlign: 'center',
               borderRadius: 2,
-              background: '#fff'
+              bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
+              color: theme.palette.mode === 'dark' ? '#fff' : 'text.secondary',
+              border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
             }}
           >
-            <Typography variant="body1" color="text.secondary">
+            <Typography 
+              variant="body1" 
+              sx={{ 
+                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'text.secondary'
+              }}
+            >
               No posts yet. Click the Post button in the sidebar to create your first post!
             </Typography>
           </Paper>
@@ -111,10 +140,17 @@ function Profile() {
               p: 4,
               textAlign: 'center',
               borderRadius: 2,
-              background: '#fff'
+              bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
+              color: theme.palette.mode === 'dark' ? '#fff' : 'text.secondary',
+              border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
             }}
           >
-            <Typography variant="body1" color="text.secondary">
+            <Typography 
+              variant="body1" 
+              sx={{ 
+                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'text.secondary'
+              }}
+            >
               Photos and videos will appear here
             </Typography>
           </Paper>
@@ -128,10 +164,17 @@ function Profile() {
               p: 4,
               textAlign: 'center',
               borderRadius: 2,
-              background: '#fff'
+              bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
+              color: theme.palette.mode === 'dark' ? '#fff' : 'text.secondary',
+              border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
             }}
           >
-            <Typography variant="body1" color="text.secondary">
+            <Typography 
+              variant="body1" 
+              sx={{ 
+                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'text.secondary'
+              }}
+            >
               Friends will appear here
             </Typography>
           </Paper>
@@ -150,7 +193,9 @@ function Profile() {
       <title>Profile</title>
       <ResponsiveAppBar />
 
-      <Box display="flex" bgcolor="#fffff">
+      <Box display="flex" bgcolor="#fffff" sx={{ 
+        bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
+      }}>
         {/* Left Sidebar */}
         <Box
           sx={{
@@ -160,6 +205,7 @@ function Profile() {
             top: 64,
             height: 'calc(100vh - 64px)',
             overflowY: 'auto',
+            bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
           }}
         >
           <Sidebar page="profile"/>
@@ -174,6 +220,7 @@ function Profile() {
             maxWidth: { xs: '100%', md: 'calc(100% - 200px)' },
             width: '100%',
             mx: 'auto',
+            bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
           }}
         >
           {/* Cover Photo */}
@@ -255,7 +302,14 @@ function Profile() {
           <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={2} flexWrap="wrap">
             {/* Left: About Section */}
             <Box flex={1} width="100%" maxWidth={{ md: 340 }}>
-              <Paper elevation={1} sx={{ borderRadius: 3, overflow: 'hidden' }}>
+              <Paper 
+                elevation={1} 
+                sx={{ 
+                  borderRadius: 3, 
+                  overflow: 'hidden',
+                  bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
+                }}
+              >
                 <AboutSection user={user} />
               </Paper>
             </Box>
@@ -274,6 +328,7 @@ function Profile() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   background: '#fff',
+                  bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
                 }}
               >
                 <Box sx={{ 
@@ -293,20 +348,54 @@ function Profile() {
                         fontWeight: 600,
                         fontSize: '16px',
                         mr: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 0.5
                       },
                     }}
                   >
-                    <Tab label="Posts" />
-                    <Tab label="Photos/videos" />
-                    <Tab label="Friends" />
-                    <Tab label="Visited Countries" />
+                    <Tab 
+                      label={
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                          <Typography>Posts</Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {postCount}
+                          </Typography>
+                        </Box>
+                      } 
+                    />
+                    <Tab 
+                      label={
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                          <Typography>Photos/videos</Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {user.photos.length}
+                          </Typography>
+                        </Box>
+                      } 
+                    />
+                    <Tab 
+                      label={
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                          <Typography>Friends</Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            0
+                          </Typography>
+                        </Box>
+                      } 
+                    />
+                    <Tab 
+                      label={
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                          <Typography>Visited Countries</Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {visitedCountries.length}
+                          </Typography>
+                        </Box>
+                      } 
+                    />
                   </Tabs>
-                  
-                  {/* Counter */}
-                  <Typography variant="body2" color="text.secondary" sx={{ pr: 2 }}>
-                    {activeTab === 0 ? `${postCount} posts` : 
-                     activeTab === 3 ? `${visitedCountries.length} countries` : ''}
-                  </Typography>
                 </Box>
               </Paper>
 

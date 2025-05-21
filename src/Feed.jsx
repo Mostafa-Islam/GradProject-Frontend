@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box } from '@mui/material';
+import { Box, useTheme } from '@mui/material';
 import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
 import PostCard from './assets/components/Post';
 import People from './assets/components/People';
@@ -8,6 +8,7 @@ import { usePostContext } from './assets/context/PostContext';
 
 function Feed() {
   const { posts } = usePostContext();
+  const theme = useTheme();
 
   return (
     <>
@@ -18,6 +19,10 @@ function Feed() {
         display="flex"
         justifyContent="center"
         p={1}
+        sx={{ 
+          bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined,
+          minHeight: '100vh'
+        }}
       >
         {/* Unified layout container */}
         <Box
@@ -35,13 +40,20 @@ function Feed() {
               top: 64,
               height: 'calc(100vh - 64px)',
               overflowY: 'auto',
+              bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
             }}
           >
             <Sidebar page="feed"/>
           </Box>
 
           {/* Posts Section */}
-          <Box flex={1} overflow="auto">
+          <Box 
+            flex={1} 
+            overflow="auto"
+            sx={{
+              bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
+            }}
+          >
             {posts.map((post, i) => (
               <PostCard key={i} post={post} />
             ))}
@@ -56,6 +68,9 @@ function Feed() {
             position="sticky"
             top={80}
             height="fit-content"
+            sx={{
+              bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
+            }}
           >
             <People type="suggestions" />
             <People type="friends" />

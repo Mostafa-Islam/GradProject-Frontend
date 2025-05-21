@@ -48,17 +48,23 @@ import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import SearchIcon from '@mui/icons-material/Search';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import DeleteIcon from '@mui/icons-material/Delete';
+import SaveIcon from '@mui/icons-material/Save';
+import NotificationsOffIcon from '@mui/icons-material/NotificationsOff';
 import { css, keyframes } from '@emotion/react';
 import CommentSection from './Comment';
 import { motion, AnimatePresence } from 'framer-motion';
 import EmojiPicker from 'emoji-picker-react';
-import UserAvatar from './UserAvatar';
+import { useTheme } from '@mui/material/styles';
+import { Fade } from '@mui/material';
+import { usePostContext } from '../context/PostContext';
+import { useSavedPostContext } from '../context/SavedPostContext';
 
 // Import for map
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { useSavedPostContext } from '../context/SavedPostContext';
 
 // Fix for default marker icons in Leaflet
 delete L.Icon.Default.prototype._getIconUrl;
@@ -193,7 +199,13 @@ const PhotoSlider = ({ total, active, onSliderChange }) => {
 };
 
 function PostCard({ post, onPostUpdated }) {
+  const theme = useTheme();
+  const isDarkMode = theme.palette.mode === 'dark';
   const { user, time, contentType, contentSrc, isFirstPost, likeCount: initialLikeCount = 0, privacy: initialPrivacy = 'public' } = post;
+  const { updatePost } = usePostContext();
+  
+  // Debug log for onPostUpdated prop
+  console.log('onPostUpdated prop:', onPostUpdated);
   
   // Get context for saved posts
   const { savedPosts, addSavedPost, removeSavedPost } = useSavedPostContext();
@@ -224,12 +236,17 @@ function PostCard({ post, onPostUpdated }) {
   const [editMode, setEditMode] = useState(false);
   const [editedText, setEditedText] = useState(text);
   const [editedPrivacy, setEditedPrivacy] = useState(privacy);
+  const [editedLocation, setEditedLocation] = useState(location);
   const [isUpdating, setIsUpdating] = useState(false);
   const [privacyMenuAnchor, setPrivacyMenuAnchor] = useState(null);
+  const [optionsAnchorEl, setOptionsAnchorEl] = useState(null);
+  
+  // Add delete confirmation dialog state
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   // Edit location states
   const [locationAnchorEl, setLocationAnchorEl] = useState(null);
-  const [editedLocation, setEditedLocation] = useState(location);
   const [mapCenter, setMapCenter] = useState(location ? [location.lat, location.lng] : defaultCenter);
   const [mapZoom, setMapZoom] = useState(13);
   const [markerPosition, setMarkerPosition] = useState(location ? [location.lat, location.lng] : null);
@@ -263,6 +280,9 @@ function PostCard({ post, onPostUpdated }) {
     privacy: privacy,
     location: location
   }), [post, text, privacy, location]);
+
+  // Debug log for postWithId
+  console.log('PostCard postWithId:', postWithId);
 
   // Sync state with post props when they change
   useEffect(() => {
@@ -462,11 +482,14 @@ function PostCard({ post, onPostUpdated }) {
 
   // Handle edit button click
   const handleEditClick = (e) => {
-    e.stopPropagation();
+    if (e) {
+      e.stopPropagation();
+    }
     setEditedText(text);
     setEditedPrivacy(privacy);
     setEditedLocation(location);
     setEditMode(true);
+    console.log("Edit mode activated:", { text, privacy, location });
   };
 
   // Handle save edit - IMPROVED VERSION
@@ -491,6 +514,9 @@ function PostCard({ post, onPostUpdated }) {
     setText(editedText);
     setPrivacy(editedPrivacy);
     setLocation(editedLocation);
+    
+    // Update the post in the context to persist changes
+    updatePost(updatedPost);
     
     // If the post is saved, update it in saved posts as well
     if (isSaved) {
@@ -956,22 +982,102 @@ function PostCard({ post, onPostUpdated }) {
         
         {showHeart && (
           <Box
-          position="absolute"
-          top="50%"
-          left="50%"
-          sx={{ transform: 'translate(-50%, -50%)', pointerEvents: 'none', zIndex: 3 }}
-          css={css`animation: ${fadeInOut} 0.8s ease-in-out;`}
-        >
-          <FavoriteIcon sx={{ fontSize: 80, color: 'red', opacity: 0.7 }} />
-        </Box>
+            position="absolute"
+            top="calc(48% - 30px)"
+            left="calc(48% - 30px)"
+            sx={{ 
+              transform: 'translate(-50%, -50%)',
+              pointerEvents: 'none', 
+              zIndex: 3,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+            css={css`animation: ${fadeInOut} 0.8s ease-in-out;`}
+          >
+            <FavoriteIcon sx={{ 
+              fontSize: 80, 
+              color: '#e41e3f', 
+              opacity: 0.7
+            }} />
+          </Box>
         )}
       </Box>
     );
   };
 
+  const handleOptionsClick = (event) => {
+    setOptionsAnchorEl(event.currentTarget);
+  };
+
+  const handleOptionsClose = () => {
+    setOptionsAnchorEl(null);
+  };
+
+  const handleDeletePost = () => {
+    setShowDeleteConfirm(true);
+    handleOptionsClose();
+  };
+
+  const handleConfirmDelete = async () => {
+    console.log('PostCard: Starting deletion process for post:', postWithId);
+    setIsDeleting(true);
+    
+    try {
+      // Remove from saved posts if it's saved
+      if (isSaved) {
+        console.log('PostCard: Removing from saved posts');
+        removeSavedPost(postWithId);
+      }
+      
+      // Ensure we have a valid post ID
+      if (!postWithId.id) {
+        console.error('PostCard: No post ID available for deletion');
+        return;
+      }
+      
+      // Notify parent component about deletion
+      console.log('PostCard: Calling onPostUpdated with post:', postWithId);
+      if (onPostUpdated) {
+        // Pass the post ID directly
+        onPostUpdated({ id: postWithId.id }, 'delete');
+      } else {
+        console.warn('PostCard: No onPostUpdated handler provided');
+      }
+      
+      // Close all dialogs
+      setShowDeleteConfirm(false);
+      setOptionsAnchorEl(null);
+    } catch (error) {
+      console.error('PostCard: Error during deletion:', error);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleCancelDelete = () => {
+    setShowDeleteConfirm(false);
+  };
+
   return (
     <>
-      <Card sx={{ maxWidth: 600, margin: 'auto', mt: isFirstPost ? 5 : 2, mb: 4, bgcolor: '#fff' }}>
+      <Card sx={{ 
+        maxWidth: 600, 
+        margin: 'auto', 
+        mt: isFirstPost ? 5 : 2, 
+        mb: 4, 
+        bgcolor: isDarkMode ? '#242526' : '#fff',
+        color: isDarkMode ? '#fff' : '#1c1e21',
+        '& .MuiTypography-root': {
+          color: isDarkMode ? '#fff' : '#1c1e21'
+        },
+        '& .MuiIconButton-root': {
+          color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b',
+          '&:hover': {
+            bgcolor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)'
+          }
+        }
+      }}>
         <Box display="flex" alignItems="center" justifyContent="space-between" px={2} pt={2}>
           <Box display="flex" alignItems="center">
             <ListItemAvatar>
@@ -981,107 +1087,165 @@ function PostCard({ post, onPostUpdated }) {
                 sx={{ width: 40, height: 40 }}
               />
             </ListItemAvatar>
-            <Typography fontWeight="bold" variant="subtitle1" ml={2} color="#000">
+            <Typography fontWeight="bold" variant="subtitle1" ml={2} color={isDarkMode ? '#fff' : '#1c1e21'}>
               {user.name}
             </Typography>
           </Box>
           <Box display="flex" alignItems="center">
-            {getPrivacyIcon()} {/* Display privacy icon */}
-            <Typography variant="caption" color="text.secondary" ml={1}>
+            {getPrivacyIcon()}
+            <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'} ml={1}>
               {timeAgo(time)}
             </Typography>
+            {isCurrentUserPost() && (
+              <IconButton
+                size="small"
+                onClick={handleOptionsClick}
+                sx={{ ml: 1, color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}
+              >
+                <MoreVertIcon />
+              </IconButton>
+            )}
           </Box>
         </Box>
+
+        {/* Post Options Menu */}
+        <Menu
+          anchorEl={optionsAnchorEl}
+          open={Boolean(optionsAnchorEl)}
+          onClose={handleOptionsClose}
+          PaperProps={{
+            elevation: 0,
+            sx: {
+              overflow: 'visible',
+              filter: 'drop-shadow(0px 2px 8px rgba(0,0,0,0.32))',
+              mt: 1.5,
+              bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
+              '& .MuiMenuItem-root': {
+                color: theme.palette.mode === 'dark' ? '#fff' : '#1c1e21',
+                '&:hover': {
+                  bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)'
+                }
+              },
+              '& .MuiListItemIcon-root': {
+                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : '#65676b'
+              }
+            },
+          }}
+          transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+          anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+        >
+        <MenuItem onClick={handleEditClick}>
+  <ListItemIcon>
+    <EditIcon
+      fontSize="small"
+      sx={{
+        color: theme.palette.mode === 'dark'
+          ? 'rgba(255, 255, 255, 0.7)'
+          : '#65676b',   // or theme.palette.primary.main if you want blue
+      }}
+    />
+  </ListItemIcon>
+  <ListItemText>Edit post</ListItemText>
+      </MenuItem>
+          <MenuItem onClick={handleDeletePost} sx={{ color: 'error.main' }}>
+            <ListItemIcon>
+              <DeleteIcon fontSize="small" sx={{ color: 'error.main' }} />
+            </ListItemIcon>
+            <ListItemText>Delete post</ListItemText>
+          </MenuItem>
+        </Menu>
 
         {/* Content for image or video post */}
         {(contentType === 'image' || contentType === 'video') && (
           <>
-            <CardContent sx={{ textAlign: 'left' }}>
+            <CardContent sx={{ textAlign: 'left', color: isDarkMode ? '#fff' : '#1c1e21' }}>
               {renderText(text)}
-              {/* Location as text for media posts */}
               {location && renderLocationText()}
             </CardContent>
-            
-            {/* Media carousel with animation */}
             {renderMediaCarousel()}
           </>
         )}
 
         {/* Content for text-only post */}
         {contentType === 'text' && (
-          <CardContent sx={{ textAlign: 'left' }}>
+          <CardContent sx={{ textAlign: 'left', color: isDarkMode ? '#fff' : '#1c1e21' }}>
             {renderText(text)}
-            {/* For text-only posts, show map directly if location exists */}
             {location && renderLocationMap('small')}
           </CardContent>
         )}
 
         <CardActions disableSpacing>
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
-            <IconButton onClick={handleLike} sx={{ color: liked ? 'red' : 'inherit' }}>
-              {liked ? <FavoriteIcon /> : <FavoriteBorderIcon />}
+            <IconButton onClick={handleLike} sx={{ 
+              color: liked ? '#e41e3f' : (isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'),
+              '&:hover': {
+                color: '#e41e3f'
+              }
+            }}>
+              {liked ? <FavoriteIcon sx={{ color: '#e41e3f' }} /> : <FavoriteBorderIcon />}
             </IconButton>
-            <Typography variant="body2" color="text.secondary" sx={{ fontSize: 14, mr: 1 }}>
+            <Typography 
+              variant="body2" 
+              sx={{ 
+                fontSize: 14, 
+                mr: 1,
+                color: liked ? '#e41e3f' : (isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b')
+              }}
+            >
               {likeCount}
             </Typography>
           </Box>
           
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
-            <IconButton onClick={() => setShowComments(true)}>
-              <ChatBubbleOutlineIcon sx={{ color: '#000' }} />
+            <IconButton onClick={() => setShowComments(true)} sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}>
+              <ChatBubbleOutlineIcon />
             </IconButton>
-            <Typography variant="body2" color="text.secondary" sx={{ fontSize: 14, mr: 1 }}>
+            <Typography variant="body2" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'} sx={{ fontSize: 14, mr: 1 }}>
               {getTotalCommentCount()}
             </Typography>
           </Box>
           
-          <IconButton><ShareIcon sx={{ color: '#000' }} /></IconButton>
-          
-          {/* Add edit button if the post belongs to the current user */}
-          {isCurrentUserPost() && (
-            <IconButton onClick={handleEditClick} sx={{ color: '#000' }}>
-              <EditIcon />
-            </IconButton>
-          )}
+          <IconButton sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}>
+            <ShareIcon />
+          </IconButton>
           
           <IconButton 
-            sx={{ marginLeft: 'auto', color: '#000' }} 
+            sx={{ marginLeft: 'auto', color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }} 
             onClick={handleSavePost}
           >
             {isSaved ? <BookmarkIcon /> : <BookmarkBorderIcon />}
           </IconButton>
           
-          {/* Only show expand button for image or video posts */}
           {contentType !== 'text' && (
-            <IconButton onClick={handleExpandClick}>
-              <OpenInFullIcon sx={{ color: '#000' }} />
+            <IconButton onClick={handleExpandClick} sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}>
+              <OpenInFullIcon />
             </IconButton>
           )}
         </CardActions>
       </Card>
 
-      {/* Edit Post Dialog - Facebook Style */}
+      {/* Edit Post Dialog - Like CreatePost */}
       <Dialog
         open={editMode}
         onClose={() => !isUpdating && setEditMode(false)}
         maxWidth={false}
         PaperProps={{
           sx: {
-            borderRadius: '8px',
+            borderRadius: '40px',
             width: '550px',
             height: '650px',
-            backgroundColor: '#fff',
-            color: '#000',
+            backgroundColor: isDarkMode ? '#242526' : '#fff',
+            color: isDarkMode ? '#fff' : '#1c1e21',
             margin: '60px auto',
             boxShadow: '0px 8px 30px rgba(0, 0, 0, 0.12)',
             overflow: 'hidden',
             position: 'relative'
-          }
+          },
         }}
         BackdropProps={{
           sx: {
             backdropFilter: 'blur(8px)',
-            backgroundColor: 'rgba(200,200,200,0.25)',
+            backgroundColor: 'rgba(0,0,0,0.5)',
           },
         }}
       >
@@ -1109,7 +1273,6 @@ function PostCard({ post, onPostUpdated }) {
             <CloseIcon />
           </IconButton>
         </Box>
-
         <DialogContent sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
           {/* User info */}
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
@@ -1467,8 +1630,8 @@ function PostCard({ post, onPostUpdated }) {
             borderRadius: '40px',
             width: '550px',
             height: '650px',
-            backgroundColor: '#fff',
-            color: '#000',
+            backgroundColor: isDarkMode ? '#242526' : '#fff',
+            color: isDarkMode ? '#fff' : '#1c1e21',
             margin: '60px auto',
             boxShadow: '0px 8px 30px rgba(0, 0, 0, 0.12)',
             overflow: 'hidden',
@@ -1478,7 +1641,7 @@ function PostCard({ post, onPostUpdated }) {
         BackdropProps={{
           sx: {
             backdropFilter: 'blur(8px)',
-            backgroundColor: 'rgba(200,200,200,0.25)',
+            backgroundColor: 'rgba(0,0,0,0.5)',
           },
         }}
       >
@@ -1486,7 +1649,7 @@ function PostCard({ post, onPostUpdated }) {
           sx={{
             p: 3,
             height: '100%',
-            bgcolor: '#fff',
+            bgcolor: '#242526',
             borderRadius: '16px',
             position: 'relative',
             boxSizing: 'border-box',
@@ -1498,7 +1661,7 @@ function PostCard({ post, onPostUpdated }) {
           <IconButton
             onClick={() => setShowComments(false)}
             sx={{
-              color: '#000',
+              color: '#fff',
               position: 'absolute',
               top: 16,
               right: 16,
@@ -1509,7 +1672,7 @@ function PostCard({ post, onPostUpdated }) {
           </IconButton>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', pt: 2 }}>
-            <Typography variant="h6" align="center" sx={{ mb: 2, fontWeight: 700, color: '#000' }}>
+            <Typography variant="h6" align="center" sx={{ mb: 2, fontWeight: 700, color: '#fff' }}>
               {user.name}'s Post
             </Typography>
             
@@ -1537,8 +1700,8 @@ function PostCard({ post, onPostUpdated }) {
             maxWidth: '600px',
             height: 'auto',
             maxHeight: '80vh',
-            backgroundColor: '#fff',
-            color: '#000',
+            backgroundColor: isDarkMode ? '#242526' : '#fff',
+            color: isDarkMode ? '#fff' : '#1c1e21',
             margin: '60px auto',
             boxShadow: '0px 8px 30px rgba(0, 0, 0, 0.12)',
             overflow: 'hidden',
@@ -1547,7 +1710,7 @@ function PostCard({ post, onPostUpdated }) {
         BackdropProps={{
           sx: {
             backdropFilter: 'blur(8px)',
-            backgroundColor: 'rgba(200,200,200,0.25)',
+            backgroundColor: 'rgba(0,0,0,0.5)',
           },
         }}
       >
@@ -1622,7 +1785,7 @@ function PostCard({ post, onPostUpdated }) {
             borderRadius: '8px',
             overflow: 'hidden',
             display: 'flex',
-            backgroundColor: '#000',
+            backgroundColor: isDarkMode ? '#000' : '#fff',
           },
         }}
         BackdropProps={{
@@ -1654,12 +1817,12 @@ function PostCard({ post, onPostUpdated }) {
             flex: contentType === 'text' ? '1 1 100%' : '1 1 35%',  
             display: 'flex', 
             flexDirection: 'column',
-            bgcolor: '#fff',
-            borderLeft: contentType !== 'text' ? '1px solid #ddd' : 'none',
+            bgcolor: '#242526',
+            borderLeft: contentType !== 'text' ? '1px solid #333' : 'none',
           }}>
             <Box sx={{ 
               p: 2, 
-              borderBottom: '1px solid #eee', 
+              borderBottom: '1px solid #333', 
               display: 'flex', 
               alignItems: 'center' 
             }}>
@@ -1671,10 +1834,10 @@ function PostCard({ post, onPostUpdated }) {
                 />
               </ListItemAvatar>
               <Box sx={{ ml: 2 }}>
-                <Typography variant="subtitle1" fontWeight="bold" color="#000">
+                <Typography variant="subtitle1" fontWeight="bold" color="#fff">
                   {user.name}
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="rgba(255, 255, 255, 0.7)">
                   {timeAgo(time)}
                 </Typography>
               </Box>
@@ -1690,15 +1853,15 @@ function PostCard({ post, onPostUpdated }) {
             </Box>
 
             {/* Caption - always show full text in expanded view */}
-            <Box sx={{ p: 2, borderBottom: '1px solid #eee' }}>
-              <Typography variant="body1" color="#000">
+            <Box sx={{ p: 2, borderBottom: '1px solid #333' }}>
+              <Typography variant="body1" color="#fff">
                 {text}
               </Typography>
               
               {/* Media info for multiple photos */}
               {hasMultipleMedia && (
                 <Box sx={{ mt: 1, display: 'flex', alignItems: 'center' }}>
-                  <Typography variant="caption" color="text.secondary" fontWeight="medium">
+                  <Typography variant="caption" color="rgba(255, 255, 255, 0.7)" fontWeight="medium">
                     {currentImageIndex + 1} of {contentSrc.length} photos
                   </Typography>
                 </Box>
@@ -1748,25 +1911,25 @@ function PostCard({ post, onPostUpdated }) {
             <Box sx={{ 
               display: 'flex', 
               p: 1, 
-              borderBottom: '1px solid #eee' 
+              borderBottom: '1px solid #333' 
             }}>
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <IconButton onClick={handleLike} sx={{ color: liked ? 'red' : 'inherit' }}>
+                <IconButton onClick={handleLike} sx={{ color: liked ? '#1877f2' : 'rgba(255, 255, 255, 0.7)' }}>
                   {liked ? <FavoriteIcon /> : <FavoriteBorderIcon />}
                 </IconButton>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="rgba(255, 255, 255, 0.7)">
                   {likeCount}
                 </Typography>
               </Box>
               <IconButton><ShareIcon /></IconButton>
               {/* Show edit button in expanded view if it's the user's post */}
               {isCurrentUserPost() && (
-                <IconButton onClick={handleEditClick} sx={{ color: '#000' }}>
+                <IconButton onClick={handleEditClick} sx={{ color: '#fff' }}>
                   <EditIcon />
                 </IconButton>
               )}
               <IconButton 
-                sx={{ marginLeft: 'auto', color: '#000' }} 
+                sx={{ marginLeft: 'auto', color: 'rgba(255, 255, 255, 0.7)' }} 
                 onClick={handleSavePost}
               >
                 {isSaved ? <BookmarkIcon /> : <BookmarkBorderIcon />}
@@ -1785,6 +1948,74 @@ function PostCard({ post, onPostUpdated }) {
             </Box>
           </Box>
         </Box>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={showDeleteConfirm}
+        onClose={handleCancelDelete}
+        maxWidth="xs"
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            width: '400px',
+            backgroundColor: isDarkMode ? '#242526' : '#fff',
+            color: isDarkMode ? '#fff' : '#1c1e21',
+            margin: '60px auto',
+            boxShadow: '0px 8px 30px rgba(0, 0, 0, 0.12)',
+          },
+        }}
+        BackdropProps={{
+          sx: {
+            backdropFilter: 'blur(8px)',
+            backgroundColor: 'rgba(0,0,0,0.5)',
+          },
+        }}
+      >
+        <DialogContent sx={{ p: 3 }}>
+          <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
+            Delete Post
+          </Typography>
+          <Typography variant="body1" sx={{ mb: 3 }}>
+            Are you sure you want to delete this post? This action cannot be undone.
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
+            <Button
+              variant="outlined"
+              onClick={handleCancelDelete}
+              disabled={isDeleting}
+              sx={{
+                textTransform: 'none',
+                borderRadius: '8px',
+                px: 3,
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              color="error"
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+              sx={{
+                textTransform: 'none',
+                borderRadius: '8px',
+                px: 3,
+                bgcolor: '#dc3545',
+                '&:hover': {
+                  bgcolor: '#bb2d3b',
+                },
+              }}
+            >
+              {isDeleting ? (
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <CircularProgress size={20} sx={{ mr: 1 }} color="inherit" />
+                  Deleting...
+                </Box>
+              ) : 'Delete'}
+            </Button>
+          </Box>
+        </DialogContent>
       </Dialog>
     </>
   );

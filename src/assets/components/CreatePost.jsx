@@ -19,7 +19,8 @@ import {
   Menu,
   MenuItem,
   ListItemIcon,
-  ListItemText
+  ListItemText,
+  useTheme
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import ImageIcon from '@mui/icons-material/Image';
@@ -102,6 +103,7 @@ function LocationMarker({ onLocationSelect, position, setPosition }) {
 }
 
 const CreatePost = ({ open, onClose, onPostCreated }) => {
+  const theme = useTheme();
   const [postText, setPostText] = useState('');
   const [selectedMedia, setSelectedMedia] = useState([]);
   const [mediaPreview, setMediaPreview] = useState([]);
@@ -408,10 +410,12 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
           borderRadius: '40px',
           width: '550px',
           height: '650px',
-          backgroundColor: '#fff',
-          color: '#000',
+          backgroundColor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
+          color: theme.palette.mode === 'dark' ? '#fff' : '#000',
           margin: '60px auto',
-          boxShadow: '0px 8px 30px rgba(0, 0, 0, 0.12)',
+          boxShadow: theme.palette.mode === 'dark' 
+            ? '0px 8px 30px rgba(0, 0, 0, 0.3)'
+            : '0px 8px 30px rgba(0, 0, 0, 0.12)',
           overflow: 'hidden',
           position: 'relative'
         },
@@ -419,7 +423,9 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
       BackdropProps={{
         sx: {
           backdropFilter: 'blur(8px)',
-          backgroundColor: 'rgba(200,200,200,0.25)',
+          backgroundColor: theme.palette.mode === 'dark' 
+            ? 'rgba(0, 0, 0, 0.7)'
+            : 'rgba(200, 200, 200, 0.25)',
         },
       }}
     >
@@ -428,9 +434,10 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
         alignItems: 'center', 
         justifyContent: 'space-between',
         p: 3,
-        borderBottom: '1px solid #eee',
+        borderBottom: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#eee'}`,
+        bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
       }}>
-        <Typography variant="h6" fontWeight="bold" sx={{ mx: 'auto' }}>
+        <Typography variant="h6" fontWeight="bold" sx={{ mx: 'auto', color: theme.palette.mode === 'dark' ? '#fff' : '#000' }}>
           Create post
         </Typography>
         <IconButton
@@ -441,14 +448,27 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
             position: 'absolute',
             right: 16,
             top: 16,
-            color: (theme) => theme.palette.grey[500],
+            color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : theme.palette.grey[500],
+            '&:hover': {
+              color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.grey[700],
+              backgroundColor: theme.palette.mode === 'dark' 
+                ? 'rgba(255, 255, 255, 0.08)'
+                : 'rgba(0, 0, 0, 0.04)',
+            },
           }}
         >
           <CloseIcon />
         </IconButton>
       </Box>
 
-      <DialogContent sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <DialogContent sx={{ 
+        p: 3, 
+        height: '100%', 
+        display: 'flex', 
+        flexDirection: 'column',
+        bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
+        color: theme.palette.mode === 'dark' ? '#fff' : '#000',
+      }}>
         {/* User info */}
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
           <Avatar src={userAvatar} sx={{ width: 48, height: 48, mr: 2 }} />
@@ -464,13 +484,13 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
               sx={{
                 textTransform: 'none',
                 fontWeight: 'medium',
-                backgroundColor: '#f0f2f5',
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f0f2f5',
                 fontSize: '12px',
-                color: '#000',
+                color: theme.palette.mode === 'dark' ? '#fff' : '#000',
                 borderRadius: '4px',
                 py: 0.5,
                 '&:hover': {
-                  backgroundColor: '#e4e6eb',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#e4e6eb',
                 }
               }}
             >
@@ -483,7 +503,21 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
               open={isPrivacyMenuOpen}
               onClose={() => setPrivacyMenuAnchor(null)}
               PaperProps={{
-                sx: { width: 200, maxWidth: '100%', borderRadius: '8px' }
+                sx: { 
+                  width: 200, 
+                  maxWidth: '100%', 
+                  borderRadius: '8px',
+                  bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
+                  '& .MuiMenuItem-root': {
+                    color: theme.palette.mode === 'dark' ? '#fff' : '#000',
+                    '&:hover': {
+                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                    },
+                    '&.Mui-selected': {
+                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
+                    }
+                  }
+                }
               }}
             >
               <MenuItem 
@@ -533,8 +567,9 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
               disableUnderline: true,
               sx: {
                 fontSize: '1.25rem',
+                color: theme.palette.mode === 'dark' ? '#fff' : '#000',
                 '&::placeholder': {
-                  color: '#65676b',
+                  color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.5)' : '#65676b',
                 },
               },
             }}
@@ -551,14 +586,20 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
                 alignItems: 'center',
                 mb: 1
               }}>
-                <Typography variant="subtitle2" color="text.secondary">
+                <Typography variant="subtitle2" sx={{ color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'text.secondary' }}>
                   {mediaPreview.length} {mediaPreview.length === 1 ? 'photo' : 'photos'} selected
                 </Typography>
                 <Button 
                   size="small" 
                   onClick={handleRemoveAllMedia}
                   disabled={isPosting}
-                  sx={{ textTransform: 'none' }}
+                  sx={{ 
+                    textTransform: 'none',
+                    color: theme.palette.mode === 'dark' ? 'primary.main' : 'inherit',
+                    '&:hover': {
+                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(33, 150, 243, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                    }
+                  }}
                 >
                   Remove all
                 </Button>
@@ -567,20 +608,20 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
               <Box sx={{ 
                 display: 'grid',
                 gridTemplateColumns: mediaPreview.length === 1 ? '1fr' : 
-                                     mediaPreview.length === 2 ? '1fr 1fr' : 
-                                     'repeat(3, 1fr)',
+                                   mediaPreview.length === 2 ? '1fr 1fr' : 
+                                   'repeat(3, 1fr)',
                 gap: 1,
                 borderRadius: '16px',
                 overflow: 'hidden',
-                border: '1px solid #eee'
+                border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#eee'}`
               }}>
                 {mediaPreview.map((preview, index) => (
-                  <Box 
+                  <Box
                     key={index}
                     sx={{
                       position: 'relative',
-                      aspectRatio: '1/1',
-                      bgcolor: '#f0f2f5'
+                      paddingTop: mediaPreview.length === 1 ? '56.25%' : '100%',
+                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#f0f2f5',
                     }}
                   >
                     <Box
@@ -588,26 +629,28 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
                       src={preview}
                       alt={`Preview ${index + 1}`}
                       sx={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
                         width: '100%',
                         height: '100%',
-                        objectFit: 'cover'
+                        objectFit: 'cover',
                       }}
                     />
                     <IconButton
+                      size="small"
                       onClick={() => handleRemoveMedia(index)}
                       disabled={isPosting}
                       sx={{
                         position: 'absolute',
-                        top: 4,
-                        right: 4,
-                        bgcolor: 'rgba(0,0,0,0.7)',
+                        top: 8,
+                        right: 8,
+                        bgcolor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.6)' : 'rgba(0, 0, 0, 0.5)',
                         color: '#fff',
-                        padding: '4px',
                         '&:hover': {
-                          bgcolor: 'rgba(0,0,0,0.8)',
-                        }
+                          bgcolor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.8)' : 'rgba(0, 0, 0, 0.7)',
+                        },
                       }}
-                      size="small"
                     >
                       <CloseIcon fontSize="small" />
                     </IconButton>
@@ -650,16 +693,17 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
         <Box sx={{ mt: 'auto' }}>
           <Box 
             sx={{
-              border: '1px solid #ddd',
+              border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#ddd'}`,
               borderRadius: '16px',
               p: 1.5,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              mb: 3
+              mb: 3,
+              bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'transparent'
             }}
           >
-            <Typography variant="body2" fontWeight="medium">
+            <Typography variant="body2" fontWeight="medium" sx={{ color: theme.palette.mode === 'dark' ? '#fff' : '#000' }}>
               Add to your post
             </Typography>
             <Box sx={{ display: 'flex' }}>
@@ -668,12 +712,27 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
                   color="success" 
                   onClick={handleImageButtonClick}
                   disabled={isPosting}
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? '#4caf50' : 'success.main',
+                    '&:hover': {
+                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(76, 175, 80, 0.1)' : 'rgba(76, 175, 80, 0.04)',
+                    }
+                  }}
                 >
                   <ImageIcon />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Tag people">
-                <IconButton color="primary" disabled={isPosting}>
+                <IconButton 
+                  color="primary" 
+                  disabled={isPosting}
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? '#2196f3' : 'primary.main',
+                    '&:hover': {
+                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(33, 150, 243, 0.1)' : 'rgba(33, 150, 243, 0.04)',
+                    }
+                  }}
+                >
                   <PersonAddIcon />
                 </IconButton>
               </Tooltip>
@@ -682,6 +741,12 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
                   color="warning" 
                   onClick={handleEmojiClick}
                   disabled={isPosting}
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? '#ff9800' : 'warning.main',
+                    '&:hover': {
+                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 152, 0, 0.1)' : 'rgba(255, 152, 0, 0.04)',
+                    }
+                  }}
                 >
                   <EmojiEmotionsIcon />
                 </IconButton>
@@ -691,6 +756,12 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
                   color="error" 
                   onClick={handleLocationClick}
                   disabled={isPosting}
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? '#f44336' : 'error.main',
+                    '&:hover': {
+                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(244, 67, 54, 0.1)' : 'rgba(244, 67, 54, 0.04)',
+                    }
+                  }}
                 >
                   <LocationOnIcon />
                 </IconButton>
@@ -861,13 +932,14 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
               fontWeight: 'bold',
               borderRadius: '16px',
               py: 1.5,
-              bgcolor: '#1976d2',
+              bgcolor: theme.palette.mode === 'dark' ? '#2374E1' : '#1976d2',
+              color: '#fff',
               '&:hover': {
-                bgcolor: '#1565c0',
+                bgcolor: theme.palette.mode === 'dark' ? '#1B5FB4' : '#1565c0',
               },
               '&.Mui-disabled': {
-                bgcolor: '#e4e6eb',
-                color: '#bcc0c4',
+                bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e4e6eb',
+                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : '#bcc0c4',
               }
             }}
           >

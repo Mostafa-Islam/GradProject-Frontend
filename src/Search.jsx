@@ -37,15 +37,16 @@ import { useNavigate } from 'react-router-dom';
 // Custom styled dialog component for the search overlay
 const SearchDialog = styled(Dialog)(({ theme }) => ({
   '& .MuiDialog-paper': {
-    width: '580px',
-    maxWidth: '90%', 
-    height: '75vh',
-    maxHeight: '850px',
+    width: '680px',
+    maxWidth: '95%',
+    height: '85vh',
+    maxHeight: '950px',
     borderRadius: '16px',
     overflow: 'hidden',
     boxShadow: '0 12px 28px rgba(0, 0, 0, 0.2)',
     margin: '40px auto',
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+    backgroundColor: theme.palette.background.paper,
   },
   '& .MuiBackdrop-root': {
     backgroundColor: theme.palette.mode === 'dark' 
@@ -393,7 +394,18 @@ function SearchModal({ open, onClose }) {
         p: 2, 
         pt: 1.5,
         overflowY: 'auto',
-        height: 'calc(100% - 80px)'
+        height: 'calc(100% - 80px)',
+        bgcolor: theme.palette.mode === 'dark' ? '#242526' : 'transparent',
+        '&::-webkit-scrollbar': { 
+          width: '4px'
+        },
+        '&::-webkit-scrollbar-track': { 
+          background: 'transparent'
+        },
+        '&::-webkit-scrollbar-thumb': { 
+          backgroundColor: theme.palette.mode === 'dark' ? '#4a4a4a' : '#bdbdbd',
+          borderRadius: '4px'
+        }
       }}>
         {!searchQuery ? (
           <Box>

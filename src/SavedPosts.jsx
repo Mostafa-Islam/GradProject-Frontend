@@ -12,6 +12,7 @@ import {
   Paper,
   TextField,
   Button,
+  useTheme,
 } from '@mui/material';
 import BookmarkIcon from '@mui/icons-material/Bookmark';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
@@ -32,6 +33,9 @@ import { useSavedPostContext } from './assets/context/SavedPostContext';
 import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
 
 function SavedPosts() {
+  const theme = useTheme();
+  const isDarkMode = theme.palette.mode === 'dark';
+  
   const { savedPosts, removeSavedPost } = useSavedPostContext();
   const [selectedPost, setSelectedPost] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
@@ -44,13 +48,13 @@ function SavedPosts() {
   const getPrivacyIcon = (privacy = 'public') => {
     switch (privacy) {
       case 'public':
-        return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+        return <PublicIcon fontSize="small" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.6)' : 'text.secondary' }} />;
       case 'friends':
-        return <PeopleIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+        return <PeopleIcon fontSize="small" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.6)' : 'text.secondary' }} />;
       case 'only_me':
-        return <LockIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+        return <LockIcon fontSize="small" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.6)' : 'text.secondary' }} />;
       default:
-        return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
+        return <PublicIcon fontSize="small" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.6)' : 'text.secondary' }} />;
     }
   };
 
@@ -147,7 +151,14 @@ function SavedPosts() {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: '#fffff', ml:5}}>
+    <Box sx={{ 
+      display: 'flex', 
+      flexDirection: 'column', 
+      minHeight: '100vh', 
+      bgcolor: isDarkMode ? '#18191a' : '#ffffff', 
+      ml: 5,
+      color: isDarkMode ? '#e4e6eb' : 'inherit',
+    }}>
       {/* Header - Fixed at top */}
       <Box sx={{ position: 'sticky', top: 0, zIndex: 1100 }}>
         <ResponsiveAppBar />
@@ -191,14 +202,16 @@ function SavedPosts() {
             display: 'flex', 
             alignItems: 'center',
             p: 2.5,
-            mt:5,
+            mt: 5,
             mb: 3,
-            bgcolor: 'white',
+            bgcolor: isDarkMode ? '#242526' : 'white',
             borderRadius: 3,
-            boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
+            boxShadow: isDarkMode 
+              ? '0 2px 12px rgba(0,0,0,0.2)' 
+              : '0 2px 12px rgba(0,0,0,0.08)',
           }}>
             <BookmarkIcon sx={{ fontSize: 28, mr: 2, color: '#1877f2' }} />
-            <Typography variant="h5" fontWeight="bold" color="#1c1e21">
+            <Typography variant="h5" fontWeight="bold" color={isDarkMode ? '#e4e6eb' : '#1c1e21'}>
               Saved
             </Typography>
           </Box>
@@ -211,17 +224,19 @@ function SavedPosts() {
                 alignItems: 'center', 
                 justifyContent: 'center',
                 minHeight: '300px',
-                bgcolor: 'white',
+                bgcolor: isDarkMode ? '#242526' : 'white',
                 borderRadius: 3,
                 p: 5,
-                boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
+                boxShadow: isDarkMode 
+                  ? '0 2px 12px rgba(0,0,0,0.2)' 
+                  : '0 2px 12px rgba(0,0,0,0.08)',
               }}
             >
-              <BookmarkIcon sx={{ fontSize: 72, color: '#ddd', mb: 3 }} />
-              <Typography variant="h5" color="text.secondary" align="center" fontWeight="medium">
+              <BookmarkIcon sx={{ fontSize: 72, color: isDarkMode ? '#4e4f50' : '#ddd', mb: 3 }} />
+              <Typography variant="h5" color={isDarkMode ? 'rgba(255,255,255,0.8)' : 'text.secondary'} align="center" fontWeight="medium">
                 No saved items
               </Typography>
-              <Typography variant="body1" color="text.secondary" align="center" sx={{ mt: 2, maxWidth: 400 }}>
+              <Typography variant="body1" color={isDarkMode ? 'rgba(255,255,255,0.65)' : 'text.secondary'} align="center" sx={{ mt: 2, maxWidth: 400 }}>
                 To save photos and posts, tap the bookmark icon beneath posts.
               </Typography>
             </Box>
@@ -241,18 +256,18 @@ function SavedPosts() {
                   sx={{ 
                     borderRadius: 3, // Increased from 2 for smoother corners
                     cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-                    bgcolor: '#ffffff',
+                    boxShadow: isDarkMode ? '0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.08)',
+                    bgcolor: isDarkMode ? '#242526' : '#ffffff',
                     transition: 'all 0.3s cubic-bezier(0.17, 0.67, 0.83, 0.67)',
                     height: '100%',
                     display: 'flex',
                     flexDirection: 'column',
-                    border: '1px solid #f0f0f0',
+                    border: isDarkMode ? '1px solid #3a3b3c' : '1px solid #f0f0f0',
                     overflow: 'hidden',
                     transform: 'translateY(0)',
                     '&:hover': {
-                      backgroundColor: '#fafafa',
-                      boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                      backgroundColor: isDarkMode ? '#3a3b3c' : '#fafafa',
+                      boxShadow: isDarkMode ? '0 8px 24px rgba(0,0,0,0.4)' : '0 8px 24px rgba(0,0,0,0.12)',
                       transform: 'translateY(-6px)',
                       borderColor: '#1877f2',
                       '& .thumbnail-container': {
@@ -277,8 +292,8 @@ function SavedPosts() {
                           mr: 2.5,
                           width: '140px', // Increased from 120px
                           height: '140px', // Increased from 120px
-                          boxShadow: '0 3px 10px rgba(0,0,0,0.1)',
-                          border: '1px solid #f0f0f0',
+                          boxShadow: isDarkMode ? '0 3px 10px rgba(0,0,0,0.4)' : '0 3px 10px rgba(0,0,0,0.1)',
+                          border: isDarkMode ? '1px solid #3a3b3c' : '1px solid #f0f0f0',
                         }}
                       >
                         {post.contentSrc && (
@@ -339,16 +354,24 @@ function SavedPosts() {
                           justifyContent: 'center',
                           flexShrink: 0,
                           mr: 2.5,
-                          background: 'linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%)',
-                          boxShadow: '0 3px 10px rgba(0,0,0,0.05)',
-                          border: '1px solid #eef2f7',
+                          background: isDarkMode 
+                            ? 'linear-gradient(135deg, #2c2d2e 0%, #3e4042 100%)'
+                            : 'linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%)',
+                          boxShadow: isDarkMode ? '0 3px 10px rgba(0,0,0,0.2)' : '0 3px 10px rgba(0,0,0,0.05)',
+                          border: isDarkMode ? '1px solid #3a3b3c' : '1px solid #eef2f7',
                           transition: 'all 0.3s ease',
                           '&:hover': {
-                            background: 'linear-gradient(135deg, #e4e8eb 0%, #f5f7fa 100%)',
+                            background: isDarkMode
+                              ? 'linear-gradient(135deg, #3e4042 0%, #2c2d2e 100%)'
+                              : 'linear-gradient(135deg, #e4e8eb 0%, #f5f7fa 100%)',
                           }
                         }}
                       >
-                        <Typography variant="body2" color="text.secondary" sx={{ p: 1.5, textAlign: 'center', fontWeight: 500 }}>
+                        <Typography 
+                          variant="body2" 
+                          color={isDarkMode ? 'rgba(255,255,255,0.8)' : 'text.secondary'} 
+                          sx={{ p: 1.5, textAlign: 'center', fontWeight: 500 }}
+                        >
                           Text Post
                         </Typography>
                       </Box>
@@ -367,7 +390,7 @@ function SavedPosts() {
                           display: '-webkit-box',
                           WebkitLineClamp: 3,
                           WebkitBoxOrient: 'vertical',
-                          color: '#1c1e21',
+                          color: isDarkMode ? '#e4e6eb' : '#1c1e21',
                           textAlign: 'left',
                           transition: 'color 0.3s ease',
                         }}
@@ -378,12 +401,12 @@ function SavedPosts() {
                       <Typography 
                         variant="body2" 
                         sx={{ 
-                          color: '#65676B',
+                          color: isDarkMode ? '#b0b3b8' : '#65676B',
                           fontSize: '13px',
                           mb: 'auto',
                           opacity: 0.9
                         }}
-                      >
+                        >
                         Saved {post.savedAt ? timeAgo(post.savedAt) : 'recently'}
                       </Typography>
                       
@@ -393,7 +416,7 @@ function SavedPosts() {
                         justifyContent: 'space-between', 
                         alignItems: 'center',
                         pt: 1.5,
-                        borderTop: '1px solid #f0f2f5'
+                        borderTop: isDarkMode ? '1px solid #3a3b3c' : '1px solid #f0f2f5'
                       }}>
                         <Box sx={{ display: 'flex', alignItems: 'center' }}>
                           <Avatar 
@@ -402,12 +425,19 @@ function SavedPosts() {
                               width: 28, 
                               height: 28, 
                               mr: 1,
-                              border: '2px solid #fff',
+                              border: isDarkMode ? '2px solid #242526' : '2px solid #fff',
                               boxShadow: '0 2px 5px rgba(0,0,0,0.1)'
                             }} 
                           />
                           <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                            <Typography variant="body2" color="#65676B" sx={{ fontSize: '13px', fontWeight: 500 }}>
+                            <Typography 
+                              variant="body2" 
+                              sx={{ 
+                                fontSize: '13px', 
+                                fontWeight: 500, 
+                                color: isDarkMode ? '#b0b3b8' : '#65676B'
+                              }}
+                            >
                               {post.user?.name || "Unknown user"} · {timeAgo(post.time)}
                             </Typography>
                             <Box sx={{ display: 'flex', alignItems: 'center', ml: 1 }}>
@@ -419,11 +449,11 @@ function SavedPosts() {
                           size="small"
                           onClick={(e) => handleUnsavePost(post, e)}
                           sx={{ 
-                            color: '#65676B',
+                            color: isDarkMode ? '#b0b3b8' : '#65676B',
                             transition: 'all 0.2s ease',
                             '&:hover': {
                               color: '#ff5252',
-                              backgroundColor: 'rgba(255,82,82,0.1)',
+                              backgroundColor: isDarkMode ? 'rgba(255,82,82,0.15)' : 'rgba(255,82,82,0.1)',
                               transform: 'scale(1.1)'
                             }
                           }}
@@ -440,7 +470,7 @@ function SavedPosts() {
         </Box>
       </Container>
 
-      {/* Post View Dialog with style matching your PostCard's expandedView Dialog */}
+      {/* Post View Dialog with dark mode styling */}
       <Dialog
         open={openDialog}
         onClose={handleCloseDialog}
@@ -453,7 +483,7 @@ function SavedPosts() {
             borderRadius: '12px',  // Increased for smoother corners
             overflow: 'hidden',
             display: 'flex',
-            backgroundColor: '#000',
+            backgroundColor: isDarkMode ? '#000' : '#000',
           },
         }}
         BackdropProps={{
@@ -483,7 +513,7 @@ function SavedPosts() {
                   src={getImageSrc(selectedPost)}
                   alt={selectedPost.text || "Post content"}
                   sx={{ 
-                                        maxWidth: '100%', 
+                    maxWidth: '100%', 
                     maxHeight: '100%', 
                     objectFit: 'contain' 
                   }}
@@ -508,13 +538,14 @@ function SavedPosts() {
               flex: selectedPost.contentType === 'text' ? '1 1 100%' : '1 1 35%',  
               display: 'flex', 
               flexDirection: 'column',
-              bgcolor: '#fff',
-              borderLeft: selectedPost.contentType !== 'text' ? '1px solid #ddd' : 'none',
+              bgcolor: isDarkMode ? '#242526' : '#fff',
+              borderLeft: selectedPost.contentType !== 'text' ? 
+                isDarkMode ? '1px solid #3a3b3c' : '1px solid #ddd' : 'none',
             }}>
               {/* Header with user info */}
               <Box sx={{ 
                 p: 2, 
-                borderBottom: '1px solid #eee',
+                borderBottom: isDarkMode ? '1px solid #3a3b3c' : '1px solid #eee',
                 display: 'flex', 
                 alignItems: 'center' 
               }}>
@@ -523,17 +554,25 @@ function SavedPosts() {
                   sx={{ 
                     width: 36, 
                     height: 36,
-                    border: '2px solid #fff',
+                    border: isDarkMode ? '2px solid #3a3b3c' : '2px solid #fff',
                     boxShadow: '0 2px 5px rgba(0,0,0,0.08)'
                   }}
                 />
                 <Box sx={{ ml: 2 }}>
-                  <Typography variant="subtitle1" fontWeight="bold" color="#000">
+                  <Typography 
+                    variant="subtitle1" 
+                    fontWeight="bold" 
+                    color={isDarkMode ? '#e4e6eb' : '#000'}
+                  >
                     {selectedPost.user?.name || "Unknown user"}
                   </Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     {getPrivacyIcon(selectedPost.privacy)} {/* Display privacy icon */}
-                    <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+                    <Typography 
+                      variant="caption" 
+                      color={isDarkMode ? '#b0b3b8' : 'text.secondary'} 
+                      sx={{ ml: 0.5 }}
+                    >
                       {timeAgo(selectedPost.time)}
                     </Typography>
                   </Box>
@@ -541,9 +580,10 @@ function SavedPosts() {
                 <IconButton 
                   sx={{ 
                     ml: 'auto',
+                    color: isDarkMode ? '#e4e6eb' : 'inherit',
                     transition: 'all 0.2s ease',
                     '&:hover': {
-                      backgroundColor: 'rgba(0,0,0,0.05)',
+                      backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
                       transform: 'rotate(90deg)'
                     }
                   }}
@@ -554,15 +594,27 @@ function SavedPosts() {
               </Box>
 
               {/* Caption/text */}
-              <Box sx={{ p: 3, borderBottom: '1px solid #eee', textAlign: 'left' }}>
-                <Typography variant="body1" color="#000" sx={{ lineHeight: 1.6 }}>
+              <Box sx={{ 
+                p: 3, 
+                borderBottom: isDarkMode ? '1px solid #3a3b3c' : '1px solid #eee', 
+                textAlign: 'left' 
+              }}>
+                <Typography 
+                  variant="body1" 
+                  color={isDarkMode ? '#e4e6eb' : '#000'} 
+                  sx={{ lineHeight: 1.6 }}
+                >
                   {selectedPost.text || "No caption"}
                 </Typography>
                 
                 {/* Display privacy text alongside the icon for better understanding */}
                 <Box sx={{ mt: 2, display: 'flex', alignItems: 'center' }}>
                   {getPrivacyIcon(selectedPost.privacy)}
-                  <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+                  <Typography 
+                    variant="caption" 
+                    color={isDarkMode ? '#b0b3b8' : 'text.secondary'} 
+                    sx={{ ml: 0.5 }}
+                  >
                     {selectedPost.privacy === 'public' ? 'Public' : 
                      selectedPost.privacy === 'friends' ? 'Friends only' : 
                      selectedPost.privacy === 'only_me' ? 'Only me' : 'Public'}
@@ -574,14 +626,14 @@ function SavedPosts() {
               <Box sx={{ 
                 display: 'flex', 
                 p: 1.5, 
-                borderBottom: '1px solid #eee',
+                borderBottom: isDarkMode ? '1px solid #3a3b3c' : '1px solid #eee',
                 alignItems: 'center',
               }}>
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   <IconButton 
                     onClick={handleLike} 
                     sx={{ 
-                      color: liked ? '#f44336' : 'inherit',
+                      color: liked ? '#f44336' : isDarkMode ? '#b0b3b8' : 'inherit',
                       transition: 'transform 0.3s ease',
                       '&:hover': {
                         transform: 'scale(1.1)'
@@ -590,25 +642,31 @@ function SavedPosts() {
                   >
                     {liked ? <FavoriteIcon /> : <FavoriteBorderIcon />}
                   </IconButton>
-                  <Typography variant="body2" color="text.secondary" fontWeight={500}>
+                  <Typography 
+                    variant="body2" 
+                    color={isDarkMode ? '#b0b3b8' : 'text.secondary'} 
+                    fontWeight={500}
+                  >
                     {likeCount}
                   </Typography>
                 </Box>
                 <IconButton sx={{ 
                   mx: 1,
+                  color: isDarkMode ? '#b0b3b8' : 'inherit',
                   transition: 'all 0.2s ease',
                   '&:hover': {
                     color: '#1877f2',
-                    backgroundColor: 'rgba(24,119,242,0.08)',
+                    backgroundColor: isDarkMode ? 'rgba(24,119,242,0.15)' : 'rgba(24,119,242,0.08)',
                   }
                 }}>
                   <ChatBubbleOutlineIcon />
                 </IconButton>
                 <IconButton sx={{ 
+                  color: isDarkMode ? '#b0b3b8' : 'inherit',
                   transition: 'all 0.2s ease',
                   '&:hover': {
                     color: '#4caf50',
-                    backgroundColor: 'rgba(76,175,80,0.08)',
+                    backgroundColor: isDarkMode ? 'rgba(76,175,80,0.15)' : 'rgba(76,175,80,0.08)',
                     transform: 'rotate(15deg)'
                   }
                 }}>
@@ -620,7 +678,7 @@ function SavedPosts() {
                     color: '#1877f2',
                     transition: 'all 0.2s ease',
                     '&:hover': {
-                      backgroundColor: 'rgba(24,119,242,0.08)',
+                      backgroundColor: isDarkMode ? 'rgba(24,119,242,0.15)' : 'rgba(24,119,242,0.08)',
                       transform: 'scale(1.1)'
                     }
                   }} 
@@ -634,13 +692,13 @@ function SavedPosts() {
                 </IconButton>
               </Box>
 
-              {/* Comments section - without the comment input */}
+              {/* Comments section */}
               <Box sx={{ 
                 flex: 1, 
                 display: 'flex', 
                 flexDirection: 'column',
                 overflowY: 'auto',
-                bgcolor: '#fafafa',
+                bgcolor: isDarkMode ? '#18191a' : '#fafafa',
               }}>
                 <Box sx={{ flex: 1, p: 2 }}>
                   <CommentSection comments={comments} setComments={setComments} />
