@@ -17,7 +17,7 @@ const features = [
 
 export default function AiToolSection() {
     return (
-        <Box sx={{ px: 2, py: 6, textAlign: 'center', mt: 100 }}>
+        <Box sx={{ px: 2, py: 6, textAlign: 'center'}}>
             <Typography variant="h4" fontWeight="bold" gutterBottom>
                 The only tool you will need!
             </Typography>
