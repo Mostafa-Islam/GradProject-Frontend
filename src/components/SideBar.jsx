@@ -21,12 +21,12 @@ import {
 } from '@mui/material';
 import UserAvatar from './UserAvatar';
 import CreatePost from './CreatePost';
-import SearchModal from '../../Search';
+import SearchModal from '../pages/Search/Search';
 import FriendRequests from './FriendRequests';
 import BlockedUsers from './BlockedUsers';
 import { usePostContext } from '../context/PostContext';
 import { useNotification } from '../context/NotificationContext';
-import { useTheme as useCustomTheme } from '../../assets/context/ThemeContext';
+import { useTheme as useCustomTheme } from '../context/ThemeContext';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
 

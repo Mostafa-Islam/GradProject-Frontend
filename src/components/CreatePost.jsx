@@ -33,7 +33,7 @@ import LockIcon from '@mui/icons-material/Lock';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import SearchIcon from '@mui/icons-material/Search';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
-import userAvatar from '../hazem.jpg';
+import userAvatar from '../assets/images/hazem.jpg';
 import EmojiPicker from 'emoji-picker-react';
 // Import for map
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import './App.css';
-import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
-import PostCard from './assets/components/Post';
-import Sidebar from './assets/components/SideBar';
-import AboutSection from './assets/components/AboutSection';
-import VisitedCountriesMap from './assets/components/VisitedCountries';
-import UserAvatar from './assets/components/UserAvatar';
+import '../../App.css';
+import ResponsiveAppBar from '../../components/ResponsiveAppBar';
+import PostCard from '../../components/Post';
+import Sidebar from '../../components/SideBar';
+import AboutSection from '../../components/AboutSection';
+import VisitedCountriesMap from '../../components/VisitedCountries';
+import UserAvatar from '../../components/UserAvatar';
 import {
   Box,
   Typography,
@@ -15,11 +15,11 @@ import {
   IconButton,
   useTheme
 } from '@mui/material';
-import postKhalid from './assets/postKhalid.jpg'
-import { usePostContext } from './assets/context/PostContext';
+import postKhalid from '../../assets/images/postKhalid.jpg'
+import { usePostContext } from '../../context/PostContext';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
-import { useUserContext } from './assets/context/UserContext';
-import LeftSider from './assets/components/LeftSider';
+import { useUserContext } from '../../context/UserContext';
+import LeftSider from '../../components/LeftSider';
 
 const user = {
   name: 'Mohamed Hazem',

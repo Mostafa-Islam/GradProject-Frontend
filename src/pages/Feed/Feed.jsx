@@ -1,11 +1,11 @@
 import React from 'react';
 import { Box, useTheme } from '@mui/material';
-import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
-import PostCard from './assets/components/Post';
-import People from './assets/components/People';
-import Sidebar from './assets/components/SideBar';
-import { usePostContext } from './assets/context/PostContext';
-import LeftSider from './assets/components/LeftSider';
+import ResponsiveAppBar from '../../components/ResponsiveAppBar';
+import PostCard from '../../components/Post';
+import People from '../../components/People';
+import Sidebar from '../../components/SideBar';
+import { usePostContext } from '../../context/PostContext';
+import LeftSider from '../../components/LeftSider';
 
 function Feed() {
   const { posts } = usePostContext();

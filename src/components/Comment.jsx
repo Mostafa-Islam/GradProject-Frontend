@@ -7,7 +7,7 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import SendIcon from '@mui/icons-material/Send';
 import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
-import userAvatar from '../../assets/khalid.jpg';
+import userAvatar from '../assets/images/khalid.jpg';
 import EmojiPicker from 'emoji-picker-react';
 import { useTheme } from '@mui/material/styles';
 

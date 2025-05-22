@@ -1,14 +1,18 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Feed from './Feed';
-import Profile from './Profile';
-import SavedPosts from './SavedPosts';
-import Search from './Search';
-import { PostProvider } from './assets/context/PostContext';
-import { SavedPostProvider } from './assets/context/SavedPostContext';
-import UserProvider from './assets/context/UserContext';
-import { NotificationProvider } from './assets/context/NotificationContext';
-import { ThemeProvider } from './assets/context/ThemeContext';
+import Feed from './pages/Feed/Feed';
+import Profile from './pages/Profile/Profile';
+import SavedPosts from './pages/SavedPosts/SavedPosts';
+import Search from './pages/Search/Search';
+import { PostProvider } from './context/PostContext';
+import { SavedPostProvider } from './context/SavedPostContext';
+import UserProvider from './context/UserContext';
+import { NotificationProvider } from './context/NotificationContext';
+import { ThemeProvider } from './context/ThemeContext';
+import CustomizeTrip from './pages/TripPlanner/CustomizeTrip.jsx'
+import ResponsiveAppBar from './components/ResponsiveAppBar';
+// import ResponsiveAppBarOut from './components/ResponsiveAppBarOut';
+import Home from './pages/Home/Home.jsx';
 
 function App() {
   return (
@@ -18,14 +22,20 @@ function App() {
           <PostProvider>
             <SavedPostProvider>
               <Router>
+                <ResponsiveAppBar />
+                {/* <ResponsiveAppBarOut /> */}
                 <Routes>
-                  <Route path="/" element={<Navigate to="/feed" replace />} />
+                  <Route path="/" element={<Navigate to="/Home/Home" replace />} />
+                  <Route path="/Home/Home" element={<Home />} />
+                  <Route path="/Auth/" element={<Home />} />
+                  <Route path="/trending-trips" element={<Home />} />
+                  <Route path="/trip-planner" element={<CustomizeTrip />} />
                   <Route path="/feed" element={<Feed />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/saved-posts" element={<SavedPosts />} />
                   <Route path="/search" element={<Search />} />
                   {/* Add more routes as needed */}
-                  <Route path="*" element={<Navigate to="/feed" replace />} />
+                  {/* <Route path="*" element={<Navigate to="/feed" replace />} /> */}
                 </Routes>
               </Router>
             </SavedPostProvider>

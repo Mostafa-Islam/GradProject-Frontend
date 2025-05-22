@@ -1,10 +1,10 @@
 // src/assets/context/PostContext.jsx
 import React, { createContext, useState, useContext } from 'react';
-import avatarKhalid from '../khalid.jpg';
-import avatarHany from '../hany.jpg';
-import avatarHazem from '../hazem.jpg';
-import postKhalid from '../postKhalid.jpg';
-import postJinzo from '../jinzo.jpg';
+import avatarKhalid from '../assets/images/khalid.jpg';
+import avatarHany from '../assets/images/hany.jpg';
+import avatarHazem from '../assets/images/hazem.jpg';
+import postKhalid from '../assets/images/postKhalid.jpg';
+import postJinzo from '../assets/images/jinzo.jpg';
 
 // Initial posts data
 const initialPosts = [
@@ -40,7 +40,7 @@ const initialPosts = [
     time: new Date('2025-04-27T18:45:00'),
     contentType: 'image',
     contentSrc: postJinzo, 
-    text: 'See my video from my trip to Rasheed wana ba5od jinzo 3la bta3y w howa 3mal y2oll kfaya 7raaaam msh 2adr bs howa k jinzo atbst 3yni w da ay habl 3shan atol al post w check 3la 7aga',
+    text: 'Jinzo yr7b bekom mn Al Busayli.',
   },
   {
     id: '4',

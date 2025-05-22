@@ -16,7 +16,7 @@ import Backdrop from '@mui/material/Backdrop';
 import Fade from '@mui/material/Fade';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTheme } from '@mui/material/styles';
-import Logo from '../../assets/Logo.png';
+import Logo from '../assets/images/Logo.png';
 import UserAvatar from './UserAvatar';
 import CurrencyConverter from './Currency';
 import NotificationIcon from './Notification';

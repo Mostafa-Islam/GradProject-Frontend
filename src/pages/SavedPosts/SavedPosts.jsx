@@ -27,11 +27,11 @@ import PeopleIcon from '@mui/icons-material/People';
 import LockIcon from '@mui/icons-material/Lock';
 
 // Updated imports with correct paths
-import Sidebar from './assets/components/SideBar';
-import CommentSection from './assets/components/Comment';
-import { useSavedPostContext } from './assets/context/SavedPostContext';
-import ResponsiveAppBar from './assets/components/ResponsiveAppBar';
-import LeftSider from './assets/components/LeftSider';
+import Sidebar from '../../components/SideBar';
+import CommentSection from '../../components/Comment';
+import { useSavedPostContext } from '../../context/SavedPostContext';
+import ResponsiveAppBar from '../../components/ResponsiveAppBar';
+import LeftSider from '../../components/LeftSider';
 
 function SavedPosts() {
   const theme = useTheme();

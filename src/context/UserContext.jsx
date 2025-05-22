@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext } from 'react';
-import userAvatar from '../hazem.jpg';
-import postKhalid from '../postKhalid.jpg';
+import userAvatar from '../assets/images/hazem.jpg';
+import postKhalid from '../assets/images/postKhalid.jpg';
 
 const UserContext = createContext();
 
