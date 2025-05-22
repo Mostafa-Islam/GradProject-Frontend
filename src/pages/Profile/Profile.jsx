@@ -53,8 +53,8 @@ function Profile() {
 
   // Filter posts for the current user
   const userPosts = posts.filter(post => (
-    post.user.name === 'You' || 
-    post.user.name === 'Mohamed Hazem' || 
+    post.user.name === 'You' ||
+    post.user.name === 'Mohamed Hazem' ||
     post.user.name === user.name
   ));
   const postCount = userPosts.length;
@@ -72,8 +72,8 @@ function Profile() {
         return userPosts.length > 0 ? (
           userPosts.map((post, i) => (
             <Box key={post.id || i} mb={3}>
-              <PostCard 
-                post={post} 
+              <PostCard
+                post={post}
                 onPostUpdated={handlePostUpdate}
               />
             </Box>
@@ -147,12 +147,18 @@ function Profile() {
       <title>Profile</title>
       <ResponsiveAppBar />
 
-      <Box display="flex" sx={{ bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined }}>
+      <Box display="flex" sx={{
+        bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined,
+        maxWidth: 1280,
+        margin: '0 auto',
+        padding: '2rem',
+        textAlign: 'center',
+      }}>
         {/* Left Sidebar */}
         <LeftSider>
           <Sidebar page="profile" />
         </LeftSider>
-        
+
         {/* Main Content */}
         <Box
           sx={{
@@ -251,10 +257,10 @@ function Profile() {
           <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} gap={2} flexWrap="wrap">
             {/* Left: About Section */}
             <Box flex={1} width="100%" maxWidth={{ md: 340 }}>
-              <Paper 
-                elevation={1} 
-                sx={{ 
-                  borderRadius: 3, 
+              <Paper
+                elevation={1}
+                sx={{
+                  borderRadius: 3,
                   overflow: 'hidden',
                   bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
                 }}
@@ -280,9 +286,9 @@ function Profile() {
                   bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
                 }}
               >
-                <Box sx={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
+                <Box sx={{
+                  display: 'flex',
+                  alignItems: 'center',
                   width: '100%',
                   justifyContent: 'space-between',
                 }}>
@@ -307,7 +313,7 @@ function Profile() {
                       }
                     }}
                   >
-                    <Tab 
+                    <Tab
                       label={
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <Typography>Posts</Typography>
@@ -315,9 +321,9 @@ function Profile() {
                             {postCount}
                           </Typography>
                         </Box>
-                      } 
+                      }
                     />
-                    <Tab 
+                    <Tab
                       label={
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <Typography>Photos/videos</Typography>
@@ -325,9 +331,9 @@ function Profile() {
                             {user.photos.length}
                           </Typography>
                         </Box>
-                      } 
+                      }
                     />
-                    <Tab 
+                    <Tab
                       label={
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <Typography>Friends</Typography>
@@ -335,9 +341,9 @@ function Profile() {
                             0
                           </Typography>
                         </Box>
-                      } 
+                      }
                     />
-                    <Tab 
+                    <Tab
                       label={
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <Typography>Visited Countries</Typography>
@@ -345,7 +351,7 @@ function Profile() {
                             {visitedCountries.length}
                           </Typography>
                         </Box>
-                      } 
+                      }
                     />
                   </Tabs>
                 </Box>

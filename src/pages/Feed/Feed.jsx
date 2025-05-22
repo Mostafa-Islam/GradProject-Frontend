@@ -20,9 +20,13 @@ function Feed() {
         display="flex"
         justifyContent="center"
         p={1}
-        sx={{ 
+        sx={{
           bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined,
-          minHeight: '100vh'
+          minHeight: '100vh',
+          maxWidth: 1280,
+          margin: '0 auto',
+          padding: '2rem',
+          textAlign: 'center',
         }}
       >
         {/* Unified layout container */}
@@ -38,8 +42,8 @@ function Feed() {
           </LeftSider>
 
           {/* Posts Section */}
-          <Box 
-            flex={1} 
+          <Box
+            flex={1}
             overflow="auto"
             sx={{
               bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
