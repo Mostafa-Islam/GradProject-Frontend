@@ -11,7 +11,7 @@ import { NotificationProvider } from './context/NotificationContext';
 import { ThemeProvider } from './context/ThemeContext';
 import CustomizeTrip from './pages/TripPlanner/CustomizeTrip.jsx'
 import ResponsiveAppBar from './components/ResponsiveAppBar';
-// import ResponsiveAppBarOut from './components/ResponsiveAppBarOut';
+import ResponsiveAppBarOut from './components/ResponsiveAppBarOut';
 import Home from './pages/Home/Home.jsx';
 import Discover from './components/Discover/Discover.jsx';
 import CountryProfile from './components/Country/Country.jsx';
@@ -24,8 +24,8 @@ function App() {
           <PostProvider>
             <SavedPostProvider>
               <Router>
-                <ResponsiveAppBar />
-                {/* <ResponsiveAppBarOut /> */}
+                {/* <ResponsiveAppBar /> */}
+                <ResponsiveAppBarOut />
                 <Routes>
                   <Route path="/" element={<Navigate to="/Home" replace />} />
                   <Route path="/Home" element={<Home />} />
