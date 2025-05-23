@@ -15,6 +15,7 @@ import ResponsiveAppBar from './components/ResponsiveAppBar';
 import Home from './pages/Home/Home.jsx';
 import Discover from './components/Discover/Discover.jsx';
 import CountryProfile from './components/Country/Country.jsx';
+import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
@@ -30,17 +31,40 @@ function App() {
                   <Route path="/Home" element={<Home />} />
                   <Route path="/Auth/" element={<Home />} />
                   <Route path="/trending-trips" element={<Home />} />
-                  <Route path="/trip-planner" element={<CustomizeTrip />} />
-                  <Route path="/trip-planner/result" element={<TripPlanner />} />
-                  <Route path="/feed" element={<Feed />} />
-                  <Route path="/profile" element={<Profile />} />
-                  <Route path="/saved-posts" element={<SavedPosts />} />
-                  <Route path="/search" element={<SearchPage />} />
                   <Route path="/discover" element={<Discover />} />
                   <Route path="/country" element={<CountryProfile />} />
 
-                  {/* Add more routes as needed */}
-                  {/* <Route path="*" element={<Navigate to="/feed" replace />} /> */}
+                  {/* Protected Routes */}
+                  <Route path="/trip-planner" element={
+                    <ProtectedRoute>
+                      <CustomizeTrip />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/trip-planner/result" element={
+                    <ProtectedRoute>
+                      <TripPlanner />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/feed" element={
+                    <ProtectedRoute>
+                      <Feed />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/profile" element={
+                    <ProtectedRoute>
+                      <Profile />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/saved-posts" element={
+                    <ProtectedRoute>
+                      <SavedPosts />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/search" element={
+                    <ProtectedRoute>
+                      <SearchPage />
+                    </ProtectedRoute>
+                  } />
                 </Routes>
               </Router>
             </SavedPostProvider>
