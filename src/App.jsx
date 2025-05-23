@@ -28,8 +28,8 @@ function App() {
                 <ResponsiveAppBar />
                 {/* <ResponsiveAppBarOut /> */}
                 <Routes>                  
-                  <Route path="/" element={<Navigate to="/Home/Home" replace />} />
-                  <Route path="/Home/Home" element={<Home />} />
+                  <Route path="/" element={<Navigate to="/Home" replace />} />
+                  <Route path="/Home" element={<Home />} />
                   <Route path="/Auth/" element={<Home />} />
                   <Route path="/trending-trips" element={<Home />} />
                   <Route path="/trip-planner" element={<CustomizeTrip />} />
