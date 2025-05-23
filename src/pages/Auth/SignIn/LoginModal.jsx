@@ -15,26 +15,35 @@ import * as Yup from 'yup';
 import bgImage from '../../../assets/images/SignIn.png'; 
 import React from 'react';
 import PropTypes from 'prop-types';
-
+import {authService} from '../../../services/networkService'
+import localStorageService from '../../../services/localStorageService'
 const validationSchema = Yup.object({
     email: Yup.string()
         .email('Please enter a valid email address')
         .required('Email is required'),
     password: Yup.string()
-        .min(8, 'Password must be at least 8 characters')
+        .min(6, 'Password must be at least 8 characters')
         .required('Password is required'),
 });
-
+var isLoading =false;
 const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp }) => {
     const [showPassword, setShowPassword] = React.useState(false);
-
     const formik = useFormik({
         initialValues: { email: '', password: '' },
         validationSchema,
         onSubmit: (values, { resetForm }) => {
-            console.log(values);
-            resetForm();
-            onClose();
+            isLoading = true;
+            authService.login(values.email, values.password).then((res) => {
+                isLoading = false;
+                localStorageService.setItem('token',res.data.token);
+                localStorageService.setItem('refreshToken',res.data.refreshToken);
+                resetForm();
+                onClose();
+            }).catch((err) => {
+                isLoading = false;
+                console.log(err);
+                resetForm();
+            });
         },
     });
 
