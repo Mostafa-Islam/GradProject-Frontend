@@ -192,7 +192,7 @@ export default function ResponsiveAiSection() {
           <div className="relative mx-auto w-full max-w-md">
             {/* Glowing Background */}
             <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl blur opacity-60 group-hover:opacity-80 transition-opacity duration-300 pointer-events-none"></div>
-            <Link to="/trip-planner">
+            <Link to="/trip-planner/result">
               <button
                 className="relative group w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold px-6 py-3 sm:px-8 sm:py-4 rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-xl flex items-center justify-center gap-3 text-base sm:text-lg overflow-hidden"
               >

@@ -33,7 +33,7 @@ function App() {
                   <Route path="/Auth/" element={<Home />} />
                   <Route path="/trending-trips" element={<Home />} />
                   <Route path="/trip-planner" element={<CustomizeTrip />} />
-                  <Route path="/trip-result" element={<TripPlanner />} />
+                  <Route path="/trip-planner/result" element={<TripPlanner />} />
                   <Route path="/feed" element={<Feed />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/saved-posts" element={<SavedPosts />} />
