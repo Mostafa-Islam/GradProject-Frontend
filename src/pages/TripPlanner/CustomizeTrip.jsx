@@ -12,6 +12,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { Formik, Form } from "formik";
 import * as Yup from "yup";
 import dayjs from "dayjs";
+// import { useNavigate } from "react-router-dom";
 
 const destinations = ["Paris", "Rome", "Tokyo", "New York", "Cairo"];
 const activitiesList = [
@@ -29,6 +30,8 @@ const validationSchema = Yup.object().shape({
 });
 
 const CustomizeTrip = () => {
+    // const navigate = useNavigate();
+
     return (
         <Box maxWidth={600} mx="auto" px={2} sx={{ mt: { xs: '5rem', md: '7rem' } }}>
             <Typography variant="h5" fontWeight="bold" gutterBottom>
@@ -134,9 +137,7 @@ const CustomizeTrip = () => {
                             <Typography variant="caption" color="error" mb={2} display="block">
                                 {errors.activities}
                             </Typography>
-                        )}
-
-                        <Box textAlign="center" mt={4}>
+                        )}                        <Box textAlign="center" mt={4}>
                             <Button
                                 variant="contained"
                                 type="submit"
@@ -146,8 +147,13 @@ const CustomizeTrip = () => {
                                     backgroundColor: "black",
                                     '&:hover': { backgroundColor: "#333" }
                                 }}
+                                onClick={() => {
+                                    // Here you would normally submit the form
+                                    // After form processing, navigate to the result page
+                                    navigate('/trip-result');
+                                }}
                             >
-                                Submit
+                                Generate Trip
                             </Button>
                         </Box>
                     </Form>
