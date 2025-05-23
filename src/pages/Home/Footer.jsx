@@ -1,7 +1,7 @@
 import { Box, Grid, Typography, Divider, } from '@mui/material';
 import Logo from '../../assets/images/Logo.png'; // Adjust the path as necessary
 
-export default function Alr7laIntroSection() {
+export default function Footer() {
     return (
         <Box sx={{ px: 4, py: 6 }}>
             <Grid container spacing={4} alignItems="stretch" justifyContent="center">

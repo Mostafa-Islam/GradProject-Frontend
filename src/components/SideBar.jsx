@@ -21,7 +21,6 @@ import {
 } from '@mui/material';
 import UserAvatar from './UserAvatar';
 import CreatePost from './CreatePost';
-import SearchModal from '../pages/Search/Search';
 import FriendRequests from './FriendRequests';
 import BlockedUsers from './BlockedUsers';
 import { usePostContext } from '../context/PostContext';
@@ -32,7 +31,6 @@ import Brightness7Icon from '@mui/icons-material/Brightness7';
 
 function Sidebar({ page }) {
   const [showCreatePost, setShowCreatePost] = useState(false);
-  const [showSearchModal, setShowSearchModal] = useState(false);
   const [showFriendRequests, setShowFriendRequests] = useState(false);
   const [showBlockedUsers, setShowBlockedUsers] = useState(false);
   const [friendRequestCount, setFriendRequestCount] = useState(10); // Initial count
@@ -46,8 +44,6 @@ function Sidebar({ page }) {
   
   const handleOpenCreatePost = () => setShowCreatePost(true);
   const handleCloseCreatePost = () => setShowCreatePost(false);
-  const handleOpenSearchModal = () => setShowSearchModal(true);
-  const handleCloseSearchModal = () => setShowSearchModal(false);
   const handleOpenFriendRequests = () => setShowFriendRequests(true);
   const handleCloseFriendRequests = () => setShowFriendRequests(false);
   const handleFriendRequestCountChange = (count) => setFriendRequestCount(count);
@@ -122,12 +118,12 @@ function Sidebar({ page }) {
         <ListItem disablePadding>
           <ListItemButton
             selected={page === 'search'}
-            onClick={handleOpenSearchModal}
-              sx={getHoverStyle()}
-            >
-              <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
-                <Search />
-              </ListItemIcon>
+            onClick={() => navigate('/search')}
+            sx={getHoverStyle()}
+          >
+            <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
+              <Search />
+            </ListItemIcon>
             <ListItemText primary="Search" sx={{ display: { xs: 'none', md: 'block' } }}/>
           </ListItemButton>
         </ListItem>
@@ -268,12 +264,6 @@ function Sidebar({ page }) {
           addPost(newPost);
           navigate('/profile');
         }}
-      />
-
-      {/* Search Modal */}
-      <SearchModal
-        open={showSearchModal}
-        onClose={handleCloseSearchModal}
       />
 
       {/* Friend Requests Modal */}

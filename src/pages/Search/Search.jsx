@@ -5,14 +5,11 @@ import {
   InputAdornment, 
   Avatar, 
   Typography, 
-  Dialog,
   IconButton,
   Fade,
   CircularProgress,
   useTheme,
-  Slide,
   styled,
-  Paper,
   List,
   ListItem,
   ListItemAvatar,
@@ -26,35 +23,12 @@ import {
   TravelExplore,
   Clear,
   History,
-  Close,
   AccessTime,
   Check,
   Groups,
   PersonAdd
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
-
-// Custom styled dialog component for the search overlay
-const SearchDialog = styled(Dialog)(({ theme }) => ({
-  '& .MuiDialog-paper': {
-    width: '680px',
-    maxWidth: '95%',
-    height: '85vh',
-    maxHeight: '950px',
-    borderRadius: '16px',
-    overflow: 'hidden',
-    boxShadow: '0 12px 28px rgba(0, 0, 0, 0.2)',
-    margin: '40px auto',
-    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-    backgroundColor: theme.palette.background.paper,
-  },
-  '& .MuiBackdrop-root': {
-    backgroundColor: theme.palette.mode === 'dark' 
-      ? 'rgba(0, 0, 0, 0.7)' 
-      : 'rgba(255, 255, 255, 0.5)',
-    backdropFilter: 'blur(8px)'
-  }
-}));
 
 // Styled search input
 const SearchInput = styled(TextField)(({ theme }) => ({
@@ -84,12 +58,7 @@ const SearchInput = styled(TextField)(({ theme }) => ({
   },
 }));
 
-// Transition effect for dialog
-const SlideTransition = React.forwardRef(function Transition(props, ref) {
-  return <Slide direction="down" ref={ref} {...props} />;
-});
-
-function SearchModal({ open, onClose }) {
+function Search() {
   const theme = useTheme();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
@@ -179,13 +148,6 @@ function SearchModal({ open, onClose }) {
   // Support keyboard navigation and shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (!open) return;
-      
-      // Escape closes the search dialog
-      if (e.key === 'Escape') {
-        onClose();
-      }
-      
       // Arrow navigation for search results
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -219,26 +181,15 @@ function SearchModal({ open, onClose }) {
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, searchResults, selectedResultIndex, onClose]);
+  }, [searchResults, selectedResultIndex]);
 
-  // Auto focus the search input when dialog opens
+  // Auto focus the search input when component mounts
   useEffect(() => {
-    if (open) {
-      const timer = setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 300);
-      return () => clearTimeout(timer);
-    }
-  }, [open]);
-
-  // Reset search state when dialog closes
-  useEffect(() => {
-    if (!open) {
-      setSearchQuery('');
-      setSearchResults([]);
-      setSelectedResultIndex(-1);
-    }
-  }, [open]);
+    const timer = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Simulate search loading and API request
   useEffect(() => {
@@ -319,7 +270,6 @@ function SearchModal({ open, onClose }) {
     }
     
     navigate(`/profile/${userId}`);
-    onClose();
   };
 
   const handleRemoveRecentSearch = (e, term) => {
@@ -337,12 +287,7 @@ function SearchModal({ open, onClose }) {
   };
 
   return (
-    <SearchDialog
-      open={open}
-      onClose={onClose}
-      TransitionComponent={SlideTransition}
-      keepMounted
-    >
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ 
         position: 'sticky', 
         top: 0, 
@@ -350,23 +295,20 @@ function SearchModal({ open, onClose }) {
         bgcolor: 'background.paper',
         borderBottom: 1, 
         borderColor: 'divider',
-        px: 2,
-        py: 1.5
+        px: 3,
+        py: 2
       }}>
-        <Box display="flex" alignItems="center" justifyContent="space-between" mb={1}>
+        <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
           <Box display="flex" alignItems="center">
-            <Person sx={{ mr: 1, color: 'primary.main' }} />
-            <Typography variant="h6">Search</Typography>
+            <Person sx={{ mr: 1.5, color: 'primary.main', fontSize: 28 }} />
+            <Typography variant="h5" sx={{ fontWeight: 600 }}>Search</Typography>
           </Box>
-          <IconButton size="small" onClick={onClose}>
-            <Close fontSize="small" />
-          </IconButton>
         </Box>
         
         <SearchInput
           id="search-input"
           fullWidth
-          size="small"
+          size="medium"
           placeholder="Search for people by name or username..."
           value={searchQuery}
           onChange={handleSearch}
@@ -376,13 +318,13 @@ function SearchModal({ open, onClose }) {
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon fontSize="small" />
+                <SearchIcon />
               </InputAdornment>
             ),
             endAdornment: searchQuery && (
               <InputAdornment position="end">
                 <IconButton onClick={handleClearSearch} edge="end" size="small">
-                  <Clear fontSize="small" />
+                  <Clear />
                 </IconButton>
               </InputAdornment>
             )
@@ -391,10 +333,10 @@ function SearchModal({ open, onClose }) {
       </Box>
       
       <Box sx={{ 
-        p: 2, 
-        pt: 1.5,
+        p: 3, 
+        pt: 2,
         overflowY: 'auto',
-        height: 'calc(100% - 80px)',
+        flex: 1,
         bgcolor: theme.palette.mode === 'dark' ? '#242526' : 'transparent'
       }}>
         {!searchQuery ? (
@@ -656,8 +598,8 @@ function SearchModal({ open, onClose }) {
           </Box>
         )}
       </Box>
-    </SearchDialog>
+    </Box>
   );
 }
 
-export default SearchModal;
+export default Search;
