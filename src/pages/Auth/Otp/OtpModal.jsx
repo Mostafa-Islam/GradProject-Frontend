@@ -7,12 +7,16 @@ import {
     InputAdornment,
     Container,
     Paper,
+    CircularProgress,
+    Alert,
 } from '@mui/material';
 import { MailOutline } from '@mui/icons-material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import bgImage from '../../../assets/images/SignIn.png';
 import PropTypes from 'prop-types';
+import { authService } from '../../../services/networkService'
+import { useState } from 'react';
 
 const validationSchema = Yup.object({
     email: Yup.string()
@@ -21,13 +25,29 @@ const validationSchema = Yup.object({
 });
 
 const OtpModal = ({ open, onClose, onSwitchToLogin, onSwitchToResetPassword }) => {
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState('');
+
     const formik = useFormik({
         initialValues: { email: '' },
         validationSchema,
-        onSubmit: (values, { resetForm }) => {
-            console.log(values);
-            resetForm();
-            onSwitchToResetPassword();
+        onSubmit: async (values, { resetForm }) => {
+            try {
+                setIsLoading(true);
+                setError('');
+                await authService.sendOTP(values.email);
+                resetForm();
+                onSwitchToResetPassword(values.email);
+            } catch (err) {
+                if (err.response?.data?.message?.includes('email')) {
+                    setError('This email is not registered. Please sign up first.');
+                } else {
+                    setError('Failed to send verification code. Please try again.');
+                }
+                console.error('OTP request error:', err);
+            } finally {
+                setIsLoading(false);
+            }
         },
     });
 
@@ -104,6 +124,11 @@ const OtpModal = ({ open, onClose, onSwitchToLogin, onSwitchToResetPassword }) =
                         </Typography>
 
                         <form onSubmit={formik.handleSubmit} noValidate style={{ width: '100%', boxSizing: 'border-box', paddingLeft: 16, paddingRight: 16 }}>
+                            {error && (
+                                <Alert severity="error" sx={{ mb: 2 }}>
+                                    {error}
+                                </Alert>
+                            )}
                             <TextField
                                 fullWidth
                                 id="email"
@@ -117,6 +142,7 @@ const OtpModal = ({ open, onClose, onSwitchToLogin, onSwitchToResetPassword }) =
                                 onBlur={formik.handleBlur}
                                 error={formik.touched.email && Boolean(formik.errors.email)}
                                 helperText={formik.touched.email && formik.errors.email}
+                                disabled={isLoading}
                                 InputProps={{
                                     endAdornment: (
                                         <InputAdornment position="end">
@@ -142,6 +168,7 @@ const OtpModal = ({ open, onClose, onSwitchToLogin, onSwitchToResetPassword }) =
                                 type="submit"
                                 fullWidth
                                 variant="contained"
+                                disabled={isLoading}
                                 sx={{
                                     py: 1,
                                     borderRadius: 1.5,
@@ -154,7 +181,11 @@ const OtpModal = ({ open, onClose, onSwitchToLogin, onSwitchToResetPassword }) =
                                     boxSizing: 'border-box',
                                 }}
                             >
-                                Send OTP →
+                                {isLoading ? (
+                                    <CircularProgress size={24} color="inherit" />
+                                ) : (
+                                    'Send OTP →'
+                                )}
                             </Button>
                         </form>
 

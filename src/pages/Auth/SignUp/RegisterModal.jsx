@@ -8,6 +8,8 @@ import {
     IconButton,
     Container,
     Paper,
+    CircularProgress,
+    Alert,
 } from '@mui/material';
 import { MailOutline, Visibility, VisibilityOff, Person } from '@mui/icons-material';
 import { useFormik } from 'formik';
@@ -15,6 +17,7 @@ import * as Yup from 'yup';
 import bgImage from '../../../assets/images/SignIn.png';
 import React from 'react';
 import PropTypes from 'prop-types';
+import { authService } from '../../../services/networkService'
 
 const validationSchema = Yup.object({
     name: Yup.string()
@@ -26,34 +29,50 @@ const validationSchema = Yup.object({
     password: Yup.string()
         .min(8, 'Password must be at least 8 characters')
         .required('Password is required'),
-    confirmPassword: Yup.string()
-        .oneOf([Yup.ref('password'), null], 'Passwords must match')
-        .required('Confirm password is required'),
 });
 
 const RegisterModal = ({ open, onClose, onSwitchToLogin }) => {
     const [showPassword, setShowPassword] = React.useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
+    const [isLoading, setIsLoading] = React.useState(false);
+    const [error, setError] = React.useState('');
 
     const formik = useFormik({
         initialValues: {
             name: '',
             email: '',
             password: '',
-            confirmPassword: '',
         },
         validationSchema,
-        onSubmit: (values, { resetForm }) => {
-            console.log(values);
-            resetForm();
-            onClose();
+        onSubmit: async (values, { resetForm }) => {
+            try {
+                setIsLoading(true);
+                setError('');
+                await authService.register(values);
+                resetForm();
+                onClose();
+            } catch (err) {
+                if (err.response?.data?.message?.includes('email')) {
+                    setError('This email is already registered. Please use a different email or sign in.');
+                } else {
+                    setError('An error occurred during registration. Please try again.');
+                }
+                console.error('Registration error:', err);
+            } finally {
+                setIsLoading(false);
+            }
         },
     });
+
+    const handleClose = () => {
+        setError('');
+        formik.resetForm();
+        onClose();
+    };
 
     return (
         <Modal
             open={open}
-            onClose={onClose}
+            onClose={handleClose}
             aria-labelledby="register-modal-title"
             aria-describedby="register-modal-description"
             sx={{
@@ -119,6 +138,12 @@ const RegisterModal = ({ open, onClose, onSwitchToLogin }) => {
                             Join us and start your journey
                         </Typography>
 
+                        {error && (
+                            <Alert severity="error" sx={{ mb: 2, mx: 2 }}>
+                                {error}
+                            </Alert>
+                        )}
+
                         <form onSubmit={formik.handleSubmit} noValidate style={{ width: '100%', boxSizing: 'border-box', paddingLeft: 16, paddingRight: 16 }}>
                             <TextField
                                 fullWidth
@@ -133,6 +158,7 @@ const RegisterModal = ({ open, onClose, onSwitchToLogin }) => {
                                 onBlur={formik.handleBlur}
                                 error={formik.touched.name && Boolean(formik.errors.name)}
                                 helperText={formik.touched.name && formik.errors.name}
+                                disabled={isLoading}
                                 InputProps={{
                                     endAdornment: (
                                         <InputAdornment position="end">
@@ -168,6 +194,7 @@ const RegisterModal = ({ open, onClose, onSwitchToLogin }) => {
                                 onBlur={formik.handleBlur}
                                 error={formik.touched.email && Boolean(formik.errors.email)}
                                 helperText={formik.touched.email && formik.errors.email}
+                                disabled={isLoading}
                                 InputProps={{
                                     endAdornment: (
                                         <InputAdornment position="end">
@@ -204,6 +231,7 @@ const RegisterModal = ({ open, onClose, onSwitchToLogin }) => {
                                 onBlur={formik.handleBlur}
                                 error={formik.touched.password && Boolean(formik.errors.password)}
                                 helperText={formik.touched.password && formik.errors.password}
+                                disabled={isLoading}
                                 InputProps={{
                                     endAdornment: (
                                         <InputAdornment position="end">
@@ -211,50 +239,9 @@ const RegisterModal = ({ open, onClose, onSwitchToLogin }) => {
                                                 onClick={() => setShowPassword(!showPassword)}
                                                 edge="end"
                                                 size="small"
+                                                disabled={isLoading}
                                             >
                                                 {showPassword ? <VisibilityOff /> : <Visibility />}
-                                            </IconButton>
-                                        </InputAdornment>
-                                    ),
-                                }}
-                                sx={{
-                                    mb: 1.5,
-                                    width: '100%',
-                                    maxWidth: '100%',
-                                    boxSizing: 'border-box',
-                                    '& .MuiOutlinedInput-root': {
-                                        borderRadius: 1.5,
-                                        backgroundColor: '#fafbfc',
-                                    },
-                                    '& .MuiInputBase-input': {
-                                        fontSize: { xs: '0.9rem', sm: '0.95rem' },
-                                    },
-                                }}
-                            />
-
-                            <TextField
-                                fullWidth
-                                id="confirmPassword"
-                                name="confirmPassword"
-                                label="Confirm Password"
-                                type={showConfirmPassword ? "text" : "password"}
-                                variant="outlined"
-                                margin="dense"
-                                size="small"
-                                value={formik.values.confirmPassword}
-                                onChange={formik.handleChange}
-                                onBlur={formik.handleBlur}
-                                error={formik.touched.confirmPassword && Boolean(formik.errors.confirmPassword)}
-                                helperText={formik.touched.confirmPassword && formik.errors.confirmPassword}
-                                InputProps={{
-                                    endAdornment: (
-                                        <InputAdornment position="end">
-                                            <IconButton
-                                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                                edge="end"
-                                                size="small"
-                                            >
-                                                {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
                                             </IconButton>
                                         </InputAdornment>
                                     ),
@@ -278,6 +265,7 @@ const RegisterModal = ({ open, onClose, onSwitchToLogin }) => {
                                 type="submit"
                                 fullWidth
                                 variant="contained"
+                                disabled={isLoading}
                                 sx={{
                                     py: 1,
                                     borderRadius: 1.5,
@@ -288,9 +276,24 @@ const RegisterModal = ({ open, onClose, onSwitchToLogin }) => {
                                     width: '100%',
                                     maxWidth: '100%',
                                     boxSizing: 'border-box',
+                                    position: 'relative',
                                 }}
                             >
-                                Create Account →
+                                {isLoading ? (
+                                    <CircularProgress
+                                        size={24}
+                                        sx={{
+                                            color: 'white',
+                                            position: 'absolute',
+                                            top: '50%',
+                                            left: '50%',
+                                            marginTop: '-12px',
+                                            marginLeft: '-12px',
+                                        }}
+                                    />
+                                ) : (
+                                    'Create Account →'
+                                )}
                             </Button>
                         </form>
 
@@ -315,6 +318,7 @@ const RegisterModal = ({ open, onClose, onSwitchToLogin }) => {
                             </Typography>
                             <Button
                                 onClick={onSwitchToLogin}
+                                disabled={isLoading}
                                 sx={{
                                     textTransform: 'none',
                                     fontWeight: 600,

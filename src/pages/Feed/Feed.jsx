@@ -14,8 +14,6 @@ function Feed() {
   return (
     <>
       <title>Feed</title>
-      <ResponsiveAppBar />
-
       <Box
         display="flex"
         justifyContent="center"

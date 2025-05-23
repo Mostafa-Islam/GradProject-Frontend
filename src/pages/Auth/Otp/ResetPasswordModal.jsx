@@ -15,6 +15,7 @@ import * as Yup from 'yup';
 import bgImage from '../../../assets/images/SignIn.png';
 import React from 'react';
 import PropTypes from 'prop-types';
+import { authService } from '../../../services/networkService';
 
 const validationSchema = Yup.object({
     email: Yup.string().email('Invalid email address').required('Email is required'),
@@ -24,14 +25,34 @@ const validationSchema = Yup.object({
 
 const ResetPasswordModal = ({ open, onClose, onSwitchToOtp }) => {
     const [showPassword, setShowPassword] = React.useState(false);
+    const [isLoading, setIsLoading] = React.useState(false);
+    const [error, setError] = React.useState('');
 
     const formik = useFormik({
         initialValues: { email: '', password: '', otp: '' },
         validationSchema,
-        onSubmit: (values, { resetForm }) => {
-            console.log(values);
-            resetForm();
-            onClose();
+        onSubmit: async (values, { resetForm }) => {
+            try {
+                setIsLoading(true);
+                setError('');
+                await authService.verifyOTP(values.email, values.otp, values.password, { newPassword: values.password });
+                resetForm();
+                onClose();
+            } catch (err) {
+                if (err.response?.data?.message?.includes('email')) {
+                    setError('This email is not registered. Please sign up first.');
+                }
+                else if (err.response?.data?.meesage.include('expired'))
+                    setError("OTP Expired")
+                else if (err.response?.data?.message.include('Invalid OTP'))
+                    setError("Invalid OTP")
+                else {
+                    setError('Failed to reset password. Please try again.');
+                }
+                console.error('Password reset error:', err);
+            } finally {
+                setIsLoading(false);
+            }
         },
     });
 
@@ -204,6 +225,7 @@ const ResetPasswordModal = ({ open, onClose, onSwitchToOtp }) => {
                                 type="submit"
                                 fullWidth
                                 variant="contained"
+                                disabled={isLoading}
                                 sx={{
                                     py: 1,
                                     borderRadius: 1.5,
@@ -216,8 +238,19 @@ const ResetPasswordModal = ({ open, onClose, onSwitchToOtp }) => {
                                     boxSizing: 'border-box',
                                 }}
                             >
-                                Reset Password →
+                                {isLoading ? 'Resetting...' : 'Reset Password →'}
                             </Button>
+
+                            {error && (
+                                <Typography
+                                    color="error"
+                                    variant="body2"
+                                    align="center"
+                                    sx={{ mt: 1 }}
+                                >
+                                    {error}
+                                </Typography>
+                            )}
                         </form>
 
                         <Box
