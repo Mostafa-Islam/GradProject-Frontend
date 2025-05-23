@@ -304,7 +304,7 @@ const TripPlannerForm = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 mt-20">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 mt-16">
       {/* Header */}
       <div className="flex items-center justify-center pt-8 pb-6">
         <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-3 rounded-2xl shadow-lg transform -rotate-6 mr-4">
@@ -399,7 +399,7 @@ const TripPlannerForm = () => {
                                         <option value="">Select source country</option>
                         {countries.map(country => (
                           <option key={country.code} value={country.code}>
-                            {country.flag && '🏳️‍🌈 '}{country.name}
+                            {country.flag && '🏴 '}{country.name}
                           </option>
                         ))}
                       </select>
@@ -459,7 +459,7 @@ const TripPlannerForm = () => {
                         <option value="">Select destination country</option>
                         {countries.map(country => (
                           <option key={country.code} value={country.code}>
-                            {country.flag && '🏳️‍🌈 '}{country.name}
+                            {country.flag && '🏴'}{country.name}
                           </option>
                         ))}
                       </select>
