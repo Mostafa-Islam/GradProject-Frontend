@@ -8,6 +8,7 @@ import CountryInfoModal from "./country-info-modal"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select"
 import { Button } from "../../../components/ui/button"
 import type { RouteInfo } from "./trip-map"
+import { tripService } from "../../../services/networkService"
 import "./globals.css";
 
 // Add global type for Leaflet Routing Machine
@@ -15,6 +16,48 @@ declare global {
   interface Window {
     L: any
   }
+}
+
+// Types for trip data
+interface Location {
+  longitude: string;
+  latitude: string;
+  city: string;
+  country: string;
+  countryId: number;
+}
+
+interface TripActivity {
+  id: number;
+  time: string;
+  time_window: string;
+  place: string;
+  description: string;
+  duration: string;
+  notes: string;
+  location: Location;
+}
+
+interface TripDay {
+  day: number;
+  activities: TripActivity[];
+}
+
+interface TripDetails {
+  id: number;
+  trip_name: string;
+  destination: string;
+  duration_days: number;
+  trip_style: string | null;
+  pace: string | null;
+  start_date: string;
+  end_date: string;
+  status: string;
+}
+
+interface TripData {
+  tripDetails: TripDetails;
+  itinerary: TripDay[];
 }
 
 // Lazy load the map component to avoid SSR issues with Leaflet
@@ -113,7 +156,27 @@ export default function TripPlanner() {
   const [selectedActivity, setSelectedActivity] = useState<number | null>(null)
   const [isCountryModalOpen, setIsCountryModalOpen] = useState(false)
   const [routeInfos, setRouteInfos] = useState<RouteInfo[]>([])
+  const [tripData, setTripData] = useState<TripData | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const scriptLoadAttemptedRef = useRef(false)
+
+  useEffect(() => {
+    const fetchTripData = async () => {
+      try {
+        const response = await tripService.getTrip(4)
+        setTripData(response.data.data)
+        setError(null)
+      } catch (err) {
+        setError('Failed to fetch trip data')
+        console.error('Error fetching trip:', err)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchTripData()
+  }, [])
 
   // Load Leaflet Routing Machine script globally to ensure it's available for all components
   useEffect(() => {
@@ -177,30 +240,39 @@ export default function TripPlanner() {
     setRouteInfos(routes)
   }
 
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-xl text-slate-600">Loading trip data...</div>
+      </div>
+    )
+  }
+
+  if (error || !tripData) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-xl text-red-600">{error || 'No trip data available'}</div>
+      </div>
+    )
+  }
+
   const currentDayActivities = tripData.itinerary.find((day) => day.day === selectedDay)?.activities || []
 
-  // Ensure all position data is valid
+  // Transform activities to include position data for markers
   const allMarkers = tripData.itinerary.flatMap((day) =>
-    day.activities
-      .filter(
-        (activity) =>
-          activity.position &&
-          Array.isArray(activity.position) &&
-          activity.position.length === 2 &&
-          typeof activity.position[0] === "number" &&
-          typeof activity.position[1] === "number",
-      )
-      .map((activity) => ({
-        id: activity.id,
-        position: activity.position as [number, number],
-        name: activity.name,
-        day: day.day,
-      })),
+    day.activities.map((activity) => ({
+      id: activity.id,
+      position: [
+        parseFloat(activity.location.latitude),
+        parseFloat(activity.location.longitude)
+      ] as [number, number],
+      name: activity.place,
+      day: day.day,
+    })),
   )
 
   // Find route info for a specific activity
   const getRouteInfoForActivity = (activityId: number) => {
-    // Find the route where this activity is the destination
     return routeInfos.find((route) => route.toId === activityId)
   }
 
@@ -209,14 +281,14 @@ export default function TripPlanner() {
       {/* Header */}
       <header className="bg-white border-b shadow-sm p-4 z-10">
         <div className="container mx-auto">
-          <h1 className="text-3xl font-bold text-slate-800">{tripData.title}</h1>
+          <h1 className="text-3xl font-bold text-slate-800">{tripData.tripDetails.trip_name}</h1>
           <div className="flex items-center mt-1">
             <button
               onClick={() => setIsCountryModalOpen(true)}
               className="text-slate-600 hover:text-slate-900 hover:underline focus:outline-none"
               type="button"
             >
-              {tripData.city}, {tripData.country}
+              {tripData.tripDetails.destination}
             </button>
           </div>
         </div>
@@ -234,24 +306,24 @@ export default function TripPlanner() {
                   <div className="flex flex-col items-center justify-center p-3 bg-slate-100 rounded-lg text-center">
                     <Calendar className="h-5 w-5 text-slate-600 mb-1" />
                     <span className="text-xs text-slate-500">Duration</span>
-                    <span className="font-medium text-sm">{tripData.duration}</span>
+                    <span className="font-medium text-sm">{tripData.tripDetails.duration_days} days</span>
                   </div>
                   <div className="flex flex-col items-center justify-center p-3 bg-slate-100 rounded-lg text-center">
                     <Compass className="h-5 w-5 text-slate-600 mb-1" />
                     <span className="text-xs text-slate-500">Style</span>
-                    <span className="font-medium text-sm">{tripData.tripStyle}</span>
+                    <span className="font-medium text-sm">{tripData.tripDetails.trip_style || 'Not specified'}</span>
                   </div>
                   <div className="flex flex-col items-center justify-center p-3 bg-slate-100 rounded-lg text-center">
                     <Activity className="h-5 w-5 text-slate-600 mb-1" />
                     <span className="text-xs text-slate-500">Pace</span>
-                    <span className="font-medium text-sm">{tripData.pace}</span>
+                    <span className="font-medium text-sm">{tripData.tripDetails.pace || 'Not specified'}</span>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
             {/* Preferences */}
-            <div>
+            {/* <div>
               <h3 className="text-sm font-medium text-slate-700 mb-2">Traveler Preferences</h3>
               <div className="flex flex-wrap gap-2">
                 {tripData.preferences.map((preference) => (
@@ -264,7 +336,7 @@ export default function TripPlanner() {
                   </Badge>
                 ))}
               </div>
-            </div>
+            </div> */}
 
             {/* Itinerary */}
             <div>
@@ -335,12 +407,12 @@ export default function TripPlanner() {
                         <CardHeader className="p-0">
                           <div className="relative h-48 w-full">
                             <img
-                              src={activity.image || "/placeholder.svg"}
-                              alt={activity.imageAlt}
+                              src={`/placeholder.svg?height=200&width=400&text=${encodeURIComponent(activity.place)}`}
+                              alt={`View of ${activity.place}`}
                               className="absolute inset-0 w-full h-full object-cover"
                             />
                             <div className="absolute top-2 right-2 bg-slate-800/70 text-white text-xs px-2 py-1 rounded">
-                              {activity.timeOfDay}
+                              {activity.time_window}
                             </div>
                             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-slate-900/80 to-transparent p-4">
                               <div className="flex items-center">
@@ -348,7 +420,7 @@ export default function TripPlanner() {
                                   {index + 1}
                                 </div>
                                 <div>
-                                  <h3 className="font-medium text-white">{activity.name}</h3>
+                                  <h3 className="font-medium text-white">{activity.place}</h3>
                                   <div className="flex items-center text-sm text-slate-200 mt-1">
                                     <Clock className="h-3 w-3 mr-1" />
                                     {activity.time}
@@ -368,8 +440,8 @@ export default function TripPlanner() {
                               <span className="font-medium">{activity.duration}</span>
                             </div>
                             <div className="bg-slate-50 p-2 rounded">
-                              <span className="block text-slate-500">Transport</span>
-                              <span className="font-medium">{activity.transport}</span>
+                              <span className="block text-slate-500">Location</span>
+                              <span className="font-medium">{activity.location.city}</span>
                             </div>
                           </div>
 
@@ -382,9 +454,9 @@ export default function TripPlanner() {
                             </div>
                           )}
 
-                          {activity.tip && (
+                          {activity.notes && (
                             <div className="bg-amber-50 p-2 rounded text-xs text-amber-800 border border-amber-100">
-                              <span className="font-medium">Tip:</span> {activity.tip}
+                              <span className="font-medium">Note:</span> {activity.notes}
                             </div>
                           )}
                         </CardContent>
@@ -420,8 +492,8 @@ export default function TripPlanner() {
       <CountryInfoModal
         isOpen={isCountryModalOpen}
         onClose={() => setIsCountryModalOpen(false)}
-        country={tripData.country}
-        city={tripData.city}
+        country={tripData.tripDetails.destination.split(', ')[1]}
+        city={tripData.tripDetails.destination.split(', ')[0]}
       />
     </div>
   )

@@ -72,7 +72,7 @@ const AboutSection = ({ userData, onUpdateUser }) => {
   const preferenceOptions = [
     'Beaches', 'Hiking', 'Camping', 'Skiing', 'Shopping', 'Mountains',
     'History', 'Art', 'Music', 'Sports', 'Cooking', 'Reading', 'Travel',
-    'Photography', 'Gaming', 'Fitness'
+    'Photography', 'Gaming', 'Fitness', 'Culture', 'Adventure', 'Nightlife'
   ];
 
   const handleOpenEditDialog = () => {
@@ -418,4 +418,28 @@ const AboutSection = ({ userData, onUpdateUser }) => {
   );
 };
 
-export default AboutSection;
+// Demo with sample data
+export default function App() {
+  const [user, setUser] = useState({
+    name: "Mohamed Hazem",
+    username: "mohamedhazem",
+    bio: "A passionate traveler and adventure seeker 🌍 I've been to over 25 countries and counting, with a love for exploring hidden gems, meeting new people, and discovering unique cultures.",
+    location: "Alexandria, Egypt",
+    joined: "March 2020",
+    dateOfBirth: "1995-06-15",
+    relationship: "Single",
+    preferences: ["Beaches", "Hiking", "Camping", "Skiing"]
+  });
+
+  const handleUpdateUser = (updatedUser) => {
+    setUser(updatedUser);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-8">
+      <div className="container mx-auto px-4">
+        <AboutSection user={user} onUpdateUser={handleUpdateUser} />
+      </div>
+    </div>
+  );
+}
