@@ -8,16 +8,16 @@ import TravelDestinationSlider from './TravelDestinationSlider.jsx'
 // import PlanTrip from './PlanTrip.jsx'
 
 const Home = () => {
-    return (  
+    return (
         <>
             {/* <ResponsiveAppBarOut /> */}
-            <TravelDestinationSlider />
+            {/* <TravelDestinationSlider /> */}
             <AiSection />
             <SocialMedia />
             {/* <PlanTrip /> */}
             <Footer />
-          </>
+        </>
     );
 }
- 
+
 export default Home;
