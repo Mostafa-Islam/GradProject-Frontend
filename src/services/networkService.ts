@@ -142,13 +142,13 @@ export const placeService = {
 // Visited Countries Services
 export const visitedCountryService = {
     getVisitedCountries: (userId: string) => 
-        api.get(`/visitedCountries/${userId}`),
+        api.get(`/visited-countries/${userId}`),
     
     addVisitedCountry: (visitData: any) => 
-        api.post('/visitedCountries', visitData),
+        api.post('/visited-countries', visitData),
     
     deleteVisitedCountry: (userId: string, countryId: string) => 
-        api.delete(`/visitedCountries/${userId}/${countryId}`),
+        api.delete(`/visited-countries/${userId}/${countryId}`),
 };
 
 // Weather Services
