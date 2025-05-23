@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Globe, Share2, UserPlus, Users, ArrowRight, Sparkles, Heart, MessageCircle, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const data = [
     {
@@ -93,11 +94,13 @@ export default function AmazingSocialSection() {
                         </p>
                         {/* CTA Button */}
                         <div className="pt-4">
-                            <button className="group relative inline-flex items-center gap-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold py-4 px-8 xs:py-5 xs:px-10 rounded-2xl transition-all duration-300 hover:scale-[1.035] hover:shadow-2xl hover:shadow-purple-500/25 text-lg xs:text-xl">
-                                <span className="">Start Your Journey</span>
-                                <ArrowRight size={24} className="group-hover:translate-x-1 transition-transform duration-300" />
-                                <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300"></div>
-                            </button>
+                            <Link to="/feed">
+                                <button className="group relative inline-flex items-center gap-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold py-4 px-8 xs:py-5 xs:px-10 rounded-2xl transition-all duration-300 hover:scale-[1.035] hover:shadow-2xl hover:shadow-purple-500/25 text-lg xs:text-xl">
+                                    <span className="">Start Your Journey</span>
+                                    <ArrowRight size={24} className="group-hover:translate-x-1 transition-transform duration-300" />
+                                    <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300"></div>
+                                </button>
+                            </Link>
                         </div>
                     </div>
                     

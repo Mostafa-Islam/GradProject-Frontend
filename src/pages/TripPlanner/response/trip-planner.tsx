@@ -214,6 +214,7 @@ export default function TripPlanner() {
             <button
               onClick={() => setIsCountryModalOpen(true)}
               className="text-slate-600 hover:text-slate-900 hover:underline focus:outline-none"
+              type="button"
             >
               {tripData.city}, {tripData.country}
             </button>
@@ -400,7 +401,7 @@ export default function TripPlanner() {
           {allMarkers.length > 0 && (
             <Suspense fallback={
               <div className="h-full w-full flex items-center justify-center bg-muted">
-                <p className="text-muted-foreground">Loading map...</p>
+                <div className="text-muted-foreground">Loading map...</div>
               </div>
             }>
               <TripMap
