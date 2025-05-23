@@ -103,7 +103,7 @@ export const tripService = {
         api.post('/trip/trips', tripData),
     
     getTrip: (tripId: number) => 
-        api.get(`/trip/trips/${tripId}`),
+        api.get(`/trip/${tripId}`),
     
     updateTrip: (tripId: number, tripData: any) => 
         api.put(`/trip/trips/${tripId}`, tripData),
