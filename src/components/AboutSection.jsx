@@ -1,59 +1,32 @@
-import React, { useState, useRef } from 'react';
-import {
-  Box,
-  Typography,
-  Card,
-  CardContent,
-  Chip,
-  Avatar,
-  IconButton,
-  Divider,
-  Grid,
-  Tooltip,
-  Button,
-  TextField,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  Stack,
-  Badge,
-  Autocomplete,
-  InputAdornment
-} from '@mui/material';
-import {
-  LocationOn,
-  FavoriteBorder,
-  CalendarMonth,
-  WorkOutline,
-  Edit,
-  Close,
-  PhotoCamera
-} from '@mui/icons-material';
+import React, { useState } from 'react';
+import { 
+  User, 
+  MapPin, 
+  Calendar, 
+  Heart, 
+  Edit, 
+  X, 
+  Cake, 
+  FileText, 
+  Sparkles,
+  Plus
+} from 'lucide-react';
 
 const AboutSection = ({ user, onUpdateUser }) => {
   const [openEditDialog, setOpenEditDialog] = useState(false);
   const [editedUser, setEditedUser] = useState({ ...user });
-  const fileInputRef = useRef(null);
-  const [previewImage, setPreviewImage] = useState(null);
-  const [inputValue, setInputValue] = useState('');
+  const [newPreference, setNewPreference] = useState('');
 
   // Available preference options
   const preferenceOptions = [
     'Beaches', 'Hiking', 'Camping', 'Skiing', 'Shopping', 'Mountains', 
     'History', 'Art', 'Music', 'Sports', 'Cooking', 'Reading', 'Travel',
-    'Photography', 'Gaming', 'Fitness'
+    'Photography', 'Gaming', 'Fitness', 'Culture', 'Adventure', 'Nightlife'
   ];
 
   const handleOpenEditDialog = () => {
-    // Reset edited user to current user values when opening dialog
     setEditedUser({ ...user });
-    setPreviewImage(null);
-    setInputValue('');
+    setNewPreference('');
     setOpenEditDialog(true);
   };
 
@@ -69,14 +42,13 @@ const AboutSection = ({ user, onUpdateUser }) => {
     });
   };
 
-  const handleAddPreference = (event, value) => {
-    if (value && !editedUser.preferences.includes(value)) {
+  const handleAddPreference = () => {
+    if (newPreference && !editedUser.preferences.includes(newPreference)) {
       setEditedUser({
         ...editedUser,
-        preferences: [...editedUser.preferences, value]
+        preferences: [...editedUser.preferences, newPreference]
       });
-      // Clear the input value after selection
-      setInputValue('');
+      setNewPreference('');
     }
   };
 
@@ -87,302 +59,326 @@ const AboutSection = ({ user, onUpdateUser }) => {
     });
   };
 
-  const handleProfilePhotoClick = () => {
-    fileInputRef.current.click();
-  };
-
-  const handleFileChange = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewImage(reader.result);
-        setEditedUser({
-          ...editedUser,
-          profilePhoto: reader.result
-        });
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const handleSaveChanges = () => {
-    // This will pass all edited user data to the parent component
     onUpdateUser(editedUser);
     handleCloseEditDialog();
   };
 
   return (
     <>
-      <Card variant="outlined" sx={{ p: 2 }}>
-        <CardContent>
-          {/* Name + Username + Edit Icon */}
-          <Box display="flex" alignItems="center" justifyContent="space-between">
-            <Box>
-              <Typography variant="h6" fontWeight="bold">
-                {user.name}
-              </Typography>
-              <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 300 }}>
-                @{user.username}
-              </Typography>
-            </Box>
-            <Tooltip title="Edit Profile">
-              <IconButton size="small" onClick={handleOpenEditDialog}>
-                <Edit fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          </Box>
+      {/* Main Profile Card - Responsive Design */}
+      <div className="bg-white rounded-2xl shadow-lg border border-gray-100 w-full max-w-sm mx-auto overflow-hidden">
+        {/* Profile Header */}
+        <div className="p-4 sm:p-6 pb-4">
+          {/* Header with Name and Edit Button */}
+          <div className="flex items-start justify-between mb-4">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-1 truncate">{user.name}</h1>
+              <p className="text-gray-500 text-sm truncate">@{user.username}</p>
+            </div>
+            {/* Desktop Edit Button */}
+            <button
+              onClick={handleOpenEditDialog}
+              className="hidden sm:flex p-2 rounded-full hover:bg-gray-100 transition-colors flex-shrink-0"
+              title="Edit Profile"
+            >
+              <Edit size={18} className="text-gray-600" />
+            </button>
+          </div>
 
           {/* Bio */}
-          <Typography variant="body2" mt={2}>
-            {user.bio}
-          </Typography>
-
-          <Divider sx={{ my: 2 }} />
+          <p className="text-gray-700 text-sm leading-relaxed mb-6">{user.bio}</p>
 
           {/* Info Section */}
-          <Box display="flex" flexDirection="column" gap={1}>
-            <Box display="flex" alignItems="center" gap={1}>
-              <LocationOn fontSize="small" />
-              <Typography variant="body2">{user.location}</Typography>
-            </Box>
-            <Box display="flex" alignItems="center" gap={1}>
-              <CalendarMonth fontSize="small" />
-              <Typography variant="body2">Joined {user.joined}</Typography>
-            </Box>
-            <Box display="flex" alignItems="center" gap={1}>
-              <WorkOutline fontSize="small" />
-              <Typography variant="body2">Working at {user.job}</Typography>
-            </Box>
-            <Box display="flex" alignItems="center" gap={1}>
-              <FavoriteBorder fontSize="small" />
-              <Typography variant="body2">{user.relationship}</Typography>
-            </Box>
-          </Box>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <MapPin size={18} className="text-gray-500 flex-shrink-0" />
+              <span className="text-gray-700 text-sm sm:text-base truncate">{user.location}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Calendar size={18} className="text-gray-500 flex-shrink-0" />
+              <span className="text-gray-700 text-sm sm:text-base">Joined {user.joined}</span>
+            </div>
+            {user.dateOfBirth && (
+              <div className="flex items-center gap-3">
+                <Cake size={18} className="text-gray-500 flex-shrink-0" />
+                <span className="text-gray-700 text-sm sm:text-base">Born {new Date(user.dateOfBirth).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' })}</span>
+              </div>
+            )}
+            <div className="flex items-center gap-3">
+              <Heart size={18} className="text-gray-500 flex-shrink-0" />
+              <span className="text-gray-700 text-sm sm:text-base">{user.relationship}</span>
+            </div>
+          </div>
+        </div>
 
-          <Divider sx={{ my: 2 }} />
+        {/* Divider */}
+        <div className="h-px bg-gray-100 mx-4 sm:mx-6"></div>
 
-          {/* Preferences */}
-          <Typography variant="subtitle2" fontWeight="medium" gutterBottom>
-            Preferences
-          </Typography>
-          <Box display="flex" gap={1} flexWrap="wrap">
+        {/* Preferences Section */}
+        <div className="p-4 sm:p-6 py-5">
+          <h2 className="text-lg font-semibold text-gray-900 mb-3 text-center">Preferences</h2>
+          <div className="flex flex-wrap gap-2">
             {user.preferences.map((pref, i) => (
-              <Chip
+              <span
                 key={i}
-                label={pref}
-                variant="outlined"
-                size="small"
-                sx={{ borderRadius: '12px' }}
-              />
+                className="px-3 py-1.5 bg-white border border-gray-200 text-gray-700 text-sm rounded-full font-medium"
+              >
+                {pref}
+              </span>
             ))}
-          </Box>
+          </div>
+        </div>
+      </div>
 
-          <Divider sx={{ my: 2 }} />
-
-          {/* Photos and Videos */}
-          <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-            <Typography variant="subtitle1" fontWeight="medium">Photos and videos</Typography>
-            <Typography variant="caption" color="primary" sx={{ cursor: 'pointer' }}>SEE ALL</Typography>
-          </Box>
-
-          <Grid container spacing={1}>
-            {user.photos.slice(0, 4).map((photo, i) => (
-              <Grid item xs={3} key={i}>
-                <Avatar
-                  variant="rounded"
-                  src={photo}
-                  sx={{ width: '100%', height: 60 }}
-                />
-              </Grid>
-            ))}
-          </Grid>
-        </CardContent>
-      </Card>
-
-      {/* Edit Profile Dialog */}
-      <Dialog
-        open={openEditDialog} 
-        onClose={handleCloseEditDialog}
-        fullWidth
-        maxWidth="sm"
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          '& .MuiPaper-root': {
-            width: '680px',
-            maxWidth: '95%',
-            height: '85vh',
-            maxHeight: '950px',
-            borderRadius: '16px',
-            overflow: 'hidden',
-            boxShadow: '0 12px 28px rgba(0, 0, 0, 0.2)',
-            margin: '40px auto',
-            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-            backgroundColor: (theme) => theme.palette.background.paper,
-          },
-          '& .MuiBackdrop-root': {
-            backgroundColor: (theme) => theme.palette.mode === 'dark' 
-              ? 'rgba(0, 0, 0, 0.7)' 
-              : 'rgba(255, 255, 255, 0.5)',
-            backdropFilter: 'blur(8px)'
-          }
-        }}
+      {/* Mobile Floating Edit Button */}
+      <button
+        onClick={handleOpenEditDialog}
+        className="sm:hidden fixed bottom-6 right-6 w-14 h-14 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all transform hover:scale-105 flex items-center justify-center z-40"
+        title="Edit Profile"
       >
-        <DialogTitle>
-          <Box display="flex" justifyContent="space-between" alignItems="center">
-            <Typography variant="h6">Edit Profile</Typography>
-            <IconButton edge="end" onClick={handleCloseEditDialog} aria-label="close">
-              <Close />
-            </IconButton>
-          </Box>
-        </DialogTitle>
-        <DialogContent dividers>
-          <Stack spacing={3}>
-            {/* Profile Photo Edit Section */}
-            <Box display="flex" flexDirection="column" alignItems="center">
-              <Badge
-                overlap="circular"
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-              >
-              </Badge>
-            </Box>
+        <Edit size={22} />
+      </button>
 
-            {/* Name field */}
-            <TextField
-              label="Name"
-              name="name"
-              value={editedUser.name}
-              onChange={handleInputChange}
-              fullWidth
-              margin="normal"
-            />
-            
-            {/* Username field - readonly with lighter text */}
-            <TextField
-              label="Username"
-              name="username"
-              value={editedUser.username}
-              fullWidth
-              InputProps={{
-                startAdornment: <Typography color="text.secondary">@</Typography>,
-                readOnly: true,
-                sx: { 
-                  color: 'text.secondary',
-                  '& input': { fontWeight: 300 }
-                }
-              }}
-              helperText="Username cannot be changed"
-            />
-            
-            <TextField
-              label="Bio"
-              name="bio"
-              value={editedUser.bio}
-              onChange={handleInputChange}
-              fullWidth
-              multiline
-              rows={3}
-            />
-            
-            <TextField
-              label="Location"
-              name="location"
-              value={editedUser.location}
-              onChange={handleInputChange}
-              fullWidth
-              InputProps={{
-                startAdornment: <LocationOn color="action" sx={{ mr: 1 }} />,
-              }}
-            />
-            
-            <TextField
-              label="Job"
-              name="job"
-              value={editedUser.job}
-              onChange={handleInputChange}
-              fullWidth
-              InputProps={{
-                startAdornment: <WorkOutline color="action" sx={{ mr: 1 }} />,
-              }}
-            />
-            
-            <FormControl fullWidth>
-              <InputLabel>Relationship Status</InputLabel>
-              <Select
-                name="relationship"
-                value={editedUser.relationship}
-                onChange={handleInputChange}
-                label="Relationship Status"
-              >
-                <MenuItem value="Single">Single</MenuItem>
-                <MenuItem value="In a relationship">In a relationship</MenuItem>
-                <MenuItem value="Married">Married</MenuItem>
-                <MenuItem value="It's complicated">It's complicated</MenuItem>
-              </Select>
-            </FormControl>
+      {/* Enhanced Edit Profile Dialog */}
+      {openEditDialog && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden relative border border-gray-200/50 backdrop-blur-lg mt-20">
+            {/* Header with Gradient Background */}
+            <div className="bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 p-6 text-white relative">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm border border-white/30">
+                    <Edit size={20} className="text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold tracking-tight">Edit Profile</h2>
+                    <p className="text-white/90 text-sm">Customize your personal information</p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleCloseEditDialog}
+                  className="p-2 rounded-xl bg-white/20 hover:bg-white/30 transition-all duration-300 backdrop-blur-sm border border-white/30 group"
+                >
+                  <X size={18} className="text-white group-hover:rotate-90 transition-transform duration-300" />
+                </button>
+              </div>
+            </div>
 
-            {/* Preferences Section */}
-            <Box>
-              <Typography variant="subtitle2" gutterBottom>Preferences</Typography>
-              <Box display="flex" flexWrap="wrap" gap={1} my={1}>
-                {editedUser.preferences.map((pref, i) => (
-                  <Chip
-                    key={i}
-                    label={pref}
-                    onDelete={() => handleRemovePreference(pref)}
-                    size="small"
-                    sx={{ borderRadius: '16px', bgcolor: 'action.selected' }}
+            {/* Scrollable Form Content */}
+            <div className="overflow-y-auto max-h-[calc(90vh-180px)] custom-scrollbar">
+              <div className="p-6 space-y-6">
+                {/* Full Name */}
+                <div className="group">
+                  <label className="flex items-center text-sm font-semibold text-gray-800 mb-3 group-focus-within:text-blue-600 transition-colors">
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mr-3">
+                      <User size={16} className="text-white" />
+                    </div>
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    name="name"
+                    value={editedUser.name}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-4 border-2 border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 text-gray-800 placeholder-gray-400 hover:border-gray-300"
+                    placeholder="Enter your full name"
                   />
-                ))}
-              </Box>
-              
-              {/* Dropdown preferences selector with improved UX */}
-              <Autocomplete
-                options={preferenceOptions.filter(option => !editedUser.preferences.includes(option))}
-                onChange={handleAddPreference}
-                value={null}
-                inputValue={inputValue}
-                onInputChange={(event, newInputValue) => {
-                  setInputValue(newInputValue);
-                }}
-                renderInput={(params) => 
-                  <TextField 
-                    {...params} 
-                    label="Add preference" 
-                    fullWidth 
-                    size="small"
-                  />
-                }
-                disableClearable
-                forcePopupIcon
-              />
-            </Box>
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseEditDialog}>Cancel</Button>
-          <Button 
-            onClick={handleSaveChanges} 
-            variant="contained"
-            color="primary"
-          >
-            Save Changes
-          </Button>
-        </DialogActions>
-      </Dialog>
+                </div>
 
-      {/* Hidden file input for profile photo upload */}
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileChange}
-        style={{ display: 'none' }}
-        accept="image/*"
-      />
+                {/* Bio */}
+                <div className="group">
+                  <label className="flex items-center text-sm font-semibold text-gray-800 mb-3 group-focus-within:text-blue-600 transition-colors">
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mr-3">
+                      <FileText size={16} className="text-white" />
+                    </div>
+                    Bio
+                  </label>
+                  <textarea
+                    name="bio"
+                    value={editedUser.bio}
+                    onChange={handleInputChange}
+                    rows={4}
+                    className="w-full px-4 py-4 border-2 border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 resize-none text-gray-800 placeholder-gray-400 hover:border-gray-300"
+                    placeholder="Tell us about yourself..."
+                  />
+                </div>
+
+                {/* Location */}
+                <div className="group">
+                  <label className="flex items-center text-sm font-semibold text-gray-800 mb-3 group-focus-within:text-blue-600 transition-colors">
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mr-3">
+                      <MapPin size={16} className="text-white" />
+                    </div>
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    name="location"
+                    value={editedUser.location}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-4 border-2 border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 text-gray-800 placeholder-gray-400 hover:border-gray-300"
+                    placeholder="City, Country"
+                  />
+                </div>
+
+                {/* Date of Birth */}
+                <div className="group">
+                  <label className="flex items-center text-sm font-semibold text-gray-800 mb-3 group-focus-within:text-blue-600 transition-colors">
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mr-3">
+                      <Cake size={16} className="text-white" />
+                    </div>
+                    Date of Birth
+                  </label>
+                  <input
+                    type="date"
+                    name="dateOfBirth"
+                    value={editedUser.dateOfBirth || ''}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-4 border-2 border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 text-gray-800 hover:border-gray-300"
+                  />
+                </div>
+
+                {/* Relationship Status */}
+                <div className="group">
+                  <label className="flex items-center text-sm font-semibold text-gray-800 mb-3 group-focus-within:text-blue-600 transition-colors">
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mr-3">
+                      <Heart size={16} className="text-white" />
+                    </div>
+                    Relationship Status
+                  </label>
+                  <select
+                    name="relationship"
+                    value={editedUser.relationship}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-4 border-2 border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 text-gray-800 hover:border-gray-300 cursor-pointer"
+                  >
+                    <option value="Single">Single</option>
+                    <option value="In a relationship">In a relationship</option>
+                    <option value="Married">Married</option>
+                    <option value="It's complicated">It's complicated</option>
+                  </select>
+                </div>
+
+                {/* Enhanced Preferences Section */}
+                <div className="group">
+                  <label className="flex items-center text-sm font-semibold text-gray-800 mb-4 group-focus-within:text-blue-600 transition-colors">
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mr-3">
+                      <Sparkles size={16} className="text-white" />
+                    </div>
+                    Interests & Preferences
+                  </label>
+                  
+                  {/* Current Preferences with Enhanced Design */}
+                  <div className="flex flex-wrap gap-3 mb-5 p-4 bg-gradient-to-br from-gray-50 to-blue-50/30 rounded-2xl border border-gray-100">
+                    {editedUser.preferences.length > 0 ? (
+                      editedUser.preferences.map((pref, i) => (
+                        <span
+                          key={i}
+                          className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 via-purple-500 to-indigo-600 text-white text-sm font-semibold rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
+                        >
+                          {pref}
+                          <button
+                            onClick={() => handleRemovePreference(pref)}
+                            className="hover:bg-white/20 rounded-full p-1 transition-all duration-200 hover:rotate-90"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      ))
+                    ) : (
+                      <p className="text-gray-500 text-sm italic">No preferences added yet</p>
+                    )}
+                  </div>
+
+                  {/* Add New Preference with Enhanced Styling */}
+                  <div className="flex gap-3">
+                    <select
+                      value={newPreference}
+                      onChange={(e) => setNewPreference(e.target.value)}
+                      className="flex-1 px-4 py-4 border-2 border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 text-gray-800 hover:border-gray-300 cursor-pointer"
+                    >
+                      <option value="">Select an interest...</option>
+                      {preferenceOptions
+                        .filter(option => !editedUser.preferences.includes(option))
+                        .map(option => (
+                          <option key={option} value={option}>{option}</option>
+                        ))}
+                    </select>
+                    <button
+                      onClick={handleAddPreference}
+                      disabled={!newPreference}
+                      className="px-6 py-4 bg-gradient-to-r from-blue-500 via-purple-500 to-indigo-600 text-white rounded-2xl hover:from-blue-600 hover:via-purple-600 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 disabled:transform-none"
+                    >
+                      <Plus size={20} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Fixed Bottom Action Buttons */}
+            <div className="sticky bottom-0 p-4 bg-white border-t border-gray-100 flex gap-3 justify-end">
+              <button
+                onClick={handleCloseEditDialog}
+                className="px-5 py-2.5 text-gray-700 font-medium rounded-xl hover:bg-gray-50 transition-all duration-300 border border-gray-200"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveChanges}
+                className="px-6 py-2.5 bg-gradient-to-r from-blue-500 via-purple-500 to-indigo-600 text-white font-medium rounded-xl hover:from-blue-600 hover:via-purple-600 hover:to-indigo-700 transition-all duration-300 shadow-md hover:shadow-lg"
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Scrollbar Styles */}
+      <style jsx>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: #f1f5f9;
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: linear-gradient(to bottom, #3b82f6, #8b5cf6);
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: linear-gradient(to bottom, #2563eb, #7c3aed);
+        }
+      `}</style>
     </>
   );
 };
 
-export default AboutSection;
+// Demo with sample data
+export default function App() {
+  const [user, setUser] = useState({
+    name: "Mohamed Hazem",
+    username: "mohamedhazem",
+    bio: "A passionate traveler and adventure seeker 🌍 I've been to over 25 countries and counting, with a love for exploring hidden gems, meeting new people, and discovering unique cultures.",
+    location: "Alexandria, Egypt",
+    joined: "March 2020",
+    dateOfBirth: "1995-06-15",
+    relationship: "Single",
+    preferences: ["Beaches", "Hiking", "Camping", "Skiing"]
+  });
+
+  const handleUpdateUser = (updatedUser) => {
+    setUser(updatedUser);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-8">
+      <div className="container mx-auto px-4">
+        <AboutSection user={user} onUpdateUser={handleUpdateUser} />
+      </div>
+    </div>
+  );
+}
