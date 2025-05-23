@@ -8,14 +8,15 @@ import {
     IconButton,
     Container,
     Paper,
+    CircularProgress,
 } from '@mui/material';
 import { MailOutline, Visibility, VisibilityOff } from '@mui/icons-material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import bgImage from '../../../assets/images/SignIn.png'; 
+import bgImage from '../../../assets/images/SignIn.png';
 import React from 'react';
 import PropTypes from 'prop-types';
-import {authService} from '../../../services/networkService'
+import { authService } from '../../../services/networkService'
 import localStorageService from '../../../services/localStorageService'
 const validationSchema = Yup.object({
     email: Yup.string()
@@ -25,24 +26,28 @@ const validationSchema = Yup.object({
         .min(6, 'Password must be at least 8 characters')
         .required('Password is required'),
 });
-var isLoading =false;
-const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp }) => {
+const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp, onLoginSuccess }) => {
     const [showPassword, setShowPassword] = React.useState(false);
+    const [loginError, setLoginError] = React.useState('');
+    const [isLoading, setIsLoading] = React.useState(false);
     const formik = useFormik({
         initialValues: { email: '', password: '' },
         validationSchema,
         onSubmit: (values, { resetForm }) => {
-            isLoading = true;
+            setLoginError('');
+            setIsLoading(true);
             authService.login(values.email, values.password).then((res) => {
-                isLoading = false;
-                localStorageService.setItem('token',res.data.token);
-                localStorageService.setItem('refreshToken',res.data.refreshToken);
+                localStorageService.setItem('token', res.data.token);
+                localStorageService.setItem('refreshToken', res.data.refreshToken);
                 resetForm();
                 onClose();
+                onLoginSuccess();
             }).catch((err) => {
-                isLoading = false;
                 console.log(err);
+                setLoginError('Invalid email or password. Please try again.');
                 resetForm();
+            }).finally(() => {
+                setIsLoading(false);
             });
         },
     });
@@ -115,6 +120,25 @@ const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp }) => {
                         >
                             Sign in to continue your journey
                         </Typography>
+
+                        {loginError && (
+                            <Typography
+                                color="error"
+                                align="center"
+                                sx={{
+                                    mb: 2,
+                                    fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                                    backgroundColor: 'error.light',
+                                    color: 'error.contrastText',
+                                    py: 1,
+                                    px: 2,
+                                    borderRadius: 1,
+                                    mx: 2,
+                                }}
+                            >
+                                {loginError}
+                            </Typography>
+                        )}
 
                         <form onSubmit={formik.handleSubmit} noValidate style={{ width: '100%', boxSizing: 'border-box', paddingLeft: 16, paddingRight: 16 }}>
                             <TextField
@@ -198,6 +222,7 @@ const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp }) => {
                                 type="submit"
                                 fullWidth
                                 variant="contained"
+                                disabled={isLoading}
                                 sx={{
                                     py: 1,
                                     borderRadius: 1.5,
@@ -208,9 +233,31 @@ const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp }) => {
                                     width: '100%',
                                     maxWidth: '100%',
                                     boxSizing: 'border-box',
+                                    position: 'relative',
+                                    '&:disabled': {
+                                        backgroundColor: 'primary.main',
+                                        opacity: 0.7,
+                                    },
                                 }}
                             >
-                                Sign in →
+                                {isLoading ? (
+                                    <>
+                                        <CircularProgress
+                                            size={24}
+                                            sx={{
+                                                color: 'white',
+                                                position: 'absolute',
+                                                top: '50%',
+                                                left: '50%',
+                                                marginTop: '-12px',
+                                                marginLeft: '-12px',
+                                            }}
+                                        />
+                                        <span style={{ visibility: 'hidden' }}>Sign in →</span>
+                                    </>
+                                ) : (
+                                    'Sign in →'
+                                )}
                             </Button>
                         </form>
 
@@ -315,6 +362,7 @@ LoginModal.propTypes = {
     onClose: PropTypes.func.isRequired,
     onSwitchToRegister: PropTypes.func.isRequired,
     onSwitchToOtp: PropTypes.func.isRequired,
+    onLoginSuccess: PropTypes.func.isRequired,
 };
 
 export default LoginModal;
