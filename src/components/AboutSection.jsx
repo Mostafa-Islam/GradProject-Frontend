@@ -21,7 +21,9 @@ import {
   Select,
   MenuItem,
   Stack,
-  Badge
+  Badge,
+  Autocomplete,
+  InputAdornment
 } from '@mui/material';
 import {
   LocationOn,
@@ -36,13 +38,22 @@ import {
 const AboutSection = ({ user, onUpdateUser }) => {
   const [openEditDialog, setOpenEditDialog] = useState(false);
   const [editedUser, setEditedUser] = useState({ ...user });
-  const [newPreference, setNewPreference] = useState('');
   const fileInputRef = useRef(null);
   const [previewImage, setPreviewImage] = useState(null);
+  const [inputValue, setInputValue] = useState('');
+
+  // Available preference options
+  const preferenceOptions = [
+    'Beaches', 'Hiking', 'Camping', 'Skiing', 'Shopping', 'Mountains', 
+    'History', 'Art', 'Music', 'Sports', 'Cooking', 'Reading', 'Travel',
+    'Photography', 'Gaming', 'Fitness'
+  ];
 
   const handleOpenEditDialog = () => {
+    // Reset edited user to current user values when opening dialog
     setEditedUser({ ...user });
     setPreviewImage(null);
+    setInputValue('');
     setOpenEditDialog(true);
   };
 
@@ -58,22 +69,21 @@ const AboutSection = ({ user, onUpdateUser }) => {
     });
   };
 
-  const handleAddPreference = () => {
-    if (newPreference.trim() !== '') {
+  const handleAddPreference = (event, value) => {
+    if (value && !editedUser.preferences.includes(value)) {
       setEditedUser({
         ...editedUser,
-        preferences: [...editedUser.preferences, newPreference.trim()]
+        preferences: [...editedUser.preferences, value]
       });
-      setNewPreference('');
+      // Clear the input value after selection
+      setInputValue('');
     }
   };
 
-  const handleRemovePreference = (index) => {
-    const updatedPreferences = [...editedUser.preferences];
-    updatedPreferences.splice(index, 1);
+  const handleRemovePreference = (preferenceToRemove) => {
     setEditedUser({
       ...editedUser,
-      preferences: updatedPreferences
+      preferences: editedUser.preferences.filter(pref => pref !== preferenceToRemove)
     });
   };
 
@@ -97,6 +107,7 @@ const AboutSection = ({ user, onUpdateUser }) => {
   };
 
   const handleSaveChanges = () => {
+    // This will pass all edited user data to the parent component
     onUpdateUser(editedUser);
     handleCloseEditDialog();
   };
@@ -105,15 +116,13 @@ const AboutSection = ({ user, onUpdateUser }) => {
     <>
       <Card variant="outlined" sx={{ p: 2 }}>
         <CardContent>
-        
-          
           {/* Name + Username + Edit Icon */}
           <Box display="flex" alignItems="center" justifyContent="space-between">
             <Box>
               <Typography variant="h6" fontWeight="bold">
                 {user.name}
               </Typography>
-              <Typography variant="body1" color="text.secondary" >
+              <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 300 }}>
                 @{user.username}
               </Typography>
             </Box>
@@ -193,37 +202,34 @@ const AboutSection = ({ user, onUpdateUser }) => {
 
       {/* Edit Profile Dialog */}
       <Dialog
-         
         open={openEditDialog} 
         onClose={handleCloseEditDialog}
         fullWidth
         maxWidth="sm"
-          sx={{
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    '& .MuiPaper-root': {
-      width: '680px',
-      maxWidth: '95%',
-      height: '85vh',
-      maxHeight: '950px',
-      borderRadius: '16px',
-      overflow: 'hidden',
-      boxShadow: '0 12px 28px rgba(0, 0, 0, 0.2)',
-      margin: '40px auto',
-      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-      backgroundColor: (theme) => theme.palette.background.paper,
-    },
-    '& .MuiBackdrop-root': {
-      backgroundColor: (theme) => theme.palette.mode === 'dark' 
-        ? 'rgba(0, 0, 0, 0.7)' 
-        : 'rgba(255, 255, 255, 0.5)',
-      backdropFilter: 'blur(8px)'
-    }
-  }}
-
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          '& .MuiPaper-root': {
+            width: '680px',
+            maxWidth: '95%',
+            height: '85vh',
+            maxHeight: '950px',
+            borderRadius: '16px',
+            overflow: 'hidden',
+            boxShadow: '0 12px 28px rgba(0, 0, 0, 0.2)',
+            margin: '40px auto',
+            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+            backgroundColor: (theme) => theme.palette.background.paper,
+          },
+          '& .MuiBackdrop-root': {
+            backgroundColor: (theme) => theme.palette.mode === 'dark' 
+              ? 'rgba(0, 0, 0, 0.7)' 
+              : 'rgba(255, 255, 255, 0.5)',
+            backdropFilter: 'blur(8px)'
+          }
+        }}
       >
-        
         <DialogTitle>
           <Box display="flex" justifyContent="space-between" alignItems="center">
             <Typography variant="h6">Edit Profile</Typography>
@@ -241,9 +247,9 @@ const AboutSection = ({ user, onUpdateUser }) => {
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
               >
               </Badge>
-            
             </Box>
 
+            {/* Name field */}
             <TextField
               label="Name"
               name="name"
@@ -252,16 +258,24 @@ const AboutSection = ({ user, onUpdateUser }) => {
               fullWidth
               margin="normal"
             />
+            
+            {/* Username field - readonly with lighter text */}
             <TextField
               label="Username"
               name="username"
               value={editedUser.username}
-              onChange={handleInputChange}
               fullWidth
               InputProps={{
                 startAdornment: <Typography color="text.secondary">@</Typography>,
+                readOnly: true,
+                sx: { 
+                  color: 'text.secondary',
+                  '& input': { fontWeight: 300 }
+                }
               }}
+              helperText="Username cannot be changed"
             />
+            
             <TextField
               label="Bio"
               name="bio"
@@ -271,6 +285,7 @@ const AboutSection = ({ user, onUpdateUser }) => {
               multiline
               rows={3}
             />
+            
             <TextField
               label="Location"
               name="location"
@@ -281,6 +296,7 @@ const AboutSection = ({ user, onUpdateUser }) => {
                 startAdornment: <LocationOn color="action" sx={{ mr: 1 }} />,
               }}
             />
+            
             <TextField
               label="Job"
               name="job"
@@ -291,6 +307,7 @@ const AboutSection = ({ user, onUpdateUser }) => {
                 startAdornment: <WorkOutline color="action" sx={{ mr: 1 }} />,
               }}
             />
+            
             <FormControl fullWidth>
               <InputLabel>Relationship Status</InputLabel>
               <Select
@@ -314,35 +331,56 @@ const AboutSection = ({ user, onUpdateUser }) => {
                   <Chip
                     key={i}
                     label={pref}
-                    onDelete={() => handleRemovePreference(i)}
+                    onDelete={() => handleRemovePreference(pref)}
                     size="small"
+                    sx={{ borderRadius: '16px', bgcolor: 'action.selected' }}
                   />
                 ))}
               </Box>
-              <Box display="flex" gap={1}>
-                <TextField
-                  label="Add preference"
-                  value={newPreference}
-                  onChange={(e) => setNewPreference(e.target.value)}
-                  size="small"
-                  fullWidth
-                />
-                <Button 
-                  variant="outlined" 
-                  onClick={handleAddPreference}
-                  sx={{ minWidth: '100px' }}
-                >
-                  Add
-                </Button>
-              </Box>
+              
+              {/* Dropdown preferences selector with improved UX */}
+              <Autocomplete
+                options={preferenceOptions.filter(option => !editedUser.preferences.includes(option))}
+                onChange={handleAddPreference}
+                value={null}
+                inputValue={inputValue}
+                onInputChange={(event, newInputValue) => {
+                  setInputValue(newInputValue);
+                }}
+                renderInput={(params) => 
+                  <TextField 
+                    {...params} 
+                    label="Add preference" 
+                    fullWidth 
+                    size="small"
+                  />
+                }
+                disableClearable
+                forcePopupIcon
+              />
             </Box>
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseEditDialog}>Cancel</Button>
-          <Button onClick={handleSaveChanges} variant="contained">Save Changes</Button>
+          <Button 
+            onClick={handleSaveChanges} 
+            variant="contained"
+            color="primary"
+          >
+            Save Changes
+          </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Hidden file input for profile photo upload */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        style={{ display: 'none' }}
+        accept="image/*"
+      />
     </>
   );
 };

@@ -1,9 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
+import { useNavigate } from 'react-router-dom';
 
 const TravelDestinationSlider = () => {
   const demoRef = useRef(null);
   const slideNumbersRef = useRef(null);
+  const navigate = useNavigate();
+
+  const handleDiscoverClick = () => {
+    navigate('/feed');
+  };
 
   useEffect(() => {
     const data = [
@@ -53,14 +59,15 @@ const TravelDestinationSlider = () => {
 
     let order = [0, 1, 2, 3, 4, 5];
     let detailsEven = true;
-    let offsetTop = 200;
+    let offsetTop = window.innerHeight - 250; // Position closer to bottom
     let offsetLeft = 700;
-    let cardWidth = 200;
-    let cardHeight = 300;
-    let gap = 40;
-    let numberSize = 50;
-    const ease = "sine.inOut";
+    let cardWidth = 160;
+    let cardHeight = 180; // Smaller height
+    let gap = 25;
+    let numberSize = 35;
+    const ease = "power2.inOut";
     let clicks = 0;
+    let isAnimating = false;
 
     // Helper functions
     const getCard = (index) => `#card${index}`;
@@ -83,11 +90,12 @@ const TravelDestinationSlider = () => {
       const detailsActive = detailsEven ? "#details-even" : "#details-odd";
       const detailsInactive = detailsEven ? "#details-odd" : "#details-even";
       const { innerHeight: height, innerWidth: width } = window;
-      offsetTop = height - 430;
-      offsetLeft = width - 830;
+      offsetTop = height - 250;
+      offsetLeft = width - 750;
 
+      // Position pagination directly below the thumbnails
       gsap.set("#pagination", {
-        top: offsetTop + 330,
+        top: offsetTop + cardHeight + 30,
         left: offsetLeft,
         y: 200,
         opacity: 0,
@@ -125,9 +133,13 @@ const TravelDestinationSlider = () => {
         gsap.set(getCardContent(i), {
           x: offsetLeft + 400 + index * (cardWidth + gap),
           zIndex: 40,
-          y: offsetTop + cardHeight - 100,
+          y: offsetTop + cardHeight - 80,
         });
-        gsap.set(getSliderItem(i), { x: (index + 1) * numberSize });
+        // Position slide numbers directly under their cards
+        gsap.set(getSliderItem(i), { 
+          x: (index + 1) * numberSize,
+          y: 0 // Keep at top of slide-numbers container
+        });
       });
 
       gsap.set(".indicator", { x: -window.innerWidth });
@@ -166,6 +178,9 @@ const TravelDestinationSlider = () => {
 
     // Handle the animation step
     const step = () => {
+      if (isAnimating) return;
+      isAnimating = true;
+
       return new Promise((resolve) => {
         order.push(order.shift());
         detailsEven = !detailsEven;
@@ -212,7 +227,10 @@ const TravelDestinationSlider = () => {
           y: 0,
           delay: 0.35,
           duration: 0.4,
-          onComplete: resolve,
+          onComplete: () => {
+            isAnimating = false;
+            resolve();
+          },
           ease,
         });
         gsap.set(detailsInactive, { zIndex: 12 });
@@ -258,7 +276,7 @@ const TravelDestinationSlider = () => {
 
             gsap.set(getCardContent(prv), {
               x: xNew,
-              y: offsetTop + cardHeight - 100,
+              y: offsetTop + cardHeight - 80, // Adjusted to match
               opacity: 1,
               zIndex: 40,
             });
@@ -292,7 +310,7 @@ const TravelDestinationSlider = () => {
 
             gsap.to(getCardContent(i), {
               x: xNew,
-              y: offsetTop + cardHeight - 100,
+              y: offsetTop + cardHeight - 80, // Match the value
               opacity: 1,
               zIndex: 40,
               ease,
@@ -304,12 +322,15 @@ const TravelDestinationSlider = () => {
       });
     };
 
-    // Animation loop
+    // Animation loop with 5-second delay
     const loop = async () => {
       await animate(".indicator", 2, { x: 0 });
       await animate(".indicator", 0.8, { x: window.innerWidth, delay: 0.3 });
       gsap.set(".indicator", { x: -window.innerWidth });
       await step();
+      
+      // Wait for 5 seconds before next slide
+      await new Promise(resolve => setTimeout(resolve, 5000));
       loop();
     };
 
@@ -345,10 +366,17 @@ const TravelDestinationSlider = () => {
 
       const cardContents = data.map((item, index) =>
         `<div class="card-content" id="card-content-${index}">
-          <div class="content-start"></div>
-          <div class="content-place">${item.place}</div>
-          <div class="content-title-1">${item.title}</div>
-          <div class="content-title-2">${item.title2}</div>
+          <div class="content-overlay"></div>
+          <div class="content-wrapper">
+            <div class="content-place">${item.place}</div>
+            <div class="content-title-1">${item.title}</div>
+            <div class="content-title-2">${item.title2}</div>
+            <div class="content-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
+                <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zM8.547 4.505a8.25 8.25 0 1011.672 8.214l-.5-.5a2.25 2.25 0 00-3.182 0l-.908.909a2.25 2.25 0 01-3.182 0l-.908-.909a2.25 2.25 0 00-3.182 0l-.5.5zM12 6.75a.75.75 0 01.75.75v6a.75.75 0 01-1.5 0v-6A.75.75 0 0112 6.75z" clip-rule="evenodd" />
+              </svg>
+            </div>
+          </div>
         </div>`
       ).join('');
 
@@ -363,8 +391,6 @@ const TravelDestinationSlider = () => {
       start();
     }
 
-    // Handle arrow clicks
-
     // Cleanup on unmount
     return () => {
       document.querySelector('.arrow-right')?.removeEventListener('click', () => { });
@@ -373,7 +399,7 @@ const TravelDestinationSlider = () => {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-gray-900 text-white overflow-hidden font-sans ">
+    <div className="relative min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white overflow-hidden font-sans">
       <div className="indicator"></div>
 
       <div id="demo" ref={demoRef}></div>
@@ -402,7 +428,7 @@ const TravelDestinationSlider = () => {
               />
             </svg>
           </button>
-          <button className="discover">Discover Location</button>
+          <button className="discover" onClick={handleDiscoverClick}>Discover Location</button>
         </div>
       </div>
 
@@ -410,7 +436,7 @@ const TravelDestinationSlider = () => {
         <div className="place-box">
           <div className="text">Switzerland Alps</div>
         </div>
-        <div className="title-box-1"><div className="title-1">SAINT </div></div>
+        <div className="title-box-1"><div className="title-1">SAINT</div></div>
         <div className="title-box-2"><div className="title-2">ANTONIEN</div></div>
         <div className="desc">
           Tucked away in the Switzerland Alps, Saint Antönien offers an idyllic retreat for those seeking tranquility and adventure alike. It's a hidden gem for backcountry skiing in winter and boasts lush trails for hiking and mountain biking during the warmer months.
@@ -430,7 +456,7 @@ const TravelDestinationSlider = () => {
               />
             </svg>
           </button>
-          <button className="discover">Discover Location</button>
+          <button className="discover" onClick={handleDiscoverClick}>Discover Location</button>
         </div>
       </div>
 
@@ -451,6 +477,8 @@ const TravelDestinationSlider = () => {
         :root {
           --primary-color: #ecad29;
           --text-color: #FFFFFFDD;
+          --card-bg: rgba(0, 0, 0, 0.5);
+          --hover-bg: rgba(0, 0, 0, 0.7);
         }
 
         .card {
@@ -459,7 +487,15 @@ const TravelDestinationSlider = () => {
           top: 0;
           background-position: center;
           background-size: cover;
-          box-shadow: 6px 6px 10px 2px rgba(0, 0, 0, 0.6);
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+          transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+          border-radius: 16px;
+          overflow: hidden;
+        }
+
+        .card:hover {
+          transform: scale(1.03) translateY(-5px);
+          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
         }
 
         #btn {
@@ -473,48 +509,110 @@ const TravelDestinationSlider = () => {
           position: absolute;
           left: 0;
           top: 0;
+          width: 100%;
+          height: 100%;
           color: var(--text-color);
-          padding-left: 16px;
+          transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-end;
+        }
+
+        .content-overlay {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0) 100%);
+          opacity: 0.8;
+          transition: opacity 0.3s ease;
+        }
+
+        .content-wrapper {
+          position: relative;
+          z-index: 1;
+          padding: 1.5rem;
+          transform: translateY(0);
+          transition: transform 0.3s ease;
+        }
+
+        .card:hover .content-overlay {
+          opacity: 0.9;
+        }
+
+        .card:hover .content-wrapper {
+          transform: translateY(-5px);
         }
 
         .content-place {
-          margin-top: 6px;
-          font-size: 13px;
+          font-size: 11px;
           font-weight: 500;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+          margin-bottom: 4px;
+          opacity: 0.9;
         }
 
         .content-title-1,
         .content-title-2 {
           font-weight: 600;
-          font-size: 20px;
+          font-size: 16px;
           color: #ffffff;
           font-family: "Oswald", sans-serif;
+          text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+          line-height: 1.2;
         }
 
-        .content-start {
-          width: 30px;
-          height: 5px;
-          border-radius: 99px;
-          background-color: var(--text-color);
+        .content-icon {
+          position: absolute;
+          bottom: 12px;
+          right: 12px;
+          color: var(--primary-color);
+          opacity: 0.8;
+          width: 18px;
+          height: 18px;
+          transition: all 0.3s ease;
+        }
+
+        .card:hover .content-icon {
+          transform: scale(1.1);
+          opacity: 1;
         }
 
         .details {
           z-index: 22;
           position: absolute;
-          top: 240px;
-          left: 60px;
+          top: 50%;
+          left: 5%;
+          transform: translateY(-50%);
+          width: 90%;
+          max-width: 450px;
+          background: rgba(0, 0, 0, 0.7);
+          // backdrop-filter: blur(20px);
+          padding: clamp(1.25rem, 3vw, 2.5rem);
+          border-radius: clamp(15px, 2vw, 30px);
+          box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .details:hover {
+          transform: translateY(-50%) translateY(-5px);
+          box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
         }
 
         .details .place-box {
-          height: 46px;
+          height: clamp(32px, 4vw, 40px);
           overflow: hidden;
         }
 
         .details .place-box .text {
-          padding-top: 16px;
-          font-size: 20px;
+          padding-top: clamp(8px, 1.5vw, 12px);
+          font-size: clamp(14px, 1.5vw, 18px);
           position: relative;
           color: var(--text-color);
+          letter-spacing: 0.5px;
         }
 
         .details .place-box .text:before {
@@ -523,61 +621,95 @@ const TravelDestinationSlider = () => {
           position: absolute;
           content: "";
           width: 30px;
-          height: 4px;
+          height: 3px;
           border-radius: 99px;
-          background-color: white;
+          background: linear-gradient(90deg, var(--primary-color), #ffd700);
         }
 
         .details .title-1,
         .details .title-2 {
-          font-weight: 600;
-          font-size: 72px;
-          color: var(--text-color);
-          font-family: "Oswald", sans-serif;
-        }
-
-        .details .title-box-1,
-        .details .title-box-2 {
-          margin-top: 2px;
-          height: 100px;
-          color: var(--text-color);
-          overflow: hidden;
+          font-size: clamp(32px, 4vw, 48px);
+          background: linear-gradient(90deg, #ffffff, #e0e0e0);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          text-shadow: none;
+          line-height: 1.2;
         }
 
         .details > .desc {
-          margin-top: 16px;
-          width: 500px;
-          color: var(--text-color);
+          width: 100%;
+          max-width: 380px;
+          font-size: clamp(12px, 1.2vw, 14px);
+          line-height: 1.6;
+          color: rgba(255, 255, 255, 0.9);
+          margin-top: clamp(0.75rem, 2vw, 1rem);
         }
 
         .details > .cta {
-          width: 500px;
-          margin-top: 24px;
+          width: 100%;
+          max-width: 380px;
+          margin-top: clamp(1.5rem, 3vw, 2rem);
           display: flex;
           align-items: center;
+          gap: clamp(0.5rem, 1.5vw, 1rem);
         }
 
         .details > .cta > .bookmark {
+          width: clamp(35px, 4vw, 45px);
+          height: clamp(35px, 4vw, 45px);
           border: none;
-          background-color: var(--primary-color);
-          width: 36px;
-          height: 36px;
-          border-radius: 99px;
+          background: linear-gradient(135deg, var(--primary-color), #ffd700);
+          border-radius: 50%;
           color: white;
           display: grid;
           place-items: center;
+          transition: all 0.3s ease;
+          box-shadow: 0 4px 15px rgba(236, 173, 41, 0.3);
+        }
+
+        .details > .cta > .bookmark:hover {
+          transform: scale(1.1) rotate(5deg);
+          box-shadow: 0 6px 20px rgba(236, 173, 41, 0.4);
         }
 
         .details > .cta > .discover {
-          border: 1px solid #ffffff;
-          background-color: transparent;
-          height: 36px;
-          border-radius: 99px;
+          height: clamp(35px, 4vw, 45px);
+          padding: 0 clamp(20px, 3vw, 32px);
+          font-size: clamp(12px, 1.2vw, 14px);
+          border: 2px solid rgba(255, 255, 255, 0.8);
+          background: transparent;
+          border-radius: 50px;
           color: #ffffff;
-          padding: 4px 24px;
-          font-size: 12px;
-          margin-left: 16px;
           text-transform: uppercase;
+          letter-spacing: 1.5px;
+          transition: all 0.3s ease;
+          font-weight: 600;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .details > .cta > .discover:before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: linear-gradient(90deg, var(--primary-color), #ffd700);
+          opacity: 0;
+          transition: opacity 0.3s ease;
+          z-index: -1;
+        }
+
+        .details > .cta > .discover:hover {
+          border-color: transparent;
+          color: #000;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .details > .cta > .discover:hover:before {
+          opacity: 1;
         }
 
         .indicator {
@@ -585,16 +717,19 @@ const TravelDestinationSlider = () => {
           left: 0;
           right: 0;
           top: 0;
-          height: 5px;
+          height: 4px;
           z-index: 60;
-          background-color: var(--primary-color);
+          background: linear-gradient(90deg, var(--primary-color), #ffd700);
         }
 
         .pagination {
           position: absolute;
           left: 0px;
           top: 0px;
-          display: inline-flex;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 15px;
         }
 
         .pagination > .arrow {
@@ -602,24 +737,33 @@ const TravelDestinationSlider = () => {
           width: 50px;
           height: 50px;
           border-radius: 999px;
-          border: 2px solid #ffffff55;
+          border: 2px solid rgba(255, 255, 255, 0.2);
           display: grid;
           place-items: center;
+          transition: all 0.3s ease;
+          background: rgba(0, 0, 0, 0.3);
+          backdrop-filter: blur(4px);
+        }
+
+        .pagination > .arrow:hover {
+          background: rgba(255, 255, 255, 0.1);
+          border-color: rgba(255, 255, 255, 0.4);
+          transform: translateY(-2px);
         }
 
         .pagination > .arrow:nth-child(2) {
-          margin-left: 20px;
+          margin-left: 0;
         }
 
         .pagination > .arrow svg {
           width: 24px;
           height: 24px;
           stroke-width: 2;
-          color: #ffffff99;
+          color: #ffffff;
         }
 
         .pagination .progress-sub-container {
-          margin-left: 24px;
+          margin-left: 0;
           z-index: 60;
           width: 500px;
           height: 50px;
@@ -629,19 +773,23 @@ const TravelDestinationSlider = () => {
 
         .pagination .progress-sub-container .progress-sub-background {
           width: 500px;
-          height: 3px;
-          background-color: #ffffff33;
+          height: 4px;
+          background-color: rgba(255, 255, 255, 0.1);
+          border-radius: 2px;
+          overflow: hidden;
         }
 
         .pagination .progress-sub-container .progress-sub-background .progress-sub-foreground {
-          height: 3px;
-          background-color: var(--primary-color);
+          height: 4px;
+          background: linear-gradient(90deg, var(--primary-color), #ffd700);
+          border-radius: 2px;
+          transition: width 0.3s ease;
         }
 
         .pagination .slide-numbers {
-          width: 50px;
-          height: 50px;
-          overflow: hidden;
+          width: 100%;
+          display: flex;
+          justify-content: flex-start;
           z-index: 60;
           position: relative;
         }
@@ -649,14 +797,17 @@ const TravelDestinationSlider = () => {
         .pagination .slide-numbers .item {
           width: 50px;
           height: 50px;
-          position: absolute;
+          position: relative;
           color: white;
-          top: 0;
-          left: 0;
           display: grid;
           place-items: center;
-          font-size: 32px;
+          font-size: 24px;
           font-weight: bold;
+          background: rgba(0, 0, 0, 0.3);
+          backdrop-filter: blur(4px);
+          border-radius: 25px;
+          border: 2px solid rgba(255, 255, 255, 0.2);
+          margin-right: 10px;
         }
 
         .cover {
@@ -665,8 +816,69 @@ const TravelDestinationSlider = () => {
           top: 0;
           width: 100vw;
           height: 100vh;
-          background-color: #fff;
+          background: linear-gradient(45deg, #1a1a1a, #2a2a2a);
           z-index: 100;
+        }
+
+        @media (max-width: 768px) {
+          .details {
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 400px;
+            padding: clamp(1rem, 3vw, 1.5rem);
+          }
+
+          .details:hover {
+            transform: translate(-50%, -50%) translateY(-5px);
+          }
+
+          .details > .cta {
+            flex-direction: column;
+            gap: 12px;
+          }
+
+          .details > .cta > .discover {
+            width: 100%;
+            margin-left: 0;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .details {
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 85%;
+            max-width: 320px;
+            padding: clamp(0.75rem, 2vw, 1rem);
+          }
+
+          .details:hover {
+            transform: translate(-50%, -50%) translateY(-5px);
+          }
+        }
+
+        @media (max-height: 600px) {
+          .details {
+            top: 50%;
+            padding: clamp(0.75rem, 2vw, 1.25rem);
+          }
+
+          .details .title-1,
+          .details .title-2 {
+            font-size: clamp(28px, 3vw, 36px);
+          }
+
+          .details > .desc {
+            margin-top: 0.5rem;
+            line-height: 1.4;
+          }
+
+          .details > .cta {
+            margin-top: 1rem;
+          }
         }
       `}</style>
     </div>

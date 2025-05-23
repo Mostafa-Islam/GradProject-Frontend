@@ -1,213 +1,69 @@
 // src/assets/components/VisitedCountriesMap.jsx
-import React, { useEffect, useRef } from 'react';
-import { Paper, Typography, Box } from '@mui/material';
+import React, { useEffect, useRef, useState } from 'react';
+import { Paper, Typography, Box, TextField, Autocomplete } from '@mui/material';
 
-// Helper function to get country name from country code
-function getCountryName(code) {
-  const countries = {
-  "AF": "Afghanistan",
-  "AL": "Albania",
-  "DZ": "Algeria",
-  "AD": "Andorra",
-  "AO": "Angola",
-  "AG": "Antigua and Barbuda",
-  "AR": "Argentina",
-  "AM": "Armenia",
-  "AU": "Australia",
-  "AT": "Austria",
-  "AZ": "Azerbaijan",
-  "BS": "Bahamas",
-  "BH": "Bahrain",
-  "BD": "Bangladesh",
-  "BB": "Barbados",
-  "BY": "Belarus",
-  "BE": "Belgium",
-  "BZ": "Belize",
-  "BJ": "Benin",
-  "BT": "Bhutan",
-  "BO": "Bolivia",
-  "BA": "Bosnia and Herzegovina",
-  "BW": "Botswana",
-  "BR": "Brazil",
-  "BN": "Brunei",
-  "BG": "Bulgaria",
-  "BF": "Burkina Faso",
-  "BI": "Burundi",
-  "CV": "Cabo Verde",
-  "KH": "Cambodia",
-  "CM": "Cameroon",
-  "CA": "Canada",
-  "CF": "Central African Republic",
-  "TD": "Chad",
-  "CL": "Chile",
-  "CN": "China",
-  "CO": "Colombia",
-  "KM": "Comoros",
-  "CG": "Congo (Brazzaville)",
-  "CD": "Congo (Kinshasa)",
-  "CR": "Costa Rica",
-  "HR": "Croatia",
-  "CU": "Cuba",
-  "CY": "Cyprus",
-  "CZ": "Czech Republic",
-  "DK": "Denmark",
-  "DJ": "Djibouti",
-  "DM": "Dominica",
-  "DO": "Dominican Republic",
-  "EC": "Ecuador",
-  "EG": "Egypt",
-  "SV": "El Salvador",
-  "GQ": "Equatorial Guinea",
-  "ER": "Eritrea",
-  "EE": "Estonia",
-  "SZ": "Eswatini",
-  "ET": "Ethiopia",
-  "FJ": "Fiji",
-  "FI": "Finland",
-  "FR": "France",
-  "GA": "Gabon",
-  "GM": "Gambia",
-  "GE": "Georgia",
-  "DE": "Germany",
-  "GH": "Ghana",
-  "GR": "Greece",
-  "GD": "Grenada",
-  "GT": "Guatemala",
-  "GN": "Guinea",
-  "GW": "Guinea-Bissau",
-  "GY": "Guyana",
-  "HT": "Haiti",
-  "HN": "Honduras",
-  "HU": "Hungary",
-  "IS": "Iceland",
-  "IN": "India",
-  "ID": "Indonesia",
-  "IR": "Iran",
-  "IQ": "Iraq",
-  "IE": "Ireland",
-  "IL": "Israel",
-  "IT": "Italy",
-  "JM": "Jamaica",
-  "JP": "Japan",
-  "JO": "Jordan",
-  "KZ": "Kazakhstan",
-  "KE": "Kenya",
-  "KI": "Kiribati",
-  "KP": "North Korea",
-  "KR": "South Korea",
-  "XK": "Kosovo",
-  "KW": "Kuwait",
-  "KG": "Kyrgyzstan",
-  "LA": "Laos",
-  "LV": "Latvia",
-  "LB": "Lebanon",
-  "LS": "Lesotho",
-  "LR": "Liberia",
-  "LY": "Libya",
-  "LI": "Liechtenstein",
-  "LT": "Lithuania",
-  "LU": "Luxembourg",
-  "MG": "Madagascar",
-  "MW": "Malawi",
-  "MY": "Malaysia",
-  "MV": "Maldives",
-  "ML": "Mali",
-  "MT": "Malta",
-  "MH": "Marshall Islands",
-  "MR": "Mauritania",
-  "MU": "Mauritius",
-  "MX": "Mexico",
-  "FM": "Micronesia",
-  "MD": "Moldova",
-  "MC": "Monaco",
-  "MN": "Mongolia",
-  "ME": "Montenegro",
-  "MA": "Morocco",
-  "MZ": "Mozambique",
-  "MM": "Myanmar",
-  "NA": "Namibia",
-  "NR": "Nauru",
-  "NP": "Nepal",
-  "NL": "Netherlands",
-  "NZ": "New Zealand",
-  "NI": "Nicaragua",
-  "NE": "Niger",
-  "NG": "Nigeria",
-  "MK": "North Macedonia",
-  "NO": "Norway",
-  "OM": "Oman",
-  "PK": "Pakistan",
-  "PW": "Palau",
-  "PA": "Panama",
-  "PG": "Papua New Guinea",
-  "PY": "Paraguay",
-  "PE": "Peru",
-  "PH": "Philippines",
-  "PL": "Poland",
-  "PT": "Portugal",
-  "QA": "Qatar",
-  "RO": "Romania",
-  "RU": "Russia",
-  "RW": "Rwanda",
-  "KN": "Saint Kitts and Nevis",
-  "LC": "Saint Lucia",
-  "VC": "Saint Vincent and the Grenadines",
-  "WS": "Samoa",
-  "SM": "San Marino",
-  "ST": "Sao Tome and Principe",
-  "SA": "Saudi Arabia",
-  "SN": "Senegal",
-  "RS": "Serbia",
-  "SC": "Seychelles",
-  "SL": "Sierra Leone",
-  "SG": "Singapore",
-  "SK": "Slovakia",
-  "SI": "Slovenia",
-  "SB": "Solomon Islands",
-  "SO": "Somalia",
-  "ZA": "South Africa",
-  "SS": "South Sudan",
-  "ES": "Spain",
-  "LK": "Sri Lanka",
-  "SD": "Sudan",
-  "SR": "Suriname",
-  "SE": "Sweden",
-  "CH": "Switzerland",
-  "SY": "Syria",
-  "TW": "Taiwan",
-  "TJ": "Tajikistan",
-  "TZ": "Tanzania",
-  "TH": "Thailand",
-  "TL": "Timor-Leste",
-  "TG": "Togo",
-  "TO": "Tonga",
-  "TT": "Trinidad and Tobago",
-  "TN": "Tunisia",
-  "TR": "Turkey",
-  "TM": "Turkmenistan",
-  "TV": "Tuvalu",
-  "UG": "Uganda",
-  "UA": "Ukraine",
-  "AE": "United Arab Emirates",
-  "GB": "United Kingdom",
-  "US": "United States",
-  "UY": "Uruguay",
-  "UZ": "Uzbekistan",
-  "VU": "Vanuatu",
-  "VA": "Vatican City",
-  "VE": "Venezuela",
-  "VN": "Vietnam",
-  "YE": "Yemen",
-  "ZM": "Zambia",
-  "ZW": "Zimbabwe"
-}
-;
-  
-  return countries[code] || code;
-}
+// Define the countries object globally or at component level for easy access
+const ALL_COUNTRIES_DATA = {
+  "AF": "Afghanistan", "AL": "Albania", "DZ": "Algeria", "AD": "Andorra", "AO": "Angola",
+  "AG": "Antigua and Barbuda", "AR": "Argentina", "AM": "Armenia", "AU": "Australia", "AT": "Austria",
+  "AZ": "Azerbaijan", "BS": "Bahamas", "BH": "Bahrain", "BD": "Bangladesh", "BB": "Barbados",
+  "BY": "Belarus", "BE": "Belgium", "BZ": "Belize", "BJ": "Benin", "BT": "Bhutan",
+  "BO": "Bolivia", "BA": "Bosnia and Herzegovina", "BW": "Botswana", "BR": "Brazil", "BN": "Brunei",
+  "BG": "Bulgaria", "BF": "Burkina Faso", "BI": "Burundi", "CV": "Cabo Verde", "KH": "Cambodia",
+  "CM": "Cameroon", "CA": "Canada", "CF": "Central African Republic", "TD": "Chad", "CL": "Chile",
+  "CN": "China", "CO": "Colombia", "KM": "Comoros", "CG": "Congo (Brazzaville)", "CD": "Congo (Kinshasa)",
+  "CR": "Costa Rica", "HR": "Croatia", "CU": "Cuba", "CY": "Cyprus", "CZ": "Czech Republic",
+  "DK": "Denmark", "DJ": "Djibouti", "DM": "Dominica", "DO": "Dominican Republic", "EC": "Ecuador",
+  "EG": "Egypt", "SV": "El Salvador", "GQ": "Equatorial Guinea", "ER": "Eritrea", "EE": "Estonia",
+  "SZ": "Eswatini", "ET": "Ethiopia", "FJ": "Fiji", "FI": "Finland", "FR": "France",
+  "GA": "Gabon", "GL": "Greenland", "GM": "Gambia", "GE": "Georgia", "DE": "Germany",
+  "GH": "Ghana", "GR": "Greece", "GD": "Grenada", "GT": "Guatemala", "GN": "Guinea",
+  "GW": "Guinea-Bissau", "GY": "Guyana", "HT": "Haiti", "HN": "Honduras", "HU": "Hungary",
+  "IS": "Iceland", "IN": "India", "ID": "Indonesia", "IR": "Iran", "IQ": "Iraq",
+  "IE": "Ireland", "IL": "Israel", "IT": "Italy", "JM": "Jamaica", "JP": "Japan",
+  "JO": "Jordan", "KZ": "Kazakhstan", "KE": "Kenya", "KI": "Kiribati", "KP": "North Korea",
+  "KR": "South Korea", "XK": "Kosovo", "KW": "Kuwait", "KG": "Kyrgyzstan", "LA": "Laos",
+  "LV": "Latvia", "LB": "Lebanon", "LS": "Lesotho", "LR": "Liberia", "LY": "Libya",
+  "LI": "Liechtenstein", "LT": "Lithuania", "LU": "Luxembourg", "MG": "Madagascar", "MW": "Malawi",
+  "MY": "Malaysia", "MV": "Maldives", "ML": "Mali", "MT": "Malta", "MH": "Marshall Islands",
+  "MR": "Mauritania", "MU": "Mauritius", "MX": "Mexico", "FM": "Micronesia", "MD": "Moldova",
+  "MC": "Monaco", "MN": "Mongolia", "ME": "Montenegro", "MA": "Morocco", "MZ": "Mozambique",
+  "MM": "Myanmar", "NA": "Namibia", "NR": "Nauru", "NP": "Nepal", "NL": "Netherlands",
+  "NZ": "New Zealand", "NI": "Nicaragua", "NE": "Niger", "NG": "Nigeria", "MK": "North Macedonia",
+  "NO": "Norway", "OM": "Oman", "PK": "Pakistan", "PW": "Palau", "PA": "Panama",
+  "PG": "Papua New Guinea", "PY": "Paraguay", "PE": "Peru", "PH": "Philippines", "PL": "Poland",
+  "PT": "Portugal", "QA": "Qatar", "RO": "Romania", "RU": "Russia", "RW": "Rwanda",
+  "KN": "Saint Kitts and Nevis", "LC": "Saint Lucia", "VC": "Saint Vincent and the Grenadines", "WS": "Samoa",
+  "SM": "San Marino", "ST": "Sao Tome and Principe", "SA": "Saudi Arabia", "SN": "Senegal",
+  "RS": "Serbia", "SC": "Seychelles", "SL": "Sierra Leone", "SG": "Singapore", "SK": "Slovakia",
+  "SI": "Slovenia", "SB": "Solomon Islands", "SO": "Somalia", "ZA": "South Africa", "SS": "South Sudan",
+  "ES": "Spain", "LK": "Sri Lanka", "SD": "Sudan", "SR": "Suriname", "SE": "Sweden",
+  "CH": "Switzerland", "SY": "Syria", "TW": "Taiwan", "TJ": "Tajikistan", "TZ": "Tanzania",
+  "TH": "Thailand", "TL": "Timor-Leste", "TG": "Togo", "TO": "Tonga", "TT": "Trinidad and Tobago",
+  "TN": "Tunisia", "TR": "Turkey", "TM": "Turkmenistan", "TV": "Tuvalu", "UG": "Uganda",
+  "UA": "Ukraine", "AE": "United Arab Emirates", "GB": "United Kingdom", "US": "United States",
+  "UY": "Uruguay", "UZ": "Uzbekistan", "VU": "Vanuatu", "VA": "Vatican City", "VE": "Venezuela",
+  "VN": "Vietnam", "YE": "Yemen", "ZM": "Zambia", "ZW": "Zimbabwe"
+};
 
-const VisitedCountriesMap = ({ visitedCountries }) => {
+
+const VisitedCountriesMap = ({ visitedCountries, onAddCountry, onRemoveCountry }) => {
   const svgRef = useRef(null);
+  // State to control the selected item object from Autocomplete
+  const [selectedCountryInput, setSelectedCountryInput] = useState(null);
+  // State to control the text input value of the Autocomplete
+  const [autocompleteInputValue, setAutocompleteInputValue] = useState('');
+
+  // Helper function to get country name from country code
+  const getCountryName = (code) => {
+    return ALL_COUNTRIES_DATA[code] || code;
+  };
+
+  // Prepare options for the Autocomplete component from ALL_COUNTRIES_DATA
+  const countryAutocompleteOptions = Object.keys(ALL_COUNTRIES_DATA).map(code => ({
+    code,
+    name: ALL_COUNTRIES_DATA[code]
+  }));
 
   // Effect to color visited countries when component mounts or visitedCountries changes
   useEffect(() => {
@@ -215,28 +71,41 @@ const VisitedCountriesMap = ({ visitedCountries }) => {
     if (svgRef.current) {
       const paths = svgRef.current.querySelectorAll('path');
       paths.forEach(path => {
-        path.style.fill = '#D6D6DA'; // Default gray color
+        // Use theme-based colors
+        path.style.fill = 'var(--map-background, #D6D6DA)'; // Default color with CSS variable
+        path.style.cursor = 'pointer';
+        path.onclick = () => {
+          const countryCode = path.id;
+          if (visitedCountries.includes(countryCode)) {
+            onRemoveCountry(countryCode);
+          } else {
+            onAddCountry(countryCode);
+          }
+        };
       });
 
       // Then color the visited countries
       visitedCountries.forEach(code => {
         const countryElement = document.getElementById(code);
         if (countryElement) {
-          countryElement.style.fill = '#2196f3'; // Blue color for visited countries
+          countryElement.style.fill = 'var(--map-highlight, #2196f3)'; // Highlight color with CSS variable
         }
       });
     }
-  }, [visitedCountries]);
+  }, [visitedCountries, onAddCountry, onRemoveCountry]);
 
   return (
-    <Paper 
-      elevation={1} 
-      sx={{ 
-        p: 2, 
-        borderRadius: 3, 
+    <Paper
+      elevation={1}
+      sx={{
+        p: 2,
+        borderRadius: 3,
         height: 'auto',
         overflow: 'hidden',
-        bgcolor: '#f8f9fa',
+        backgroundColor: (theme) => theme.palette.mode === 'dark' ? '#1e1e1e' : theme.palette.background.paper,
+        color: 'text.primary',
+        '--map-background': (theme) => theme.palette.mode === 'dark' ? '#2d2d2d' : '#D6D6DA',
+        '--map-highlight': (theme) => theme.palette.mode === 'dark' ? '#64b5f6' : '#2196f3',
       }}
     >
       <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
@@ -245,17 +114,103 @@ const VisitedCountriesMap = ({ visitedCountries }) => {
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
         Visited {visitedCountries.length} countries so far
       </Typography>
-      
-      {/* SVG World Map */}
-      <Box 
+
+      {/* Country Search Input */}
+      {/* Centering: Added mx: 'auto' to the Box */}
+      <Box sx={{ mb: 3, maxWidth: '300px', mx: 'auto' }}>
+        <Autocomplete
+          options={countryAutocompleteOptions}
+          getOptionLabel={(option) => option.name}
+          // --- BEGIN changes for clearing search bar ---
+          value={selectedCountryInput} // The selected value object (null to clear selection)
+          inputValue={autocompleteInputValue} // The string value in the text input
+          onInputChange={(event, newInputValue) => {
+            setAutocompleteInputValue(newInputValue); // Update the text input state as user types
+          }}
+          onChange={(event, newValue) => {
+            if (newValue) {
+              const countryCode = newValue.code;
+              // Original logic: toggle add/remove
+              if (visitedCountries.includes(countryCode)) {
+                onRemoveCountry(countryCode);
+              } else {
+                onAddCountry(countryCode);
+              }
+            }
+            // Clear the Autocomplete's internal selection and the text input
+            setSelectedCountryInput(null);
+            setAutocompleteInputValue('');
+          }}
+          // --- END changes for clearing search bar ---
+          filterOptions={(options, { inputValue }) => {
+            const searchTerm = inputValue.toLowerCase();
+            return options.filter(option =>
+              option.name.toLowerCase().includes(searchTerm)
+            );
+          }}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="Add a country"
+              variant="outlined"
+              size="small"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  bgcolor: 'background.paper',
+                  '& fieldset': {
+                    borderColor: 'rgba(0, 0, 0, 0.23)',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: 'primary.main',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: 'primary.main',
+                  },
+                },
+                '& .MuiInputLabel-root': {
+                  color: 'text.secondary',
+                  '&.Mui-focused': {
+                    color: 'primary.main',
+                  },
+                },
+                '& .MuiAutocomplete-popupIndicator': {
+                  color: 'text.secondary',
+                },
+                '& .MuiAutocomplete-clearIndicator': {
+                  color: 'text.secondary',
+                },
+              }}
+            />
+          )}
+          renderOption={(props, option) => (
+            <li {...props} style={{
+              padding: '8px 16px',
+              fontSize: '0.875rem',
+              // Retained original hover style
+              '&:hover': {
+                backgroundColor: 'rgba(0, 0, 0, 0.04)',
+              }
+            }}>
+              {option.name}
+            </li>
+          )}
+          openOnFocus
+          clearOnBlur={false} // Managed manually by inputValue/onInputChange
+          disableClearable={false}
+        />
+      </Box>
+
+               {/* SVG World Map */}
+               <Box 
         sx={{ 
           width: '100%', 
           height: 'auto',
           mb: 3,
-          border: '1px solid #e0e0e0',
+          border: '1px solid',
+          borderColor: (theme) => theme.palette.mode === 'dark' ? '#424242' : '#e0e0e0',
           borderRadius: 2,
           overflow: 'hidden',
-          bgcolor: '#f5f5f5'
+          bgcolor: (theme) => theme.palette.mode === 'dark' ? '#1e1e1e' : '#f5f5f5'
         }}
       >
         <svg 
@@ -620,27 +575,30 @@ const VisitedCountriesMap = ({ visitedCountries }) => {
         d="M567.105,489.207L568.429,490.466L569.142,492.868L568.664,493.636L568.101,495.938L568.639,498.299L567.757,499.292L566.906,501.951L568.38,502.695L559.872,505.065L560.138,507.12L558.014,507.516L556.417,508.67L556.076,509.676L555.073,509.904L552.634,512.299L551.082,514.192L550.135,514.26L549.224,513.922L546.09,513.602L545.586,513.383L545.565,513.141L544.458,512.482L542.641,512.314L540.345,512.978L538.515,511.155L536.623,508.778L536.752,499.62L542.591,499.656L542.352,498.67L542.77,497.602L542.277,496.266L542.596,494.887L542.299,494.006L543.267,494.077L543.427,494.96L544.741,494.891L546.521,495.153L547.458,496.444L549.704,496.841L551.418,495.943L552.047,497.435L554.196,497.833L555.229,499.049L556.38,500.622L558.526,500.646L558.292,497.566L557.522,498.084L555.562,496.976L554.805,496.469L555.152,493.618L555.65,490.267L555.022,489.021L555.821,487.222L556.573,486.885L560.339,486.41L561.443,486.696L562.615,487.413L563.732,487.885L565.514,488.359z" />
       <path id="ZW" title="Zimbabwe"
         d="M562.709,526.998L561.219,526.697L560.274,527.059L558.917,526.548L557.776,526.516L555.989,525.158L553.821,524.698L552.996,522.803L552.989,521.752L551.788,521.432L548.615,518.177L547.733,516.471L547.169,515.946L546.09,513.602L549.224,513.922L550.135,514.26L551.082,514.192L552.634,512.299L555.073,509.904L556.076,509.676L556.417,508.67L558.014,507.516L560.138,507.12L560.319,508.2L562.658,508.142L563.957,508.754L564.562,509.472L565.896,509.683L567.353,510.617L567.359,514.312L566.813,516.347L566.692,518.55L567.143,519.426L566.826,521.172L566.402,521.443L565.663,523.593z" />
-    </svg>
-    </Box>
-      
+      </svg>
+      </Box>
+
+
       {/* Country list */}
       <Box>
         <Typography variant="subtitle1" fontWeight="500" sx={{ mb: 2 }}>
           My Travel List
         </Typography>
-        
-        <Box 
-          sx={{ 
-            display: 'flex', 
-            flexWrap: 'wrap', 
+
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
             gap: 1.5,
             mb: 2
           }}
         >
+          {/* Reverted to original rendering of country tags, no empty message added */}
           {visitedCountries.map(country => (
             <Box
               key={country}
               component="span"
+              onClick={() => onRemoveCountry(country)}
               sx={{
                 display: 'inline-block',
                 py: 0.5,
@@ -650,7 +608,12 @@ const VisitedCountriesMap = ({ visitedCountries }) => {
                 borderRadius: 1,
                 fontSize: '0.875rem',
                 fontWeight: 500,
-                border: '1px solid #bbdefb'
+                border: '1px solid #bbdefb',
+                cursor: 'pointer',
+                '&:hover': {
+                  bgcolor: '#bbdefb',
+                  color: '#1976d2',
+                }
               }}
             >
               {getCountryName(country)}
@@ -658,6 +621,8 @@ const VisitedCountriesMap = ({ visitedCountries }) => {
           ))}
         </Box>
       </Box>
+
+
     </Paper>
   );
 };

@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Feed from './pages/Feed/Feed';
 import Profile from './pages/Profile/Profile';
 import SavedPosts from './pages/SavedPosts/SavedPosts';
-import Search from './pages/Search/Search';
+import SearchPage from './pages/Search/SearchPage';
 import { PostProvider } from './context/PostContext';
 import { SavedPostProvider } from './context/SavedPostContext';
 import UserProvider from './context/UserContext';
@@ -36,7 +36,6 @@ function App() {
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/saved-posts" element={<SavedPosts />} />
                   <Route path="/search" element={<Search />} />
-                  <Route path="/discover" element={<CountryProfile />} />
                   {/* Add more routes as needed */}
                   {/* <Route path="*" element={<Navigate to="/feed" replace />} /> */}
                 </Routes>

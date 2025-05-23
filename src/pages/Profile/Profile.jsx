@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import '../../App.css';
 import ResponsiveAppBar from '../../components/ResponsiveAppBar';
 import PostCard from '../../components/Post';
@@ -37,7 +37,7 @@ I've been to over 25 countries and counting, with a love for exploring hidden ge
 };
 
 // Sample list of visited countries (ISO codes)
-const visitedCountries = [
+const initialVisitedCountries = [
   "EG", "US", "JP", "FR", "IT", "ES", "GB", "DE", "TH", "AU", "TR", "GR", "RU",
 ];
 
@@ -46,9 +46,20 @@ function Profile() {
   const { coverPhoto, updateCoverPhoto } = useUserContext();
   const theme = useTheme();
   const [activeTab, setActiveTab] = useState(0);
+  const [visitedCountries, setVisitedCountries] = useState(initialVisitedCountries);
 
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
+  };
+
+  const addVisitedCountry = (countryCode) => {
+    if (!visitedCountries.includes(countryCode)) {
+      setVisitedCountries([...visitedCountries, countryCode]);
+    }
+  };
+
+  const removeVisitedCountry = (countryCode) => {
+    setVisitedCountries(visitedCountries.filter(code => code !== countryCode));
   };
 
   // Filter posts for the current user
@@ -135,7 +146,15 @@ function Profile() {
         );
 
       case 3: // Visited Countries
-        return <VisitedCountriesMap visitedCountries={visitedCountries} />;
+        return (
+          <Box>
+            <VisitedCountriesMap 
+              visitedCountries={visitedCountries} 
+              onAddCountry={addVisitedCountry}
+              onRemoveCountry={removeVisitedCountry}
+            />
+          </Box>
+        );
 
       default:
         return null;
