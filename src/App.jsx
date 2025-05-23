@@ -10,6 +10,7 @@ import UserProvider from './context/UserContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ThemeProvider } from './context/ThemeContext';
 import CustomizeTrip from './pages/TripPlanner/CustomizeTrip.jsx'
+import TripPlanner from './pages/TripPlanner/response/trip-planner.tsx'
 import ResponsiveAppBar from './components/ResponsiveAppBar';
 // import ResponsiveAppBarOut from './components/ResponsiveAppBarOut';
 import Home from './pages/Home/Home.jsx';
@@ -24,12 +25,13 @@ function App() {
               <Router>
                 <ResponsiveAppBar />
                 {/* <ResponsiveAppBarOut /> */}
-                <Routes>
+                <Routes>                  
                   <Route path="/" element={<Navigate to="/Home/Home" replace />} />
                   <Route path="/Home/Home" element={<Home />} />
                   <Route path="/Auth/" element={<Home />} />
                   <Route path="/trending-trips" element={<Home />} />
                   <Route path="/trip-planner" element={<CustomizeTrip />} />
+                  <Route path="/trip-result" element={<TripPlanner />} />
                   <Route path="/feed" element={<Feed />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/saved-posts" element={<SavedPosts />} />
