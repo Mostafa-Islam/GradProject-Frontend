@@ -35,7 +35,10 @@ function App() {
                   <Route path="/feed" element={<Feed />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/saved-posts" element={<SavedPosts />} />
-                  <Route path="/search" element={<Search />} />
+                  <Route path="/search" element={<SearchPage />} />
+                  <Route path="/discover" element={<Discover />} />
+                  <Route path="/country" element={<CountryProfile />} />
+
                   {/* Add more routes as needed */}
                   {/* <Route path="*" element={<Navigate to="/feed" replace />} /> */}
                 </Routes>
