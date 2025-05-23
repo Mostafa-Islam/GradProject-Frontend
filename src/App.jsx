@@ -13,6 +13,8 @@ import CustomizeTrip from './pages/TripPlanner/CustomizeTrip.jsx'
 import ResponsiveAppBar from './components/ResponsiveAppBar';
 // import ResponsiveAppBarOut from './components/ResponsiveAppBarOut';
 import Home from './pages/Home/Home.jsx';
+import Discover from './components/Discover/Discover.jsx';
+import CountryProfile from './components/Country/Country.jsx';
 
 function App() {
   return (
@@ -25,8 +27,8 @@ function App() {
                 <ResponsiveAppBar />
                 {/* <ResponsiveAppBarOut /> */}
                 <Routes>
-                  <Route path="/" element={<Navigate to="/Home/Home" replace />} />
-                  <Route path="/Home/Home" element={<Home />} />
+                  <Route path="/" element={<Navigate to="/Home" replace />} />
+                  <Route path="/Home" element={<Home />} />
                   <Route path="/Auth/" element={<Home />} />
                   <Route path="/trending-trips" element={<Home />} />
                   <Route path="/trip-planner" element={<CustomizeTrip />} />
@@ -34,6 +36,7 @@ function App() {
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/saved-posts" element={<SavedPosts />} />
                   <Route path="/search" element={<Search />} />
+                  <Route path="/discover" element={<CountryProfile />} />
                   {/* Add more routes as needed */}
                   {/* <Route path="*" element={<Navigate to="/feed" replace />} /> */}
                 </Routes>
