@@ -100,11 +100,14 @@ export const tripService = {
         api.post('/trip/travel-info', travelData),
 
     createTrip: (tripData: any) =>
-        api.post('/trip/trips', tripData),
+        api.post('/trip/', tripData),
 
     getTrip: (tripId: number) =>
         api.get(`/trip/${tripId}`),
 
+    getUserTrips: (userId: number) =>
+        api.get(`/trip/user/${userId}`)
+    ,
     updateTrip: (tripId: number, tripData: any) =>
         api.put(`/trip/trips/${tripId}`, tripData),
 };

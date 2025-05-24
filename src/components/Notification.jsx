@@ -572,14 +572,14 @@ export default function NotificationIcon({ mode = "menu" }) {
       <NotificationDialog
         open={modalOpen}
         onClose={closeNotificationModal}
-        TransitionComponent={SlideTransition}
+        transitionComponent={SlideTransition}
         keepMounted
       >
         <Box sx={{ 
-          width: '680px', // Increased from 580px
-          maxWidth: '95%', // Increased from 90%
-          height: '85vh', // Increased from 75vh
-          maxHeight: '950px', // Increased from 850px
+          width: '680px',
+          maxWidth: '95%',
+          height: '85vh',
+          maxHeight: '950px',
           borderRadius: '16px',
           overflow: 'hidden',
           bgcolor: 'background.paper',

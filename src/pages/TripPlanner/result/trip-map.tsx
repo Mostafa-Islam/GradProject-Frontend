@@ -8,12 +8,13 @@ import "leaflet/dist/leaflet.css"
 import "leaflet-routing-machine/dist/leaflet-routing-machine.css"
 
 // Fix Leaflet marker icon issue
-const createMarkerIcon = (color: string, index: number) => {
+const createMarkerIcon = (color: string, index: number , opacity:number) => {
   return new L.DivIcon({
     className: "custom-marker-icon",
     html: `
       <div style="
         background-color: ${color};
+        opacity: ${opacity};
         width: 2rem;
         height: 2rem;
         display: flex;
@@ -443,8 +444,10 @@ export default function TripMap({
 
             // Different colors for different states
             let markerColor = "#94a3b8" // Default gray for other days
+            let markerOpacity = 0
             if (isCurrentDay) {
               markerColor = "#6366f1" // Primary color for current day
+              markerOpacity=1
               if (isSelected) {
                 markerColor = "#4338ca" // Darker primary for selected
               }
@@ -454,7 +457,7 @@ export default function TripMap({
               <LeafletMarker
                 key={marker.id}
                 position={marker.position}
-                icon={createMarkerIcon(markerColor, dayIndex)}
+                icon={createMarkerIcon(markerColor, dayIndex,markerOpacity)}
                 eventHandlers={{
                   click: () => {
                     onMarkerClick(marker.id)

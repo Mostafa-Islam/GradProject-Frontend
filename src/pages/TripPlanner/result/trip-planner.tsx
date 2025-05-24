@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, lazy, Suspense } from "react"
-import { useLocation } from "react-router-dom"
+import { useLocation, useParams } from "react-router-dom"
 // import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car } from "lucide-react"
 import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car, Luggage, Info, AlertTriangle, Save } from "lucide-react"
 import { Badge } from "../../../components/ui/badge"
@@ -34,6 +34,7 @@ interface Activity {
   parent_label: string;
   latitude: number;
   longitude: number;
+  image_url: string;
 }
 
 interface Day {
@@ -100,106 +101,171 @@ const TripMap = lazy(() => import("./trip-map"))
 
 export default function TripPlanner() {
   const location = useLocation();
-  const { tripDetails, tripPlan, destination } = (location.state as LocationState) || {};
-  
-  const [selectedDay, setSelectedDay] = useState(1)
-  const [selectedActivity, setSelectedActivity] = useState<number | null>(null)
-  const [isCountryModalOpen, setIsCountryModalOpen] = useState(false)
-  const [isPackingListModalOpen, setIsPackingListModalOpen] = useState(false)
-  const [routeInfos, setRouteInfos] = useState<RouteInfo[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const scriptLoadAttemptedRef = useRef(false)
+  const { id } = useParams();
+  const [isLoading, setIsLoading] = useState(true);
+  const [tripData, setTripData] = useState<LocationState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState(1);
+  const [selectedActivity, setSelectedActivity] = useState<number | null>(null);
+  const [isCountryModalOpen, setIsCountryModalOpen] = useState(false);
+  const [isPackingListModalOpen, setIsPackingListModalOpen] = useState(false);
+  const [routeInfos, setRouteInfos] = useState<RouteInfo[]>([]);
+  const scriptLoadAttemptedRef = useRef(false);
 
+  // Initialize data from either API or state
   useEffect(() => {
-    if (!tripPlan || !tripDetails) {
+    const initializeData = async () => {
+      try {
+        if (id) {
+          // Fetch from API if we have an ID
+          const response = await tripService.getTrip(parseInt(id));
+          setTripData(response.data.data);
+        } else if (location.state) {
+          // Use state data if available
+          setTripData(location.state);
+        } else {
+          setError('No trip data available');
+        }
+      } catch (err) {
+        setError('Failed to fetch trip data');
+        console.error('Error initializing trip:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initializeData();
+  }, [id, location.state]);
+
+  // Check for data availability
+  useEffect(() => {
+    if (!isLoading && !tripData) {
       setError('No trip data available');
-      return;
     }
-  }, [tripPlan, tripDetails]);
+  }, [isLoading, tripData]);
 
   // Load Leaflet Routing Machine script globally to ensure it's available for all components
   useEffect(() => {
     // Check if we're in a browser environment
     if (typeof window === "undefined" || !document) {
-      return
+      return;
     }
 
     // Prevent multiple load attempts
     if (scriptLoadAttemptedRef.current) {
-      return
+      return;
     }
 
-    scriptLoadAttemptedRef.current = true
+    scriptLoadAttemptedRef.current = true;
 
     // Check if the script is already loaded
     if (window.L && window.L.Routing) {
-      return
+      return;
     }
 
     try {
       // Add script to head
-      const script = document.createElement("script")
-      script.src = "https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"
-      script.async = true
-      script.id = "leaflet-routing-machine"
+      const script = document.createElement("script");
+      script.src = "https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js";
+      script.async = true;
+      script.id = "leaflet-routing-machine";
 
       // Add CSS
-      const link = document.createElement("link")
-      link.rel = "stylesheet"
-      link.href = "https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css"
-      link.id = "leaflet-routing-machine-css"
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css";
+      link.id = "leaflet-routing-machine-css";
 
       // Safely append elements to document
       if (document.head) {
-        document.head.appendChild(link)
+        document.head.appendChild(link);
       }
 
       if (document.body) {
-        document.body.appendChild(script)
+        document.body.appendChild(script);
       }
-
-      // We don't need to clean up the script and styles on unmount
-      // as they should persist for the entire session
     } catch (error) {
-      console.error("Failed to load Leaflet Routing Machine:", error)
+      console.error("Failed to load Leaflet Routing Machine:", error);
     }
-  }, [])
+  }, []);
 
-  const handleDayChange = (day: number) => {
-    setSelectedDay(day)
-    setSelectedActivity(null)
-    setRouteInfos([]) // Clear route infos when changing day
-  }
-
-  const handleActivityClick = (activityId: number) => {
-    setSelectedActivity(activityId)
-  }
-
-  const handleRouteCalculated = (routes: RouteInfo[]) => {
-    setRouteInfos(routes)
-  }
-
-  const handleSave = async () => {
-    try {
-      // TODO: Implement actual save logic
-      console.log('Saving trip plan...');
-    } catch (error) {
-      console.error('Error saving trip:', error);
-    }
-  };
-
+  // Show loading state
   if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-xl">Loading trip data...</div>
+      </div>
+    );
+  }
+
+  // Show error state
+  if (error) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-xl text-red-600">{error}</div>
+      </div>
+    );
+  }
+
+  if (!tripData?.tripPlan?.data || !tripData?.tripDetails) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-xl text-red-600">No trip data available</div>
       </div>
-    )
+    );
   }
 
-  const currentDayActivities = tripPlan.data.itinerary.find((day) => day.day === selectedDay)?.activities || []
+  const handleDayChange = (day: number) => {
+    setSelectedDay(day);
+    setSelectedActivity(null);
+    setRouteInfos([]); // Clear route infos when changing day
+  };
+
+  const handleActivityClick = (activityId: number) => {
+    setSelectedActivity(activityId);
+  };
+
+  const handleRouteCalculated = (routes: RouteInfo[]) => {
+    setRouteInfos(routes);
+  };
+
+  const handleSave = async () => {
+    try {
+      // Transform the trip data to match the expected format
+      const places = tripData.tripPlan.data.itinerary.flatMap((day: { day: number; activities: any[] }) => 
+        day.activities.map((activity: { id: number; notes: string; time: string }) => ({
+          id: activity.id,
+          notes: activity.notes || "",
+          time: activity.time,
+          day: day.day
+        }))
+      );
+
+      const tripDataToSave = {
+        tripDescription: tripData.tripPlan.data.trip_name,
+        startTime: location.state.startDate,
+        endTime: location.state.endDate,
+        tripStyle: location.state.tripStyle.toLowerCase(),
+        tripPace: tripData.tripPlan.data.pace.toLowerCase(),
+        places: places
+      };
+
+      const response = await tripService.createTrip(tripDataToSave);
+      if (response.data.success) {
+        alert("Trip saved successfully!");
+      } else {
+        throw new Error("Failed to save trip");
+      }
+    } catch (error) {
+      console.error('Error saving trip:', error);
+      alert("Failed to save trip. Please try again.");
+    }
+  };
+
+  const currentDayActivities = tripData.tripPlan.data.itinerary.find((day) => day.day === selectedDay)?.activities || [];
 
   // Transform activities to include position data for markers
-  const allMarkers = tripPlan.data.itinerary.flatMap((day) =>
+  const allMarkers = tripData.tripPlan.data.itinerary.flatMap((day) =>
     day.activities.map((activity) => ({
       id: activity.id,
       position: [activity.latitude, activity.longitude] as [number, number],
@@ -210,8 +276,8 @@ export default function TripPlanner() {
 
   // Find route info for a specific activity
   const getRouteInfoForActivity = (activityId: number) => {
-    return routeInfos.find((route) => route.toId === activityId)
-  }
+    return routeInfos.find((route) => route.toId === activityId);
+  };
 
   return (
     <div className="flex flex-col h-screen mt-16">
@@ -220,14 +286,14 @@ export default function TripPlanner() {
         <div className="container mx-auto">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-slate-800">{tripData.tripDetails.trip_name}</h1>
+              <h1 className="text-3xl font-bold text-slate-800">{tripData.tripPlan.data.trip_name}</h1>
               <div className="flex items-center mt-1">
                 <button
                   onClick={() => setIsCountryModalOpen(true)}
                   className="text-slate-600 hover:text-slate-900 hover:underline focus:outline-none"
                   type="button"
                 >
-                  {tripData.tripDetails.destination}
+                  {tripData.tripPlan.data.destination}
                 </button>
               </div>
             </div>
@@ -255,17 +321,17 @@ export default function TripPlanner() {
                   <div className="flex flex-col items-center justify-center p-3 bg-slate-100 rounded-lg text-center">
                     <Calendar className="h-5 w-5 text-slate-600 mb-1" />
                     <span className="text-xs text-slate-500">Duration</span>
-                    <span className="font-medium text-sm">{tripPlan.data.duration_days} days</span>
+                    <span className="font-medium text-sm">{tripData.tripPlan.data.duration_days} days</span>
                   </div>
                   <div className="flex flex-col items-center justify-center p-3 bg-slate-100 rounded-lg text-center">
                     <Compass className="h-5 w-5 text-slate-600 mb-1" />
                     <span className="text-xs text-slate-500">Style</span>
-                    <span className="font-medium text-sm">{tripPlan.data.trip_style}</span>
+                    <span className="font-medium text-sm">{tripData.tripPlan.data.trip_style}</span>
                   </div>
                   <div className="flex flex-col items-center justify-center p-3 bg-slate-100 rounded-lg text-center">
                     <Activity className="h-5 w-5 text-slate-600 mb-1" />
                     <span className="text-xs text-slate-500">Pace</span>
-                    <span className="font-medium text-sm">{tripPlan.data.pace}</span>
+                    <span className="font-medium text-sm">{tripData.tripPlan.data.pace}</span>
                   </div>
                 </div>
               </CardContent>
@@ -275,7 +341,7 @@ export default function TripPlanner() {
             <div>
               <h3 className="text-sm font-medium text-slate-700 mb-2">Traveler Preferences</h3>
               <div className="flex flex-wrap gap-2">
-                {tripPlan.data.traveler_preferences.map((preference) => (
+                {tripData.tripPlan.data.traveler_preferences.map((preference) => (
                   <Badge
                     key={preference}
                     variant="secondary"
@@ -288,18 +354,18 @@ export default function TripPlanner() {
             </div>
 
             {/* Weather */}
-            {destination?.weather && (
+            {tripData.destination?.weather && (
               <Card>
                 <CardContent className="p-4">
                   <h3 className="text-sm font-medium text-slate-700 mb-2">Current Weather</h3>
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-2xl font-bold">{Math.round(destination.weather.data.main.temp)}°C</div>
-                      <div className="text-sm text-slate-500">{destination.weather.data.weather[0].description}</div>
+                      <div className="text-2xl font-bold">{Math.round(tripData.destination.weather.data.main.temp)}°C</div>
+                      <div className="text-sm text-slate-500">{tripData.destination.weather.data.weather[0].description}</div>
                     </div>
                     <img 
-                      src={`http://openweathermap.org/img/w/${destination.weather.data.weather[0].icon}.png`}
-                      alt={destination.weather.data.weather[0].description}
+                      src={`http://openweathermap.org/img/w/${tripData.destination.weather.data.weather[0].icon}.png`}
+                      alt={tripData.destination.weather.data.weather[0].description}
                       className="w-16 h-16"
                     />
                   </div>
@@ -361,8 +427,8 @@ export default function TripPlanner() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleDayChange(Math.min(tripPlan.data.itinerary.length, selectedDay + 1))}
-                      disabled={selectedDay === tripPlan.data.itinerary.length}
+                      onClick={() => handleDayChange(Math.min(tripData.tripPlan.data.itinerary.length, selectedDay + 1))}
+                      disabled={selectedDay === tripData.tripPlan.data.itinerary.length}
                       className="h-8 w-8 p-0"
                     >
                       <ChevronRight className="h-4 w-4" />
@@ -379,7 +445,7 @@ export default function TripPlanner() {
                     <SelectValue placeholder="Select a day" />
                   </SelectTrigger>
                   <SelectContent>
-                    {tripPlan.data.itinerary.map((day) => (
+                    {tripData.tripPlan.data.itinerary.map((day) => (
                       <SelectItem key={day.day} value={day.day.toString()}>
                         Day {day.day}
                       </SelectItem>
@@ -404,7 +470,7 @@ export default function TripPlanner() {
                       <CardHeader className="p-0">
                         <div className="relative h-48 w-full">
                           <img
-                            src={`/placeholder.svg?height=200&width=400&text=${encodeURIComponent(activity.place)}`}
+                            src={activity.image_url}
                             alt={`View of ${activity.place}`}
                             className="absolute inset-0 w-full h-full object-cover"
                           />
@@ -413,7 +479,7 @@ export default function TripPlanner() {
                           </div>
                           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-slate-900/80 to-transparent p-4">
                             <div className="flex items-center">
-                              <div className="bg-primary text-primary-foreground rounded-full w-8 h-8 flex items-center justify-center mr-3 flex-shrink-0">
+                              <div className="bg-primary text-primary-foreground rounded-full w-8 h-8 flex items-center justify-center mr-3 flex-shrink-0 ">
                                 {index + 1}
                               </div>
                               <div>
@@ -469,7 +535,7 @@ export default function TripPlanner() {
         <div className="flex-1 relative">
           {allMarkers.length > 0 && (
             <Suspense fallback={
-              <div className="h-full w-full flex items-center justify-center bg-muted">
+              <div className="h-full w-full flex items-center justify-center bg-muted ">
                 <div className="text-muted-foreground">Loading map...</div>
               </div>
             }>
@@ -489,8 +555,8 @@ export default function TripPlanner() {
       <CountryInfoModal
         isOpen={isCountryModalOpen}
         onClose={() => setIsCountryModalOpen(false)}
-        country={destination.country}
-        city={destination.city}
+        country={tripData.destination.country}
+        city={tripData.destination.city}
       />
 
       {/* Packing List Modal */}

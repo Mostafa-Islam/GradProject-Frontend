@@ -273,6 +273,8 @@ const TripPlannerForm = () => {
       sourceCity: formData.sourceCity,
       destinationCountry: destinationCountryData?.country || formData.destinationCountry,
       destinationCity: formData.destinationCity,
+      startDate: formData.startDate,
+      endDate: formData.endDate,
       days: formData.days,
       style: formData.style,
       pace: formData.pace,
@@ -292,7 +294,10 @@ const TripPlannerForm = () => {
             visaRequirements: response.data.data.visaRequirements,
             currencyInfo: response.data.data.currencyInfo,
             electricalInfo: response.data.data.electricalInfo,
-            packingList: response.data.data.packingList
+            packingList: response.data.data.packingList,
+            startDate: formData.startDate,
+            endDate: formData.endDate,
+            tripStyle: formData.style,
           }
         });
       } else {

@@ -176,7 +176,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
     <FriendRequestsDialog
       open={open}
       onClose={onClose}
-      TransitionComponent={SlideTransition}
+      transitionComponent={SlideTransition}
       keepMounted
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>

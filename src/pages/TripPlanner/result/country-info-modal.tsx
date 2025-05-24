@@ -34,7 +34,6 @@ interface CountryDetails {
   phoneCode: string;
   bestTimeToVisit: string;
 }
-
 const countryData: Record<string, CountryDetails> = {
   "Egypt": {
     capital: "Cairo",
@@ -55,12 +54,9 @@ const countryData: Record<string, CountryDetails> = {
   },
   // Add more countries as needed
 };
-
 const CountryInfoModal: React.FC<CountryInfoModalProps> = ({ isOpen, onClose, country, city }) => {
   const countryInfo = countryData[country] || null;
-
   if (!countryInfo) return null;
-
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto bg-white p-0 mt-10">
@@ -70,7 +66,6 @@ const CountryInfoModal: React.FC<CountryInfoModalProps> = ({ isOpen, onClose, co
             {country} Travel Information
           </DialogTitle>
         </DialogHeader>
-
         <div className="p-6 space-y-8">
           {/* Location Information */}
           <div>
@@ -105,7 +100,6 @@ const CountryInfoModal: React.FC<CountryInfoModalProps> = ({ isOpen, onClose, co
               </Card>
             </div>
           </div>
-
           {/* Travel Essentials */}
           <div>
             <h3 className="text-lg font-semibold mb-5 flex items-center gap-2 text-slate-800">
@@ -179,7 +173,6 @@ const CountryInfoModal: React.FC<CountryInfoModalProps> = ({ isOpen, onClose, co
                 </CardContent>
               </Card>
             </div>
-
             <div className="mt-6 bg-amber-50 border border-amber-100 p-5 rounded-lg">
               <p className="text-sm text-amber-800 text-center">
                 <strong>Travel Tip:</strong> Make sure to bring the appropriate power adapters for your devices.
