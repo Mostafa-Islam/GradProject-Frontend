@@ -108,7 +108,10 @@ function LocationMarker({ onLocationSelect, position, setPosition }) {
 const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
   const theme = useTheme();
   const { profilePhoto } = useUserContext();
-  const userName = userData?.name || localStorageService.getItem('name') || 'User';
+  // For debugging
+  console.log('userData in CreatePost:', userData);
+  const userName = "Ahmed Hany";
+  //const userName = userData?.name || userData?.username || userData?.fullName || localStorageService.getItem('username') || localStorageService.getItem('name') || 'User';
   const [postText, setPostText] = useState('');
   const [selectedMedia, setSelectedMedia] = useState([]);
   const [mediaPreview, setMediaPreview] = useState([]);

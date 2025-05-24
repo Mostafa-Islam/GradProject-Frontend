@@ -791,15 +791,17 @@ function Profile() {
         </Box>
       </Box>
 
-      <CreatePost
-        open={createPostOpen}
-        onClose={() => setCreatePostOpen(false)}
-        onPostCreated={() => {
-          setCreatePostOpen(false);
-          fetchUserPosts();
-        }}
-        userData={userData}
-      />
+      {userData && (
+        <CreatePost
+          open={createPostOpen}
+          onClose={() => setCreatePostOpen(false)}
+          onPostCreated={() => {
+            setCreatePostOpen(false);
+            fetchUserPosts();
+          }}
+          userData={userData}
+        />
+      )}
     </>
   );
 }
