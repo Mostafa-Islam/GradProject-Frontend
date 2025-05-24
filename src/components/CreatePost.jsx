@@ -40,6 +40,8 @@ import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-lea
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { postService } from '../services/networkService';
+import { useUserContext } from '../context/UserContext';
+import localStorageService from '../services/localStorageService';
 
 // Fix for default marker icons in Leaflet
 delete L.Icon.Default.prototype._getIconUrl;
@@ -103,8 +105,13 @@ function LocationMarker({ onLocationSelect, position, setPosition }) {
   return position ? <Marker position={position} /> : null;
 }
 
-const CreatePost = ({ open, onClose, onPostCreated }) => {
+const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
   const theme = useTheme();
+  const { profilePhoto } = useUserContext();
+  // For debugging
+  console.log('userData in CreatePost:', userData);
+  const userName = "Ahmed Hany";
+  //const userName = userData?.name || userData?.username || userData?.fullName || localStorageService.getItem('username') || localStorageService.getItem('name') || 'User';
   const [postText, setPostText] = useState('');
   const [selectedMedia, setSelectedMedia] = useState([]);
   const [mediaPreview, setMediaPreview] = useState([]);
@@ -167,7 +174,15 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
       // Create FormData object
       const formData = new FormData();
       formData.append('description', postText);
-      formData.append('visibility', privacyLevel);
+      
+      // Map UI value to backend value
+      const privacyMap = {
+        public: 'public',
+        friends: 'friends', // if supported
+        only_me: 'only me'
+      };
+      const backendVisibility = privacyMap[privacyLevel] || 'public';
+      formData.append('visibility', backendVisibility);
       
       // Append each image file
       selectedMedia.forEach((file, index) => {
@@ -201,8 +216,8 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
         user_id: postData.user_id?.toString(),
         user: {
           id: postData.user_id?.toString(),
-          name: 'Mohamed Hazem',
-          avatar: userAvatar
+          name: userName,
+          avatar: profilePhoto
         },
         time: new Date(postData.created_at),
         contentType: postData.images?.length > 0 ? 'image' : 'text',
@@ -554,10 +569,10 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
       }}>
         {/* User info */}
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-          <Avatar src={userAvatar} sx={{ width: 48, height: 48, mr: 2 }} />
+          <Avatar src={profilePhoto} sx={{ width: 48, height: 48, mr: 2 }} />
           <Box>
             <Typography variant="subtitle1" fontWeight="bold">
-              Mohamed Hazem
+              {userName}
             </Typography>
             <Button
               size="small"

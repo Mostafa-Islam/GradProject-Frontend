@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Typography,
@@ -12,14 +12,21 @@ import {
   Skeleton,
   Alert,
   Stack,
-  Fab
+  Fab,
+  useTheme,
+  useMediaQuery
 } from '@mui/material';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import { api } from "../../../services/api";
+import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
+import { placeService } from "../../../services/networkService";
 
-const TourCard = ({ tour }) => {
+const CARDS_PER_PAGE = 4;
+const CARD_HEIGHT = 400;
+const TRANSITION_DURATION = 500;
+
+const TourCard = ({ place }) => {
   const [isFavorite, setIsFavorite] = useState(false);
   
   const toggleFavorite = (e) => {
@@ -30,21 +37,28 @@ const TourCard = ({ tour }) => {
   return (
     <Card 
       sx={{ 
-        height: '100%',
+        height: CARD_HEIGHT,
         cursor: 'pointer',
-        transition: 'transform 0.2s, box-shadow 0.2s',
+        transition: 'all 0.2s ease-in-out',
+        display: 'flex',
+        flexDirection: 'column',
+        borderRadius: 2,
+        boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
         '&:hover': {
           transform: 'translateY(-5px)',
-          boxShadow: '0 5px 15px rgba(0,0,0,0.1)'
+          boxShadow: '0 8px 20px rgba(0,0,0,0.12)'
         }
       }}
     >
-      <Box sx={{ position: 'relative' }}>
+      <Box sx={{ position: 'relative', height: '220px' }}>
         <CardMedia
           component="img"
-          height={180}
-          image={tour.image}
-          alt={tour.title}
+          sx={{
+            height: '100%',
+            objectFit: 'cover'
+          }}
+          image={place.PlacesImages[0]?.img_url}
+          alt={place.name}
         />
         <IconButton
           sx={{
@@ -63,49 +77,41 @@ const TourCard = ({ tour }) => {
             <FavoriteBorderIcon />
           }
         </IconButton>
-        <Typography 
-          variant="h3" 
-          component="div"
-          sx={{
-            position: 'absolute',
-            bottom: 8,
-            left: 8,
-            color: 'white',
-            fontWeight: 'bold',
-            textShadow: '0 1px 3px rgba(0,0,0,0.5)'
-          }}
-        >
-          {tour.id}
-        </Typography>
       </Box>
       
-      <CardContent>
+      <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', p: 2 }}>
         <Chip 
-          label={tour.locationTag} 
+          label={place.city} 
           size="small"
           sx={{ 
             bgcolor: 'success.light',
             color: 'success.dark',
             mb: 1,
-            fontWeight: 500
+            fontWeight: 500,
+            alignSelf: 'flex-start'
           }}
         />
         
         <Typography 
-          variant="subtitle1" 
+          variant="h6" 
           component="h3" 
           gutterBottom
-          sx={{ fontWeight: 'bold', lineHeight: 1.3 }}
+          sx={{ 
+            fontWeight: 'bold',
+            fontSize: '1.1rem',
+            lineHeight: 1.3,
+            mb: 1
+          }}
         >
-          {tour.title}
+          {place.name}
         </Typography>
         
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-          <Typography variant="body2" mr={1}>
-            {tour.rating.toFixed(1)}
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+          <Typography variant="body2" mr={1} fontWeight="medium">
+            {Number(place.rating).toFixed(1)}
           </Typography>
           <Rating 
-            value={tour.rating} 
+            value={Number(place.rating)} 
             precision={0.5} 
             readOnly
             size="small"
@@ -115,122 +121,196 @@ const TourCard = ({ tour }) => {
             }}
           />
           <Typography variant="body2" color="text.secondary">
-            ({tour.reviews})
+            ({new Intl.NumberFormat().format(place.number_of_ratings)})
           </Typography>
         </Box>
         
-        <Typography variant="body2" color="text.secondary">
-          From <Typography component="span" variant="subtitle2" fontWeight="bold">${tour.price}</Typography>
-        </Typography>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 'auto' }}>
+          {place.Labels.map((label) => (
+            <Chip 
+              key={label.id}
+              label={label.label_name}
+              size="small"
+              sx={{ 
+                bgcolor: 'background.default',
+                '&:hover': {
+                  bgcolor: 'action.hover'
+                }
+              }}
+            />
+          ))}
+        </Stack>
       </CardContent>
     </Card>
   );
 };
 
-const RecommendedSection = ({ title, subtitle, filter, isPopular = false }) => {
-  const [tours, setTours] = useState([]);
+const RecommendedSection = ({ title, subtitle, country = "Greece", isPopular = false }) => {
+  const [places, setPlaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  const cardsPerView = 4;
+  const totalWidth = 100; // viewport width percentage
+  const gapWidth = 3; // percentage gap between cards
+  const cardWidth = (totalWidth - (gapWidth * (cardsPerView - 1))) / cardsPerView;
+  const slideDistance = cardWidth + gapWidth; // Distance to slide for each card
+
   useEffect(() => {
-    const fetchTours = async () => {
+    const fetchPlaces = async () => {
       try {
-        let data;
-        if (isPopular) {
-          data = await api.getPopularExperiences();
-        } else {
-          data = await api.getRecommendedTours(filter);
-        }
-        
-        setTours(data);
+        const response = await placeService.getPlacesByCountry(country);
+        setPlaces(response.data);
         setLoading(false);
       } catch (err) {
-        setError(`Failed to load ${title}`);
+        setError(`Failed to load places from ${country}`);
         setLoading(false);
       }
     };
     
-    fetchTours();
-  }, [title, filter, isPopular]);
-  
+    fetchPlaces();
+  }, [country]);
+
+  const handleNext = useCallback(() => {
+    if (isAnimating || currentIndex >= places.length - cardsPerView) return;
+    setIsAnimating(true);
+    setCurrentIndex(prev => prev + 1);
+    setTimeout(() => setIsAnimating(false), TRANSITION_DURATION);
+  }, [isAnimating, currentIndex, places.length, cardsPerView]);
+
+  const handlePrevious = useCallback(() => {
+    if (isAnimating || currentIndex === 0) return;
+    setIsAnimating(true);
+    setCurrentIndex(prev => prev - 1);
+    setTimeout(() => setIsAnimating(false), TRANSITION_DURATION);
+  }, [isAnimating, currentIndex]);
+
   return (
-    <Box sx={{ mb: 6, position: 'relative' }}>
+    <Box sx={{ mb: 6 }}>
       <Box sx={{ mb: 3 }}>
         <Typography 
           variant="h4" 
           component="h2" 
-          fontWeight="bold"
+          gutterBottom
+          sx={{ 
+            fontWeight: 'bold',
+            fontSize: '2rem',
+            color: 'text.primary'
+          }}
         >
-          {title}
+          {title || `Recommended for you`}
         </Typography>
-        {subtitle && (
-          <Typography variant="body1" color="text.secondary">
-            {subtitle}
-          </Typography>
-        )}
+        <Typography 
+          variant="body1" 
+          color="text.secondary"
+          sx={{ fontSize: '1rem' }}
+        >
+          {subtitle || "Browsing Greece? We think you'll love these handpicked experiences."}
+        </Typography>
       </Box>
-      
+
       {loading && (
-        <Grid container spacing={2}>
-          {[1, 2, 3, 4].map((item) => (
-            <Grid item xs={12} sm={6} md={3} key={item}>
-              <Skeleton variant="rectangular" height={180} sx={{ borderRadius: 2, mb: 1 }} />
-              <Skeleton variant="text" width="30%" />
-              <Skeleton variant="text" width="80%" />
-              <Skeleton variant="text" width="60%" />
+        <Grid container spacing={3}>
+          {Array(cardsPerView).fill(0).map((_, index) => (
+            <Grid item xs={12} sm={6} md={4} lg={3} key={index}>
+              <Skeleton variant="rectangular" height={CARD_HEIGHT} sx={{ borderRadius: 2 }} />
             </Grid>
           ))}
         </Grid>
       )}
-      
+
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
         </Alert>
       )}
-      
-      {!loading && !error && tours.length === 0 && (
+
+      {!loading && !error && places.length === 0 && (
         <Alert severity="info">
-          No tours found for your criteria.
+          No places found in {country}.
         </Alert>
       )}
-      
-      {!loading && !error && tours.length > 0 && (
-        <Box sx={{ position: 'relative' }}>
-          <Grid container spacing={2}>
-            {tours.map((tour, index) => (
-              <Grid 
-                item 
-                xs={12} 
-                sm={6} 
-                md={3} 
-                key={tour.id}
-                sx={{ 
-                  opacity: 0, 
-                  animation: 'fadeIn 0.5s forwards',
-                  animationDelay: `${index * 0.1}s`
-                }}
-              >
-                <TourCard tour={tour} />
-              </Grid>
-            ))}
-          </Grid>
-          
-          {tours.length > 4 && (
-            <Fab
-              size="small"
-              color="default"
-              aria-label="next"
+
+      {!loading && !error && places.length > 0 && (
+        <Box sx={{ position: 'relative', px: 6 }}>
+          <Box
+            sx={{
+              position: 'relative',
+              overflow: 'hidden',
+              width: '100%',
+            }}
+          >
+            <Box
               sx={{
-                position: 'absolute',
-                top: '50%',
-                right: -20,
-                transform: 'translateY(-50%)',
-                boxShadow: 2
+                display: 'flex',
+                gap: `${gapWidth}%`,
+                transition: isAnimating ? `transform ${TRANSITION_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)` : 'none',
+                transform: `translateX(-${currentIndex * slideDistance}%)`,
               }}
             >
-              <NavigateNextIcon />
-            </Fab>
+              {places.map((place) => (
+                <Box
+                  key={place.id}
+                  sx={{
+                    flexShrink: 0,
+                    width: `${cardWidth}%`,
+                  }}
+                >
+                  <TourCard place={place} />
+                </Box>
+              ))}
+            </Box>
+          </Box>
+
+          {places.length > cardsPerView && (
+            <>
+              <Fab
+                size="medium"
+                color="primary"
+                aria-label="previous"
+                onClick={handlePrevious}
+                disabled={isAnimating || currentIndex === 0}
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: 0,
+                  transform: 'translateY(-50%)',
+                  boxShadow: 3,
+                  zIndex: 2,
+                  bgcolor: 'background.paper',
+                  color: 'primary.main',
+                  '&:hover': {
+                    bgcolor: 'background.paper',
+                  }
+                }}
+              >
+                <NavigateBeforeIcon />
+              </Fab>
+              <Fab
+                size="medium"
+                color="primary"
+                aria-label="next"
+                onClick={handleNext}
+                disabled={isAnimating || currentIndex >= places.length - cardsPerView}
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  right: 0,
+                  transform: 'translateY(-50%)',
+                  boxShadow: 3,
+                  zIndex: 2,
+                  bgcolor: 'background.paper',
+                  color: 'primary.main',
+                  '&:hover': {
+                    bgcolor: 'background.paper',
+                  }
+                }}
+              >
+                <NavigateNextIcon />
+              </Fab>
+            </>
           )}
         </Box>
       )}

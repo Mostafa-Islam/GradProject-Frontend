@@ -27,6 +27,7 @@ import { visitedCountryService, postService } from '../../services/networkServic
 import { profileService } from '../../services/networkService'
 import localStorageService from '../../services/localStorageService';
 import FriendsList from '../../components/FriendsList';
+import CreatePost from '../../components/CreatePost';
 // Map of country IDs to alpha2 codes
 const countryIdToAlpha2 = {
   1: 'AF', // Afghanistan
@@ -266,7 +267,7 @@ const MOCK_FRIENDS = [
 
 function Profile() {
   const { posts } = usePostContext();
-  const { coverPhoto, updateCoverPhoto } = useUserContext();
+  const { coverPhoto, updateCoverPhoto, updateProfilePhoto } = useUserContext();
   const theme = useTheme();
   const [activeTab, setActiveTab] = useState(0);
   const [visitedCountries, setVisitedCountries] = useState([]);
@@ -276,6 +277,7 @@ function Profile() {
   const [userData, setUserData] = useState(null);
   const { id: urlId } = useParams();
   const [friends, setFriends] = useState(MOCK_FRIENDS);
+  const [createPostOpen, setCreatePostOpen] = useState(false);
 
   useEffect(() => {
     fetchUser();
@@ -298,6 +300,13 @@ function Profile() {
       const response = await profileService.getProfile(userId);
       if (response.data) {
         setUserData(response.data);
+        // Update profile photo and cover photo from API response
+        if (response.data.profile_picture) {
+          updateProfilePhoto(response.data.profile_picture);
+        }
+        if (response.data.wallpaper) {
+          updateCoverPhoto(response.data.wallpaper);
+        }
         fetchVisitedCountries(response.data.id);
       } else {
         setError('Failed to load user data');
@@ -413,21 +422,27 @@ function Profile() {
       const userId = urlId || localStorageService.getItem('id');
 
       if (!userId) {
+        console.error('No user ID found');
         setError('No user ID found');
         return;
       }
 
       const response = await postService.getUserPosts(userId);
-      console.log('User posts response:', response);
+      console.log('Raw API Response:', response);
 
-      if (response.data?.data?.posts) {
-        // Create an array of transformed posts
-        const postsArray = response.data.data.posts.map(post => ({
-          id: post.id.toString(),
+      // Correctly extract posts array from API response
+      const postsData = Array.isArray(response.data.data) ? response.data.data : [];
+      console.log('Posts data:', postsData);
+
+      // Create an array of transformed posts
+      const postsArray = postsData.map(post => {
+        console.log('Processing post:', post);
+        return {
+          id: post.id?.toString(),
           user: {
-            id: post.user_id.toString(),
-            name: post.user?.name || 'User ' + post.user_id,
-            avatar: post.user?.profile_picture || '/default-avatar.png'
+            id: post.user_id?.toString(),
+            name: post.user?.name || post.User?.name || 'User ' + post.user_id,
+            avatar: post.user?.profile_picture || post.User?.profile_picture || '/default-avatar.png'
           },
           time: new Date(post.created_at),
           contentType: post.images?.length > 0 ? 'image' : 'text',
@@ -444,14 +459,16 @@ function Profile() {
           createdAt: new Date(post.created_at),
           updatedAt: new Date(post.updated_at),
           postSourceId: post.post_source_id
-        }));
+        };
+      });
 
-        // Sort posts by creation date (newest first)
-        const sortedPosts = postsArray.sort((a, b) => b.createdAt - a.createdAt);
-        setUserPosts(sortedPosts);
-      } else {
-        setUserPosts([]);
-      }
+      console.log('Transformed posts array:', postsArray);
+
+      // Sort posts by creation date (newest first)
+      const sortedPosts = postsArray.sort((a, b) => b.createdAt - a.createdAt);
+      console.log('Final sorted posts:', sortedPosts);
+      
+      setUserPosts(sortedPosts);
       setError(null);
     } catch (err) {
       console.error('Error fetching user posts:', err);
@@ -488,12 +505,11 @@ function Profile() {
                 No posts yet
               </Typography>
             ) : (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ mt: 2 }}>
                 {userPosts.map((post) => (
                   <PostCard
                     key={post.id}
                     post={post}
-                    onUpdate={handlePostUpdate}
                   />
                 ))}
               </Box>
@@ -775,6 +791,18 @@ function Profile() {
           </Box>
         </Box>
       </Box>
+
+      {userData && (
+        <CreatePost
+          open={createPostOpen}
+          onClose={() => setCreatePostOpen(false)}
+          onPostCreated={() => {
+            setCreatePostOpen(false);
+            fetchUserPosts();
+          }}
+          userData={userData}
+        />
+      )}
     </>
   );
 }
