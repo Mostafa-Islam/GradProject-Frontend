@@ -59,10 +59,10 @@ const TravelDestinationSlider = () => {
 
     let order = [0, 1, 2, 3, 4, 5];
     let detailsEven = true;
-    let offsetTop = window.innerHeight - 250; // Position closer to bottom
+    let offsetTop = window.innerHeight - 250;
     let offsetLeft = 700;
     let cardWidth = 160;
-    let cardHeight = 180; // Smaller height
+    let cardHeight = 180;
     let gap = 25;
     let numberSize = 35;
     const ease = "power2.inOut";
@@ -73,6 +73,16 @@ const TravelDestinationSlider = () => {
     const getCard = (index) => `#card${index}`;
     const getCardContent = (index) => `#card-content-${index}`;
     const getSliderItem = (index) => `#slide-item-${index}`;
+
+    const updateDimensions = () => {
+      const { innerHeight: height, innerWidth: width } = window;
+      offsetTop = height - 250;
+      offsetLeft = Math.min(width - 750, width * 0.8);
+      cardWidth = Math.min(160, width * 0.15);
+      cardHeight = Math.min(180, height * 0.25);
+      gap = Math.min(25, width * 0.02);
+      numberSize = Math.min(35, width * 0.03);
+    };
 
     const animate = (target, duration, properties) => {
       return new Promise((resolve) => {
@@ -86,14 +96,13 @@ const TravelDestinationSlider = () => {
 
     // Initialize the slider
     const init = () => {
+      updateDimensions();
       const [active, ...rest] = order;
       const detailsActive = detailsEven ? "#details-even" : "#details-odd";
       const detailsInactive = detailsEven ? "#details-odd" : "#details-even";
-      const { innerHeight: height, innerWidth: width } = window;
-      offsetTop = height - 250;
-      offsetLeft = width - 750;
+      const { innerWidth: width } = window;
 
-      // Position pagination directly below the thumbnails
+      // Position pagination
       gsap.set("#pagination", {
         top: offsetTop + cardHeight + 30,
         left: offsetLeft,
@@ -105,7 +114,7 @@ const TravelDestinationSlider = () => {
       gsap.set(getCard(active), {
         x: 0,
         y: 0,
-        width: window.innerWidth,
+        width: width,
         height: window.innerHeight,
       });
       gsap.set(getCardContent(active), { x: 0, y: 0, opacity: 0 });
@@ -122,8 +131,9 @@ const TravelDestinationSlider = () => {
       });
 
       rest.forEach((i, index) => {
+        const xNew = offsetLeft + index * (cardWidth + gap);
         gsap.set(getCard(i), {
-          x: offsetLeft + 400 + index * (cardWidth + gap),
+          x: xNew,
           y: offsetTop,
           width: cardWidth,
           height: cardHeight,
@@ -131,18 +141,17 @@ const TravelDestinationSlider = () => {
           borderRadius: 10,
         });
         gsap.set(getCardContent(i), {
-          x: offsetLeft + 400 + index * (cardWidth + gap),
+          x: xNew,
           zIndex: 40,
           y: offsetTop + cardHeight - 80,
         });
-        // Position slide numbers directly under their cards
         gsap.set(getSliderItem(i), { 
           x: (index + 1) * numberSize,
-          y: 0 // Keep at top of slide-numbers container
+          y: 0
         });
       });
 
-      gsap.set(".indicator", { x: -window.innerWidth });
+      gsap.set(".indicator", { x: -width });
 
       const startDelay = 0.6;
 
@@ -158,14 +167,15 @@ const TravelDestinationSlider = () => {
       });
 
       rest.forEach((i, index) => {
+        const xNew = offsetLeft + index * (cardWidth + gap);
         gsap.to(getCard(i), {
-          x: offsetLeft + index * (cardWidth + gap),
+          x: xNew,
           zIndex: 30,
           delay: 0.05 * index + startDelay,
           ease,
         });
         gsap.to(getCardContent(i), {
-          x: offsetLeft + index * (cardWidth + gap),
+          x: xNew,
           zIndex: 40,
           delay: 0.05 * index + startDelay,
           ease,
@@ -175,6 +185,47 @@ const TravelDestinationSlider = () => {
       gsap.to("#pagination", { y: 0, opacity: 1, ease, delay: startDelay });
       gsap.to(detailsActive, { opacity: 1, x: 0, ease, delay: startDelay });
     };
+
+    // Handle window resize
+    const handleResize = () => {
+      if (isAnimating) return;
+      
+      updateDimensions();
+      const [active, ...rest] = order;
+      
+      // Update active card
+      gsap.set(getCard(active), {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+
+      // Update rest of the cards
+      rest.forEach((i, index) => {
+        const xNew = offsetLeft + index * (cardWidth + gap);
+        gsap.set(getCard(i), {
+          x: xNew,
+          y: offsetTop,
+          width: cardWidth,
+          height: cardHeight,
+        });
+        gsap.set(getCardContent(i), {
+          x: xNew,
+          y: offsetTop + cardHeight - 80,
+        });
+        gsap.set(getSliderItem(i), { 
+          x: (index + 1) * numberSize,
+        });
+      });
+
+      // Update pagination position
+      gsap.set("#pagination", {
+        top: offsetTop + cardHeight + 30,
+        left: offsetLeft,
+      });
+    };
+
+    // Add resize event listener
+    window.addEventListener('resize', handleResize);
 
     // Handle the animation step
     const step = () => {
@@ -368,9 +419,9 @@ const TravelDestinationSlider = () => {
         `<div class="card-content" id="card-content-${index}">
           <div class="content-overlay"></div>
           <div class="content-wrapper">
-            <div class="content-place">${item.place}</div>
-            <div class="content-title-1">${item.title}</div>
-            <div class="content-title-2">${item.title2}</div>
+            <span class="content-place">${item.place}</span>
+            <span class="content-title-1">${item.title}</span>
+            <span class="content-title-2">${item.title2}</span>
             <div class="content-icon">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
                 <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zM8.547 4.505a8.25 8.25 0 1011.672 8.214l-.5-.5a2.25 2.25 0 00-3.182 0l-.908.909a2.25 2.25 0 01-3.182 0l-.908-.909a2.25 2.25 0 00-3.182 0l-.5.5zM12 6.75a.75.75 0 01.75.75v6a.75.75 0 01-1.5 0v-6A.75.75 0 0112 6.75z" clip-rule="evenodd" />
@@ -393,6 +444,7 @@ const TravelDestinationSlider = () => {
 
     // Cleanup on unmount
     return () => {
+      window.removeEventListener('resize', handleResize);
       document.querySelector('.arrow-right')?.removeEventListener('click', () => { });
       document.querySelector('.arrow-left')?.removeEventListener('click', () => { });
     };
@@ -406,10 +458,10 @@ const TravelDestinationSlider = () => {
 
       <div className="details" id="details-even">
         <div className="place-box">
-          <div className="text">Switzerland Alps</div>
+          <span className="text">Switzerland Alps</span>
         </div>
-        <div className="title-box-1"><div className="title-1">SAINT</div></div>
-        <div className="title-box-2"><div className="title-2">ANTONIEN</div></div>
+        <div className="title-box-1"><span className="title-1">SAINT</span></div>
+        <div className="title-box-2"><span className="title-2">ANTONIEN</span></div>
         <div className="desc">
           Tucked away in the Switzerland Alps, Saint Antönien offers an idyllic retreat for those seeking tranquility and adventure alike. It's a hidden gem for backcountry skiing in winter and boasts lush trails for hiking and mountain biking during the warmer months.
         </div>
@@ -434,10 +486,10 @@ const TravelDestinationSlider = () => {
 
       <div className="details" id="details-odd">
         <div className="place-box">
-          <div className="text">Switzerland Alps</div>
+          <span className="text">Switzerland Alps</span>
         </div>
-        <div className="title-box-1"><div className="title-1">SAINT</div></div>
-        <div className="title-box-2"><div className="title-2">ANTONIEN</div></div>
+        <div className="title-box-1"><span className="title-1">SAINT</span></div>
+        <div className="title-box-2"><span className="title-2">ANTONIEN</span></div>
         <div className="desc">
           Tucked away in the Switzerland Alps, Saint Antönien offers an idyllic retreat for those seeking tranquility and adventure alike. It's a hidden gem for backcountry skiing in winter and boasts lush trails for hiking and mountain biking during the warmer months.
         </div>

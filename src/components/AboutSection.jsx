@@ -1,14 +1,12 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Typography,
   Card,
   CardContent,
   Chip,
-  Avatar,
   IconButton,
   Divider,
-  Grid,
   Tooltip,
   Button,
   TextField,
@@ -21,44 +19,124 @@ import {
   Select,
   MenuItem,
   Stack,
-  Badge,
   Autocomplete,
-  InputAdornment
+  CircularProgress,
+  Fade,
+  Slide,
+  Paper,
+  LinearProgress
 } from '@mui/material';
 import {
-  LocationOn,
-  FavoriteBorder,
   CalendarMonth,
-  WorkOutline,
   Edit,
   Close,
-  PhotoCamera
+  Cake,
+  Public,
+  Save,
+  Person,
+  Info,
+  Favorite,
 } from '@mui/icons-material';
 
-const AboutSection = ({ user, onUpdateUser }) => {
-  const [openEditDialog, setOpenEditDialog] = useState(false);
-  const [editedUser, setEditedUser] = useState({ ...user });
-  const fileInputRef = useRef(null);
-  const [previewImage, setPreviewImage] = useState(null);
-  const [inputValue, setInputValue] = useState('');
+// Update country data structure to include numeric IDs
+const ALL_COUNTRIES_DATA = Object.entries({
+  "AF": "Afghanistan", "AL": "Albania", "DZ": "Algeria", "AD": "Andorra", "AO": "Angola",
+  "AG": "Antigua and Barbuda", "AR": "Argentina", "AM": "Armenia", "AU": "Australia", "AT": "Austria",
+  "AZ": "Azerbaijan", "BS": "Bahamas", "BH": "Bahrain", "BD": "Bangladesh", "BB": "Barbados",
+  "BY": "Belarus", "BE": "Belgium", "BZ": "Belize", "BJ": "Benin", "BT": "Bhutan",
+  "BO": "Bolivia", "BA": "Bosnia and Herzegovina", "BW": "Botswana", "BR": "Brazil", "BN": "Brunei",
+  "BG": "Bulgaria", "BF": "Burkina Faso", "BI": "Burundi", "CV": "Cabo Verde", "KH": "Cambodia",
+  "CM": "Cameroon", "CA": "Canada", "CF": "Central African Republic", "TD": "Chad", "CL": "Chile",
+  "CN": "China", "CO": "Colombia", "KM": "Comoros", "CG": "Congo (Brazzaville)", "CD": "Congo (Kinshasa)",
+  "CR": "Costa Rica", "HR": "Croatia", "CU": "Cuba", "CY": "Cyprus", "CZ": "Czech Republic",
+  "DK": "Denmark", "DJ": "Djibouti", "DM": "Dominica", "DO": "Dominican Republic", "EC": "Ecuador",
+  "EG": "Egypt", "SV": "El Salvador", "GQ": "Equatorial Guinea", "ER": "Eritrea", "EE": "Estonia",
+  "SZ": "Eswatini", "ET": "Ethiopia", "FJ": "Fiji", "FI": "Finland", "FR": "France",
+  "GA": "Gabon", "GL": "Greenland", "GM": "Gambia", "GE": "Georgia", "DE": "Germany",
+  "GH": "Ghana", "GR": "Greece", "GD": "Grenada", "GT": "Guatemala", "GN": "Guinea",
+  "GW": "Guinea-Bissau", "GY": "Guyana", "HT": "Haiti", "HN": "Honduras", "HU": "Hungary",
+  "IS": "Iceland", "IN": "India", "ID": "Indonesia", "IR": "Iran", "IQ": "Iraq",
+  "IE": "Ireland", "IL": "Israel", "IT": "Italy", "JM": "Jamaica", "JP": "Japan",
+  "JO": "Jordan", "KZ": "Kazakhstan", "KE": "Kenya", "KI": "Kiribati", "KP": "North Korea",
+  "KR": "South Korea", "XK": "Kosovo", "KW": "Kuwait", "KG": "Kyrgyzstan", "LA": "Laos",
+  "LV": "Latvia", "LB": "Lebanon", "LS": "Lesotho", "LR": "Liberia", "LY": "Libya",
+  "LI": "Liechtenstein", "LT": "Lithuania", "LU": "Luxembourg", "MG": "Madagascar", "MW": "Malawi",
+  "MY": "Malaysia", "MV": "Maldives", "ML": "Mali", "MT": "Malta", "MH": "Marshall Islands",
+  "MR": "Mauritania", "MU": "Mauritius", "MX": "Mexico", "FM": "Micronesia", "MD": "Moldova",
+  "MC": "Monaco", "MN": "Mongolia", "ME": "Montenegro", "MA": "Morocco", "MZ": "Mozambique",
+  "MM": "Myanmar", "NA": "Namibia", "NR": "Nauru", "NP": "Nepal", "NL": "Netherlands",
+  "NZ": "New Zealand", "NI": "Nicaragua", "NE": "Niger", "NG": "Nigeria", "MK": "North Macedonia",
+  "NO": "Norway", "OM": "Oman", "PK": "Pakistan", "PW": "Palau", "PA": "Panama",
+  "PG": "Papua New Guinea", "PY": "Paraguay", "PE": "Peru", "PH": "Philippines", "PL": "Poland",
+  "PT": "Portugal", "QA": "Qatar", "RO": "Romania", "RU": "Russia", "RW": "Rwanda",
+  "KN": "Saint Kitts and Nevis", "LC": "Saint Lucia", "VC": "Saint Vincent and the Grenadines", "WS": "Samoa",
+  "SM": "San Marino", "ST": "Sao Tome and Principe", "SA": "Saudi Arabia", "SN": "Senegal",
+  "RS": "Serbia", "SC": "Seychelles", "SL": "Sierra Leone", "SG": "Singapore", "SK": "Slovakia",
+  "SI": "Slovenia", "SB": "Solomon Islands", "SO": "Somalia", "ZA": "South Africa", "SS": "South Sudan",
+  "ES": "Spain", "LK": "Sri Lanka", "SD": "Sudan", "SR": "Suriname", "SE": "Sweden",
+  "CH": "Switzerland", "SY": "Syria", "TW": "Taiwan", "TJ": "Tajikistan", "TZ": "Tanzania",
+  "TH": "Thailand", "TL": "Timor-Leste", "TG": "Togo", "TO": "Tonga", "TT": "Trinidad and Tobago",
+  "TN": "Tunisia", "TR": "Turkey", "TM": "Turkmenistan", "TV": "Tuvalu", "UG": "Uganda",
+  "UA": "Ukraine", "AE": "United Arab Emirates", "GB": "United Kingdom", "US": "United States",
+  "UY": "Uruguay", "UZ": "Uzbekistan", "VU": "Vanuatu", "VA": "Vatican City", "VE": "Venezuela",
+  "VN": "Vietnam", "YE": "Yemen", "ZM": "Zambia", "ZW": "Zimbabwe"
+}).map(([code, name], index) => ({ 
+  id: index + 1,  // Numeric ID starting from 1
+  code,           // Alpha-2 code
+  name            // Country name
+}));
 
-  // Available preference options
+const AboutSection = ({ userData }) => {
+  const [openEditDialog, setOpenEditDialog] = useState(false);
+  const [editedUser, setEditedUser] = useState({});
+  const [inputValue, setInputValue] = useState('');
+  const [activeStep, setActiveStep] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Format date to "Month, Year" format
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  };
+
+  // Format birthdate to "Month Day, Year" format
+  const formatBirthDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  };
+
   const preferenceOptions = [
-    'Beaches', 'Hiking', 'Camping', 'Skiing', 'Shopping', 'Mountains', 
-    'History', 'Art', 'Music', 'Sports', 'Cooking', 'Reading', 'Travel',
-    'Photography', 'Gaming', 'Fitness'
+    '🏖️ Beaches', '🥾 Hiking', '🏕️ Camping', '⛷️ Skiing', '🛍️ Shopping', '⛰️ Mountains',
+    '🏛️ History', '🎨 Art', '🎵 Music', '⚽ Sports', '👨‍🍳 Cooking', '📚 Reading', '✈️ Travel',
+    '📸 Photography', '🎮 Gaming', '💪 Fitness', '🎭 Culture', '🗺️ Adventure', '🌃 Nightlife'
   ];
 
+  // Synchronize edits with current userData on open
+  useEffect(() => {
+    if (openEditDialog) {
+      setEditedUser({
+        ...userData,
+        preferences: userData.preferences
+          ? [...userData.preferences]
+          : (userData.labels ? userData.labels.map(l => l.label_name) : [])
+      });
+    }
+  }, [openEditDialog, userData]);
+
   const handleOpenEditDialog = () => {
-    // Reset edited user to current user values when opening dialog
-    setEditedUser({ ...user });
-    setPreviewImage(null);
-    setInputValue('');
+    setActiveStep(0);
     setOpenEditDialog(true);
   };
 
   const handleCloseEditDialog = () => {
     setOpenEditDialog(false);
+    setActiveStep(0);
   };
 
   const handleInputChange = (e) => {
@@ -70,12 +148,11 @@ const AboutSection = ({ user, onUpdateUser }) => {
   };
 
   const handleAddPreference = (event, value) => {
-    if (value && !editedUser.preferences.includes(value)) {
+    if (value && !editedUser.preferences?.includes(value)) {
       setEditedUser({
         ...editedUser,
-        preferences: [...editedUser.preferences, value]
+        preferences: [...(editedUser.preferences || []), value]
       });
-      // Clear the input value after selection
       setInputValue('');
     }
   };
@@ -83,51 +160,64 @@ const AboutSection = ({ user, onUpdateUser }) => {
   const handleRemovePreference = (preferenceToRemove) => {
     setEditedUser({
       ...editedUser,
-      preferences: editedUser.preferences.filter(pref => pref !== preferenceToRemove)
+      preferences: (editedUser.preferences || []).filter(pref => pref !== preferenceToRemove)
     });
   };
 
-  const handleProfilePhotoClick = () => {
-    fileInputRef.current.click();
-  };
-
-  const handleFileChange = (event) => {
-    const file = event.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewImage(reader.result);
-        setEditedUser({
-          ...editedUser,
-          profilePhoto: reader.result
-        });
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const handleSaveChanges = () => {
-    // This will pass all edited user data to the parent component
-    onUpdateUser(editedUser);
+    setIsLoading(true);
+    console.log("111111",editedUser);
+    // No parent update, just close dialog
+    setIsLoading(false);
     handleCloseEditDialog();
   };
 
+  const steps = [
+    { icon: <Person />, title: 'Basic Info' },
+    { icon: <Info />, title: 'Details' },
+    { icon: <Favorite />, title: 'Preferences' }
+  ];
+
+  // SAFETY: show loading if userData not ready
+  if (!userData) {
+    return (
+      <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
+        <CircularProgress />
+      </Box>
+    );
+  }
+
   return (
     <>
-      <Card variant="outlined" sx={{ p: 2 }}>
-        <CardContent>
+      {/* CARD: NOW WHITE BACKGROUND */}
+      <Card 
+        variant="outlined"
+        sx={{ 
+          p: 2,
+          background: '#fff', // <== This makes card white!
+          color: 'text.primary',
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
+        <CardContent sx={{ position: 'relative', zIndex: 1 }}>
           {/* Name + Username + Edit Icon */}
           <Box display="flex" alignItems="center" justifyContent="space-between">
             <Box>
               <Typography variant="h6" fontWeight="bold">
-                {user.name}
-              </Typography>
-              <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 300 }}>
-                @{user.username}
+                {userData.name || 'No Name'}
               </Typography>
             </Box>
             <Tooltip title="Edit Profile">
-              <IconButton size="small" onClick={handleOpenEditDialog}>
+              <IconButton 
+                size="small" 
+                onClick={handleOpenEditDialog}
+                sx={{ 
+                  bgcolor: 'grey.100',
+                  color: 'primary.main',
+                  '&:hover': { bgcolor: 'grey.200' }
+                }}
+              >
                 <Edit fontSize="small" />
               </IconButton>
             </Tooltip>
@@ -135,7 +225,7 @@ const AboutSection = ({ user, onUpdateUser }) => {
 
           {/* Bio */}
           <Typography variant="body2" mt={2}>
-            {user.bio}
+            {userData.bio || 'No bio available'}
           </Typography>
 
           <Divider sx={{ my: 2 }} />
@@ -143,244 +233,385 @@ const AboutSection = ({ user, onUpdateUser }) => {
           {/* Info Section */}
           <Box display="flex" flexDirection="column" gap={1}>
             <Box display="flex" alignItems="center" gap={1}>
-              <LocationOn fontSize="small" />
-              <Typography variant="body2">{user.location}</Typography>
+              <CalendarMonth fontSize="small" color="action" />
+              <Typography variant="body2">Joined {formatDate(userData.created_at)}</Typography>
             </Box>
             <Box display="flex" alignItems="center" gap={1}>
-              <CalendarMonth fontSize="small" />
-              <Typography variant="body2">Joined {user.joined}</Typography>
+              <Cake fontSize="small" color="action" />
+              <Typography variant="body2">Born {formatBirthDate(userData.birth_date)}</Typography>
             </Box>
             <Box display="flex" alignItems="center" gap={1}>
-              <WorkOutline fontSize="small" />
-              <Typography variant="body2">Working at {user.job}</Typography>
+              <Public fontSize="small" color="action" />
+              <Typography variant="body2">
+                {userData.country
+                  ? userData.countryId
+                    ? `${userData.country} (ID: ${userData.countryId})`
+                    : userData.country
+                  : 'No country set'}
+              </Typography>
             </Box>
             <Box display="flex" alignItems="center" gap={1}>
-              <FavoriteBorder fontSize="small" />
-              <Typography variant="body2">{user.relationship}</Typography>
+              <Typography><Favorite sx={{ color: '#f06292', fontSize: 'inherit', mb: '2px' }} /></Typography>
+              <Typography variant="body2">{userData.marital_status || 'N/A'}</Typography>
             </Box>
           </Box>
 
           <Divider sx={{ my: 2 }} />
 
           {/* Preferences */}
-          <Typography variant="subtitle2" fontWeight="medium" gutterBottom>
+          <Typography variant="subtitle2" fontWeight="medium" gutterBottom color="text.primary">
             Preferences
           </Typography>
           <Box display="flex" gap={1} flexWrap="wrap">
-            {user.preferences.map((pref, i) => (
-              <Chip
-                key={i}
-                label={pref}
-                variant="outlined"
-                size="small"
-                sx={{ borderRadius: '12px' }}
-              />
-            ))}
-          </Box>
-
-          <Divider sx={{ my: 2 }} />
-
-          {/* Photos and Videos */}
-          <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-            <Typography variant="subtitle1" fontWeight="medium">Photos and videos</Typography>
-            <Typography variant="caption" color="primary" sx={{ cursor: 'pointer' }}>SEE ALL</Typography>
-          </Box>
-
-          <Grid container spacing={1}>
-            {user.photos.slice(0, 4).map((photo, i) => (
-              <Grid item xs={3} key={i}>
-                <Avatar
-                  variant="rounded"
-                  src={photo}
-                  sx={{ width: '100%', height: 60 }}
+            {userData.labels?.length > 0 ? (
+              userData.labels.map((pref) => (
+                <Chip
+                  key={pref.id}
+                  label={pref.label_name}
+                  variant="outlined"
+                  size="small"
+                  sx={{ 
+                    borderRadius: '12px',
+                    bgcolor: 'grey.100',
+                    color: 'text.primary',
+                    borderColor: 'grey.200'
+                  }}
                 />
-              </Grid>
-            ))}
-          </Grid>
+              ))
+            ) : (
+              <Typography variant="body2" color="text.secondary">No preferences set</Typography>
+            )}
+          </Box>
         </CardContent>
       </Card>
 
-      {/* Edit Profile Dialog */}
+      {/* DIALOG: EDIT PROFILE */}
       <Dialog
-        open={openEditDialog} 
+        open={openEditDialog}
         onClose={handleCloseEditDialog}
         fullWidth
-        maxWidth="sm"
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          '& .MuiPaper-root': {
-            width: '680px',
-            maxWidth: '95%',
-            height: '85vh',
-            maxHeight: '950px',
-            borderRadius: '16px',
-            overflow: 'hidden',
-            boxShadow: '0 12px 28px rgba(0, 0, 0, 0.2)',
-            margin: '40px auto',
-            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-            backgroundColor: (theme) => theme.palette.background.paper,
-          },
-          '& .MuiBackdrop-root': {
-            backgroundColor: (theme) => theme.palette.mode === 'dark' 
-              ? 'rgba(0, 0, 0, 0.7)' 
-              : 'rgba(255, 255, 255, 0.5)',
-            backdropFilter: 'blur(8px)'
+        maxWidth="md"
+        PaperProps={{
+          sx: {
+            borderRadius: '20px',
+            background: '#fff', // <== Dialog white!
+            color: 'text.primary',
+            minHeight: '600px',
+            overflow: 'hidden'
           }
         }}
+        TransitionComponent={Slide}
+        TransitionProps={{ direction: 'up' }}
       >
-        <DialogTitle>
-          <Box display="flex" justifyContent="space-between" alignItems="center">
-            <Typography variant="h6">Edit Profile</Typography>
-            <IconButton edge="end" onClick={handleCloseEditDialog} aria-label="close">
-              <Close />
-            </IconButton>
-          </Box>
-        </DialogTitle>
-        <DialogContent dividers>
-          <Stack spacing={3}>
-            {/* Profile Photo Edit Section */}
-            <Box display="flex" flexDirection="column" alignItems="center">
-              <Badge
-                overlap="circular"
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        <DialogTitle sx={{ p: 0 }}>
+          <Box
+            sx={{
+              background: 'white',
+              p: 3,
+              borderBottom: '1px solid #eee'
+            }}
+          >
+            <Box display="flex" justifyContent="space-between" alignItems="center">
+              <Box>
+                <Typography variant="h5" fontWeight="bold" sx={{ mb: 1 }}>
+                  ✨ Edit Your Profile
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Make your profile shine with personality
+                </Typography>
+              </Box>
+              <IconButton 
+                edge="end" 
+                onClick={handleCloseEditDialog}
+                sx={{ color: 'grey.700', bgcolor: 'grey.100', '&:hover': { bgcolor: 'grey.200' } }}
               >
-              </Badge>
+                <Close />
+              </IconButton>
             </Box>
 
-            {/* Name field */}
-            <TextField
-              label="Name"
-              name="name"
-              value={editedUser.name}
-              onChange={handleInputChange}
-              fullWidth
-              margin="normal"
-            />
-            
-            {/* Username field - readonly with lighter text */}
-            <TextField
-              label="Username"
-              name="username"
-              value={editedUser.username}
-              fullWidth
-              InputProps={{
-                startAdornment: <Typography color="text.secondary">@</Typography>,
-                readOnly: true,
-                sx: { 
-                  color: 'text.secondary',
-                  '& input': { fontWeight: 300 }
-                }
-              }}
-              helperText="Username cannot be changed"
-            />
-            
-            <TextField
-              label="Bio"
-              name="bio"
-              value={editedUser.bio}
-              onChange={handleInputChange}
-              fullWidth
-              multiline
-              rows={3}
-            />
-            
-            <TextField
-              label="Location"
-              name="location"
-              value={editedUser.location}
-              onChange={handleInputChange}
-              fullWidth
-              InputProps={{
-                startAdornment: <LocationOn color="action" sx={{ mr: 1 }} />,
-              }}
-            />
-            
-            <TextField
-              label="Job"
-              name="job"
-              value={editedUser.job}
-              onChange={handleInputChange}
-              fullWidth
-              InputProps={{
-                startAdornment: <WorkOutline color="action" sx={{ mr: 1 }} />,
-              }}
-            />
-            
-            <FormControl fullWidth>
-              <InputLabel>Relationship Status</InputLabel>
-              <Select
-                name="relationship"
-                value={editedUser.relationship}
-                onChange={handleInputChange}
-                label="Relationship Status"
-              >
-                <MenuItem value="Single">Single</MenuItem>
-                <MenuItem value="In a relationship">In a relationship</MenuItem>
-                <MenuItem value="Married">Married</MenuItem>
-                <MenuItem value="It's complicated">It's complicated</MenuItem>
-              </Select>
-            </FormControl>
-
-            {/* Preferences Section */}
-            <Box>
-              <Typography variant="subtitle2" gutterBottom>Preferences</Typography>
-              <Box display="flex" flexWrap="wrap" gap={1} my={1}>
-                {editedUser.preferences.map((pref, i) => (
-                  <Chip
-                    key={i}
-                    label={pref}
-                    onDelete={() => handleRemovePreference(pref)}
-                    size="small"
-                    sx={{ borderRadius: '16px', bgcolor: 'action.selected' }}
-                  />
+            {/* Progress Steps */}
+            <Box sx={{ mt: 3 }}>
+              <Box display="flex" justifyContent="space-between" mb={2}>
+                {steps.map((step, index) => (
+                  <Box
+                    key={index}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                      opacity: activeStep >= index ? 1 : 0.5,
+                      transition: 'all 0.3s ease',
+                      cursor: 'pointer'
+                    }}
+                    onClick={() => setActiveStep(index)}
+                  >
+                    <Box
+                      sx={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: '50%',
+                        bgcolor: activeStep >= index ? 'primary.light' : 'grey.100',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        border: activeStep === index
+                          ? '2px solid #3f51b5'
+                          : '1px solid #e0e0e0',
+                        transition: 'all 0.3s ease'
+                      }}
+                    >
+                      {step.icon}
+                    </Box>
+                    <Typography
+                      variant="caption"
+                      fontWeight={activeStep === index ? 'bold' : 'normal'}
+                      color={activeStep === index ? 'primary.main' : 'text.secondary'}
+                    >
+                      {step.title}
+                    </Typography>
+                  </Box>
                 ))}
               </Box>
-              
-              {/* Dropdown preferences selector with improved UX */}
-              <Autocomplete
-                options={preferenceOptions.filter(option => !editedUser.preferences.includes(option))}
-                onChange={handleAddPreference}
-                value={null}
-                inputValue={inputValue}
-                onInputChange={(event, newInputValue) => {
-                  setInputValue(newInputValue);
+              <LinearProgress 
+                variant="determinate" 
+                value={(activeStep + 1) / steps.length * 100}
+                sx={{
+                  height: 4,
+                  borderRadius: 2,
+                  bgcolor: 'grey.100',
+                  '& .MuiLinearProgress-bar': {
+                    bgcolor: 'primary.main',
+                    borderRadius: 2
+                  }
                 }}
-                renderInput={(params) => 
-                  <TextField 
-                    {...params} 
-                    label="Add preference" 
-                    fullWidth 
-                    size="small"
-                  />
-                }
-                disableClearable
-                forcePopupIcon
               />
             </Box>
-          </Stack>
+          </Box>
+        </DialogTitle>
+
+        <DialogContent 
+          sx={{
+            pt: 0, // Remove top padding
+            px: 4,
+            pb: 4,
+            background: 'white',
+            minHeight: 300
+          }}
+        >
+          <Fade in timeout={300}>
+            <Box>
+              {activeStep === 0 && (
+                <Stack spacing={2} sx={{ mt: 0, pt: 0 }}>
+                  <Typography variant="h6" gutterBottom sx={{ textAlign: 'center', mb: 2 }}>
+                    ✨ Basic Info
+                  </Typography>
+                  {/* Name field */}
+                  <TextField
+                    label="✨ Your Name"
+                    name="name"
+                    value={editedUser.name || ''}
+                    onChange={handleInputChange}
+                    fullWidth
+                  />
+                  {/* Bio field */}
+                  <TextField
+                    label="💫 Tell us about yourself"
+                    name="bio"
+                    value={editedUser.bio || ''}
+                    onChange={handleInputChange}
+                    fullWidth
+                    multiline
+                    rows={4}
+                  />
+                </Stack>
+              )}
+
+              {activeStep === 1 && (
+                <Stack spacing={4}>
+                  <Typography variant="h6" gutterBottom sx={{ textAlign: 'center', mb: 3 }}>
+                    🌟 Personal Details
+                  </Typography>
+
+                  {/* Birth Date field */}
+                  <TextField
+                    label="🎂 Birth Date"
+                    name="birth_date"
+                    type="date"
+                    value={editedUser.birth_date ? new Date(editedUser.birth_date).toISOString().split('T')[0] : ''}
+                    onChange={handleInputChange}
+                    fullWidth
+                    InputLabelProps={{ shrink: true }}
+                  />
+
+                  {/* Country field */}
+                  <Autocomplete
+                    options={ALL_COUNTRIES_DATA}
+                    value={ALL_COUNTRIES_DATA.find(country => country.name === editedUser.country) || null}
+                    onChange={(event, newValue) => {
+                      setEditedUser({
+                        ...editedUser,
+                        country: newValue ? newValue.name : '',
+                        countryId: newValue ? newValue.id : null,
+                        countryCode: newValue ? newValue.code : ''
+                      });
+                    }}
+                    getOptionLabel={(option) => option.name}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label="Country"
+                        variant="outlined"
+                        fullWidth
+                      />
+                    )}
+                    isOptionEqualToValue={(option, value) => option.id === value.id}
+                  />
+
+                  {/* Relationship Status */}
+                  <FormControl fullWidth>
+                    <InputLabel>💕 Relationship Status</InputLabel>
+                    <Select
+                      name="marital_status"
+                      value={editedUser.marital_status || ''}
+                      onChange={handleInputChange}
+                      label="💕 Relationship Status"
+                    >
+                      <MenuItem value="Single">💫 Single</MenuItem>
+                      <MenuItem value="In a relationship">💑 In a relationship</MenuItem>
+                      <MenuItem value="Married">💒 Married</MenuItem>
+                      <MenuItem value="It's complicated">🤷‍♀️ It's complicated</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Stack>
+              )}
+
+              {activeStep === 2 && (
+                <Stack spacing={4}>
+                  <Typography variant="h6" gutterBottom sx={{ textAlign: 'center', mb: 3 }}>
+                    🎯 Your Interests
+                  </Typography>
+
+                  {/* Current Preferences */}
+                  <Paper 
+                    sx={{ 
+                      p: 3, 
+                      bgcolor: 'grey.100',
+                      borderRadius: '16px',
+                      border: '1px solid #eee'
+                    }}
+                  >
+                    <Typography variant="subtitle2" gutterBottom sx={{ mb: 2 }}>
+                      Selected Preferences
+                    </Typography>
+                    <Box display="flex" flexWrap="wrap" gap={1}>
+                      {(editedUser.preferences || []).map((pref, i) => (
+                        <Chip
+                          key={i}
+                          label={pref}
+                          onDelete={() => handleRemovePreference(pref)}
+                          size="medium"
+                          sx={{ borderRadius: '20px', bgcolor: 'white', color: 'text.primary', '&:hover': { bgcolor: 'primary.light' } }}
+                        />
+                      ))}
+                    </Box>
+                  </Paper>
+
+                  {/* Add New Preferences */}
+                  <Autocomplete
+                    options={preferenceOptions.filter(option => !(editedUser.preferences || []).includes(option))}
+                    onChange={handleAddPreference}
+                    value={null}
+                    inputValue={inputValue}
+                    onInputChange={(event, newInputValue) => {
+                      setInputValue(newInputValue);
+                    }}
+                    renderInput={(params) =>
+                      <TextField
+                        {...params}
+                        label="🔍 Add new interests"
+                        fullWidth
+                      />
+                    }
+                    disableClearable
+                    forcePopupIcon
+                  />
+                </Stack>
+              )}
+            </Box>
+          </Fade>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseEditDialog}>Cancel</Button>
+
+        <DialogActions 
+          sx={{ 
+            p: 3, 
+            background: 'white',
+            borderTop: '1px solid #eee',
+            gap: 2
+          }}
+        >
           <Button 
-            onClick={handleSaveChanges} 
-            variant="contained"
-            color="primary"
+            onClick={handleCloseEditDialog}
+            sx={{
+              color: 'grey.700',
+              borderColor: 'grey.300',
+              '&:hover': { 
+                borderColor: 'grey.400',
+                bgcolor: 'grey.100'
+              }
+            }}
+            variant="outlined"
           >
-            Save Changes
+            Cancel
           </Button>
+          
+          {activeStep > 0 && (
+            <Button
+              onClick={() => setActiveStep(activeStep - 1)}
+              sx={{
+                bgcolor: 'grey.100',
+                color: 'grey.800',
+                '&:hover': { bgcolor: 'grey.200' }
+              }}
+            >
+              Previous
+            </Button>
+          )}
+          
+          {activeStep < steps.length - 1 ? (
+            <Button
+              onClick={() => setActiveStep(activeStep + 1)}
+              variant="contained"
+              sx={{
+                bgcolor: 'primary.main',
+                color: 'white',
+                fontWeight: 'bold',
+                px: 4,
+                borderRadius: '25px',
+                transition: 'all 0.3s ease'
+              }}
+            >
+              Next Step
+            </Button>
+          ) : (
+            <Button
+              onClick={handleSaveChanges}
+              variant="contained"
+              disabled={isLoading}
+              sx={{
+                bgcolor: 'primary.main',
+                color: 'white',
+                fontWeight: 'bold',
+                px: 4,
+                borderRadius: '25px',
+                transition: 'all 0.3s ease'
+              }}
+              startIcon={isLoading ? <CircularProgress size={20} /> : <Save />}
+            >
+              {isLoading ? 'Saving...' : 'Save Profile'}
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
-
-      {/* Hidden file input for profile photo upload */}
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileChange}
-        style={{ display: 'none' }}
-        accept="image/*"
-      />
     </>
   );
 };

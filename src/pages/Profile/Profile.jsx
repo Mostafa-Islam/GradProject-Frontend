@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import '../../App.css';
 import ResponsiveAppBar from '../../components/ResponsiveAppBar';
 import PostCard from '../../components/Post';
@@ -13,15 +14,221 @@ import {
   Tab,
   Paper,
   IconButton,
-  useTheme
+  useTheme,
+  CircularProgress,
+  Alert
 } from '@mui/material';
 import postKhalid from '../../assets/images/postKhalid.jpg'
 import { usePostContext } from '../../context/PostContext';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import { useUserContext } from '../../context/UserContext';
 import LeftSider from '../../components/LeftSider';
+import { visitedCountryService, postService } from '../../services/networkService'
+import { profileService } from '../../services/networkService'
+import localStorageService from '../../services/localStorageService';
+import FriendsList from '../../components/FriendsList';
+// Map of country IDs to alpha2 codes
+const countryIdToAlpha2 = {
+  1: 'AF', // Afghanistan
+  2: 'AL', // Albania
+  3: 'DZ', // Algeria
+  4: 'AD', // Andorra
+  5: 'AO', // Angola
+  6: 'AG', // Antigua and Barbuda
+  7: 'AR', // Argentina
+  8: 'AM', // Armenia
+  9: 'AU', // Australia
+  10: 'AT', // Austria
+  11: 'AZ', // Azerbaijan
+  12: 'BS', // Bahamas
+  13: 'BH', // Bahrain
+  14: 'BD', // Bangladesh
+  15: 'BB', // Barbados
+  16: 'BY', // Belarus
+  17: 'BE', // Belgium
+  18: 'BZ', // Belize
+  19: 'BJ', // Benin
+  20: 'BT', // Bhutan
+  21: 'BO', // Bolivia
+  22: 'BA', // Bosnia and Herzegovina
+  23: 'BW', // Botswana
+  24: 'BR', // Brazil
+  25: 'BN', // Brunei
+  26: 'BG', // Bulgaria
+  27: 'BF', // Burkina Faso
+  28: 'BI', // Burundi
+  29: 'CV', // Cabo Verde
+  30: 'KH', // Cambodia
+  31: 'CM', // Cameroon
+  32: 'CA', // Canada
+  33: 'CF', // Central African Republic
+  34: 'TD', // Chad
+  35: 'CL', // Chile
+  36: 'CN', // China
+  37: 'CO', // Colombia
+  38: 'KM', // Comoros
+  39: 'CG', // Congo (Congo-Brazzaville)
+  40: 'CD', // Congo (Democratic Republic)
+  41: 'CR', // Costa Rica
+  42: 'HR', // Croatia
+  43: 'CU', // Cuba
+  44: 'CY', // Cyprus
+  45: 'CZ', // Czechia (Czech Republic)
+  46: 'DK', // Denmark
+  47: 'DJ', // Djibouti
+  48: 'DM', // Dominica
+  49: 'DO', // Dominican Republic
+  50: 'EC', // Ecuador
+  51: 'EG', // Egypt
+  52: 'SV', // El Salvador
+  53: 'GQ', // Equatorial Guinea
+  54: 'ER', // Eritrea
+  55: 'EE', // Estonia
+  56: 'SZ', // Eswatini (Swaziland)
+  57: 'ET', // Ethiopia
+  58: 'FJ', // Fiji
+  59: 'FI', // Finland
+  60: 'FR', // France
+  61: 'GA', // Gabon
+  62: 'GM', // Gambia
+  63: 'GE', // Georgia
+  64: 'DE', // Germany
+  65: 'GH', // Ghana
+  66: 'GR', // Greece
+  67: 'GD', // Grenada
+  68: 'GT', // Guatemala
+  69: 'GN', // Guinea
+  70: 'GW', // Guinea-Bissau
+  71: 'GY', // Guyana
+  72: 'HT', // Haiti
+  73: 'HN', // Honduras
+  74: 'HU', // Hungary
+  75: 'IS', // Iceland
+  76: 'IN', // India
+  77: 'ID', // Indonesia
+  78: 'IR', // Iran
+  79: 'IQ', // Iraq
+  80: 'IE', // Ireland
+  81: 'IL', // Israel
+  82: 'IT', // Italy
+  83: 'JM', // Jamaica
+  84: 'JP', // Japan
+  85: 'JO', // Jordan
+  86: 'KZ', // Kazakhstan
+  87: 'KE', // Kenya
+  88: 'KI', // Kiribati
+  89: 'KP', // Korea North
+  90: 'KR', // Korea South
+  91: 'XK', // Kosovo
+  92: 'KW', // Kuwait
+  93: 'KG', // Kyrgyzstan
+  94: 'LA', // Laos
+  95: 'LV', // Latvia
+  96: 'LB', // Lebanon
+  97: 'LS', // Lesotho
+  98: 'LR', // Liberia
+  99: 'LY', // Libya
+  100: 'LI', // Liechtenstein
+  101: 'LT', // Lithuania
+  102: 'LU', // Luxembourg
+  103: 'MG', // Madagascar
+  104: 'MW', // Malawi
+  105: 'MY', // Malaysia
+  106: 'MV', // Maldives
+  107: 'ML', // Mali
+  108: 'MT', // Malta
+  109: 'MH', // Marshall Islands
+  110: 'MR', // Mauritania
+  111: 'MU', // Mauritius
+  112: 'MX', // Mexico
+  113: 'FM', // Micronesia
+  114: 'MD', // Moldova
+  115: 'MC', // Monaco
+  116: 'MN', // Mongolia
+  117: 'ME', // Montenegro
+  118: 'MA', // Morocco
+  119: 'MZ', // Mozambique
+  120: 'MM', // Myanmar (Burma)
+  121: 'NA', // Namibia
+  122: 'NR', // Nauru
+  123: 'NP', // Nepal
+  124: 'NL', // Netherlands
+  125: 'NZ', // New Zealand
+  126: 'NI', // Nicaragua
+  127: 'NE', // Niger
+  128: 'NG', // Nigeria
+  129: 'MK', // North Macedonia
+  130: 'NO', // Norway
+  131: 'OM', // Oman
+  132: 'PK', // Pakistan
+  133: 'PW', // Palau
+  134: 'PS', // Palestine
+  135: 'PA', // Panama
+  136: 'PG', // Papua New Guinea
+  137: 'PY', // Paraguay
+  138: 'PE', // Peru
+  139: 'PH', // Philippines
+  140: 'PL', // Poland
+  141: 'PT', // Portugal
+  142: 'QA', // Qatar
+  143: 'RO', // Romania
+  144: 'RU', // Russia
+  145: 'RW', // Rwanda
+  146: 'KN', // Saint Kitts and Nevis
+  147: 'LC', // Saint Lucia
+  148: 'VC', // Saint Vincent and the Grenadines
+  149: 'WS', // Samoa
+  150: 'SM', // San Marino
+  151: 'ST', // São Tomé and Príncipe
+  152: 'SA', // Saudi Arabia
+  153: 'SN', // Senegal
+  154: 'RS', // Serbia
+  155: 'SC', // Seychelles
+  156: 'SL', // Sierra Leone
+  157: 'SG', // Singapore
+  158: 'SK', // Slovakia
+  159: 'SI', // Slovenia
+  160: 'SB', // Solomon Islands
+  161: 'SO', // Somalia
+  162: 'ZA', // South Africa
+  163: 'SS', // South Sudan
+  164: 'ES', // Spain
+  165: 'LK', // Sri Lanka
+  166: 'SD', // Sudan
+  167: 'SR', // Suriname
+  168: 'SE', // Sweden
+  169: 'CH', // Switzerland
+  170: 'SY', // Syria
+  171: 'TW', // Taiwan
+  172: 'TJ', // Tajikistan
+  173: 'TZ', // Tanzania
+  174: 'TH', // Thailand
+  175: 'TL', // Timor-Leste (East Timor)
+  176: 'TG', // Togo
+  177: 'TO', // Tonga
+  178: 'TT', // Trinidad and Tobago
+  179: 'TN', // Tunisia
+  180: 'TR', // Turkey
+  181: 'TM', // Turkmenistan
+  182: 'TV', // Tuvalu
+  183: 'UG', // Uganda
+  184: 'UA', // Ukraine
+  185: 'AE', // United Arab Emirates
+  186: 'GB', // United Kingdom
+  187: 'US', // United States
+  188: 'UY', // Uruguay
+  189: 'UZ', // Uzbekistan
+  190: 'VU', // Vanuatu
+  191: 'VA', // Vatican City (Holy See)
+  192: 'VE', // Venezuela
+  193: 'VN', // Vietnam
+  194: 'YE', // Yemen
+  195: 'ZM', // Zambia
+  196: 'ZW'  // Zimbabwe
+};
 
 const user = {
+  id: 51,
   name: 'Mohamed Hazem',
   username: 'MohamedHazem',
   bio: `A passionate traveler and adventure seeker. 🌍
@@ -36,9 +243,25 @@ I've been to over 25 countries and counting, with a love for exploring hidden ge
   ]
 };
 
-// Sample list of visited countries (ISO codes)
-const initialVisitedCountries = [
-  "EG", "US", "JP", "FR", "IT", "ES", "GB", "DE", "TH", "AU", "TR", "GR", "RU",
+const MOCK_FRIENDS = [
+  {
+    id: 1,
+    name: "Sarah Johnson",
+    username: "sarahj",
+    profile_picture: "https://randomuser.me/api/portraits/women/44.jpg"
+  },
+  {
+    id: 2,
+    name: "Michael Chen",
+    username: "michaelc",
+    profile_picture: "https://randomuser.me/api/portraits/men/32.jpg"
+  },
+  {
+    id: 3,
+    name: "Emma Wilson",
+    username: "emmaw",
+    profile_picture: "https://randomuser.me/api/portraits/women/68.jpg"
+  }
 ];
 
 function Profile() {
@@ -46,65 +269,236 @@ function Profile() {
   const { coverPhoto, updateCoverPhoto } = useUserContext();
   const theme = useTheme();
   const [activeTab, setActiveTab] = useState(0);
-  const [visitedCountries, setVisitedCountries] = useState(initialVisitedCountries);
+  const [visitedCountries, setVisitedCountries] = useState([]);
+  const [userPosts, setUserPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [userData, setUserData] = useState(null);
+  const { id: urlId } = useParams();
+  const [friends, setFriends] = useState(MOCK_FRIENDS);
+
+  useEffect(() => {
+    fetchUser();
+  }, [urlId]);
+
+  useEffect(() => {
+    fetchUserPosts();
+  }, [urlId]);
+
+  const fetchUser = async () => {
+    try {
+      setLoading(true);
+      const userId = localStorageService.getItem('id') || urlId;
+
+      if (!userId) {
+        setError('No user ID found');
+        return;
+      }
+
+      const response = await profileService.getProfile(userId);
+      if (response.data) {
+        setUserData(response.data);
+        fetchVisitedCountries(response.data.id);
+      } else {
+        setError('Failed to load user data');
+      }
+    } catch (err) {
+      setError('Error loading user profile');
+      console.error('Error fetching user:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchVisitedCountries = async () => {
+    try {
+      setLoading(true);
+      const response = await visitedCountryService.getVisitedCountries(localStorageService.getItem('id'));
+      console.log('Raw API Response:', response);
+
+      // Handle different possible response structures
+      let countriesData;
+      if (Array.isArray(response.data)) {
+        countriesData = response.data;
+      } else if (response.data && Array.isArray(response.data.countries)) {
+        countriesData = response.data.countries;
+      } else if (response.data && typeof response.data === 'object') {
+        countriesData = [response.data];
+      } else {
+        console.error('Unexpected response format:', response.data);
+        countriesData = [];
+      }
+
+      console.log('Processed countries data:', countriesData);
+
+      // Transform the API response to get country codes
+      const countryCodes = countriesData.map(country => {
+        console.log('Processing country:', country);
+        // Get the country ID and map it to alpha2 code
+        const countryId = country.id || country.countryId;
+        const alpha2Code = countryIdToAlpha2[countryId];
+        console.log('Country ID:', countryId, 'Mapped to alpha2:', alpha2Code);
+
+        if (!alpha2Code) {
+          console.warn('No alpha2 code found for country ID:', countryId);
+          return null;
+        }
+
+        return alpha2Code;
+      }).filter(code => code !== null); // Remove any null values
+
+      console.log('Final country codes to be set:', countryCodes);
+      setVisitedCountries(countryCodes);
+      setError(null);
+    } catch (err) {
+      setError('Failed to load visited countries');
+      console.error('Error fetching visited countries:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addVisitedCountry = async (countryCode) => {
+    try {
+      // Find the country ID from the alpha2 code
+      const countryId = Object.entries(countryIdToAlpha2).find(([_, code]) => code === countryCode)?.[0];
+
+      if (!countryId) {
+        console.error('Invalid country code:', countryCode);
+        setError('Invalid country code');
+        return;
+      }
+
+      const visitData = {
+        user_id: localStorageService.getItem('id'), // Convert to string as per API requirement
+        country_id: parseInt(countryId), // Keep as number
+        visitDate: new Date().toISOString().split('T')[0] // Format as YYYY-MM-DD
+      };
+
+      console.log('Adding visited country:', visitData);
+      await visitedCountryService.addVisitedCountry(visitData);
+
+      // Add the alpha2 code to the visited countries list
+      setVisitedCountries(prev => [...prev, countryCode]);
+      setError(null);
+    } catch (err) {
+      setError('Failed to add country');
+      console.error('Error adding visited country:', err);
+    }
+  };
+
+  const removeVisitedCountry = async (countryCode) => {
+    try {
+      // Find the country ID from the alpha2 code
+      const countryId = Object.entries(countryIdToAlpha2).find(([_, code]) => code === countryCode)?.[0];
+
+      if (!countryId) {
+        console.error('Invalid country code:', countryCode);
+        setError('Invalid country code');
+        return;
+      }
+
+      await visitedCountryService.deleteVisitedCountry(localStorageService.getItem('id'), parseInt(countryId));
+      setVisitedCountries(prev => prev.filter(code => code !== countryCode));
+      setError(null);
+    } catch (err) {
+      setError('Failed to remove country');
+      console.error('Error removing visited country:', err);
+    }
+  };
+
+  const fetchUserPosts = async () => {
+    try {
+      setLoading(true);
+      const userId = urlId || localStorageService.getItem('id');
+      
+      if (!userId) {
+        setError('No user ID found');
+        return;
+      }
+
+      const response = await postService.getUserPosts(userId);
+      console.log('User posts response:', response);
+
+      if (response.data?.data?.posts) {
+        // Create an array of transformed posts
+        const postsArray = response.data.data.posts.map(post => ({
+          id: post.id.toString(),
+          user: {
+            id: post.user_id.toString(),
+            name: post.user?.name || 'User ' + post.user_id,
+            avatar: post.user?.profile_picture || '/default-avatar.png'
+          },
+          time: new Date(post.created_at),
+          contentType: post.images?.length > 0 ? 'image' : 'text',
+          contentSrc: post.images?.[0]?.image_url || '',
+          text: post.description || '',
+          isFirstPost: false,
+          likes: post.number_of_likes || 0,
+          privacy: post.visibility === 'private' ? 'only_me' : (post.visibility || 'public'),
+          images: post.images?.map(img => ({
+            id: img.id,
+            url: img.image_url,
+            createdAt: new Date(img.created_at)
+          })) || [],
+          createdAt: new Date(post.created_at),
+          updatedAt: new Date(post.updated_at),
+          postSourceId: post.post_source_id
+        }));
+
+        // Sort posts by creation date (newest first)
+        const sortedPosts = postsArray.sort((a, b) => b.createdAt - a.createdAt);
+        setUserPosts(sortedPosts);
+      } else {
+        setUserPosts([]);
+      }
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching user posts:', err);
+      setError('Failed to load user posts');
+      setUserPosts([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePostUpdate = (updatedPost, action) => {
+    if (action === 'delete' && updatedPost.id) {
+      // Implement the delete logic here
+    }
+  };
 
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
   };
 
-  const addVisitedCountry = (countryCode) => {
-    if (!visitedCountries.includes(countryCode)) {
-      setVisitedCountries([...visitedCountries, countryCode]);
-    }
-  };
-
-  const removeVisitedCountry = (countryCode) => {
-    setVisitedCountries(visitedCountries.filter(code => code !== countryCode));
-  };
-
-  // Filter posts for the current user
-  const userPosts = posts.filter(post => (
-    post.user.name === 'You' ||
-    post.user.name === 'Mohamed Hazem' ||
-    post.user.name === user.name
-  ));
-  const postCount = userPosts.length;
-  const { deletePost } = usePostContext();
-
-  const handlePostUpdate = (updatedPost, action) => {
-    if (action === 'delete' && updatedPost.id) {
-      deletePost(updatedPost.id);
-    }
-  };
-
   const renderTabContent = () => {
     switch (activeTab) {
-      case 0: // Posts
-        return userPosts.length > 0 ? (
-          userPosts.map((post, i) => (
-            <Box key={post.id || i} mb={3}>
-              <PostCard
-                post={post}
-                onPostUpdated={handlePostUpdate}
-              />
-            </Box>
-          ))
-        ) : (
-          <Paper
-            elevation={1}
-            sx={{
-              p: 4,
-              textAlign: 'center',
-              borderRadius: 2,
-              bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
-              color: theme.palette.mode === 'dark' ? '#fff' : 'text.secondary',
-              border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
-            }}
-          >
-            <Typography variant="body1">
-              No posts yet. Click the Post button in the sidebar to create your first post!
-            </Typography>
-          </Paper>
+      case 0:
+        return (
+          <Box sx={{ mt: 2 }}>
+            {loading ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+                <CircularProgress />
+              </Box>
+            ) : error ? (
+              <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>
+            ) : userPosts.length === 0 ? (
+              <Typography variant="body1" sx={{ textAlign: 'center', p: 3 }}>
+                No posts yet
+              </Typography>
+            ) : (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {userPosts.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    onUpdate={handlePostUpdate}
+                  />
+                ))}
+              </Box>
+            )}
+          </Box>
         );
 
       case 1: // Photos/videos
@@ -128,31 +522,28 @@ function Profile() {
 
       case 2: // Friends
         return (
-          <Paper
-            elevation={1}
-            sx={{
-              p: 4,
-              textAlign: 'center',
-              borderRadius: 2,
-              bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
-              color: theme.palette.mode === 'dark' ? '#fff' : 'text.secondary',
-              border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
-            }}
-          >
-            <Typography variant="body1">
-              Friends will appear here
-            </Typography>
-          </Paper>
+          <FriendsList friends={friends} setFriends={setFriends} />
         );
 
       case 3: // Visited Countries
+        console.log('Rendering VisitedCountries with data:', visitedCountries);
         return (
           <Box>
-            <VisitedCountriesMap 
-              visitedCountries={visitedCountries} 
-              onAddCountry={addVisitedCountry}
-              onRemoveCountry={removeVisitedCountry}
-            />
+            {loading ? (
+              <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
+                <CircularProgress />
+              </Box>
+            ) : error ? (
+              <Alert severity="error" sx={{ mb: 2 }}>
+                {error}
+              </Alert>
+            ) : (
+              <VisitedCountriesMap
+                visitedCountries={visitedCountries}
+                onAddCountry={addVisitedCountry}
+                onRemoveCountry={removeVisitedCountry}
+              />
+            )}
           </Box>
         );
 
@@ -164,7 +555,6 @@ function Profile() {
   return (
     <>
       <title>Profile</title>
-      <ResponsiveAppBar />
 
       <Box display="flex" sx={{
         bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined,
@@ -284,7 +674,7 @@ function Profile() {
                   bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
                 }}
               >
-                <AboutSection user={user} />
+                <AboutSection userData={userData} />
               </Paper>
             </Box>
 
@@ -337,7 +727,7 @@ function Profile() {
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <Typography>Posts</Typography>
                           <Typography variant="caption" color="text.secondary">
-                            {postCount}
+                            {userPosts.length}
                           </Typography>
                         </Box>
                       }
@@ -357,7 +747,7 @@ function Profile() {
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <Typography>Friends</Typography>
                           <Typography variant="caption" color="text.secondary">
-                            0
+                            {friends.length}
                           </Typography>
                         </Box>
                       }
