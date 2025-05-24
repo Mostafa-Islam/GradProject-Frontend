@@ -17,7 +17,6 @@ import Discover from './components/Discover/Discover.jsx';
 import CountryProfile from './components/Country/Country.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
 import { BlockedUsersProvider } from './context/BlockedUsersContext';
-import MyTrips from './pages/MyTrips/MyTrips';
 
 function App() {
   return (
@@ -58,27 +57,31 @@ function App() {
                     <ProtectedRoute>
                       <PostProvider>
                         <Feed />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/profile" element={
-                      <ProtectedRoute>
-                        <Profile />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/saved-posts" element={
-                      <ProtectedRoute>
+                      </PostProvider>
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/saved-posts" element={
+                    <ProtectedRoute>
+                      <PostProvider>
                         <SavedPosts />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/search" element={
-                      <ProtectedRoute>
-                        <SearchPage />
-                      </ProtectedRoute>
-                    } />
-                  </Routes>
-                </Router>
-              </SavedPostProvider>
-            </PostProvider>
+                      </PostProvider>
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/profile" element={
+                    <ProtectedRoute>
+                      <PostProvider>
+                        <Profile />
+                      </PostProvider>
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/search" element={
+                    <ProtectedRoute>
+                      <SearchPage />
+                    </ProtectedRoute>
+                  } />
+                </Routes>
+              </Router>
+            </SavedPostProvider>
           </UserProvider>
         </NotificationProvider>
       </ThemeProvider>
