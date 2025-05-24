@@ -22,9 +22,9 @@ const TripCard = ({ trip, onDelete }) => {
     const navigate = useNavigate();
 
     const handleTripClick = () => {
-        navigate(`/trip/${trip.id}`);
+        navigate(`/trip-planner/result/${trip.id}`);
     };
-
+    //trip-planner/result/id
     const formatDate = (dateString) => {
         const date = new Date(dateString);
         return date.toLocaleDateString('en-US', {
