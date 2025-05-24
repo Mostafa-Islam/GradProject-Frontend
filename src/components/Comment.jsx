@@ -10,6 +10,7 @@ import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
 import userAvatar from '../assets/images/khalid.jpg';
 import EmojiPicker from 'emoji-picker-react';
 import { useTheme } from '@mui/material/styles';
+import { commentService } from '../services/networkService';
 
 function timeAgo(date) {
   const now = new Date();
@@ -253,7 +254,7 @@ function ReplyItem({ reply, onLikeReply, likedReplies, onReplyToReply, replyToRe
   );
 }
 
-export default function CommentSection({ comments, setComments }) {
+export default function CommentSection({ comments, setComments, postId, onAddComment, onDeleteComment, onUpdateComment, loading, error, hasMore, onLoadMore }) {
   const [comment, setComment] = useState('');
   const [likedComments, setLikedComments] = useState({});
   const [likedReplies, setLikedReplies] = useState({});
@@ -269,6 +270,9 @@ export default function CommentSection({ comments, setComments }) {
   const replyInputRef = useRef(null);
   const theme = useTheme();
 
+  // Always use an array for comments
+  const safeComments = Array.isArray(comments) ? comments : [];
+
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -276,26 +280,54 @@ export default function CommentSection({ comments, setComments }) {
     }
   };
 
-  const submitComment = () => {
+  const submitComment = async () => {
     if (comment.trim() === '') return;
-    const newComment = {
-      id: Date.now(),
-      user: 'You',
-      avatar: userAvatar,
-      text: comment.trim(),
-      time: new Date().toISOString(),
-      replies: [],
-      likeCount: 0
-    };
-    setComments([newComment, ...comments]);
-    setComment('');
+    
+    try {
+      console.log('Submitting comment for post:', postId);
+      console.log('Comment content:', comment.trim());
+      
+      const response = await commentService.createComment(postId, comment.trim());
+      console.log('Comment created successfully:', response);
+
+      if (!response || !response.data) {
+        throw new Error('Invalid response from server');
+      }
+
+      const newComment = {
+        id: response.data.id,
+        user: response.data.User?.name || 'You',
+        avatar: response.data.User?.profile_picture || userAvatar,
+        text: response.data.description || comment.trim(),
+        time: response.data.created_at || new Date().toISOString(),
+        replies: [],
+        likeCount: response.data.likeCount || 0
+      };
+
+      // Update local state
+      setComments([newComment, ...safeComments]);
+      setComment('');
+
+      // Call the parent's onAddComment if provided
+      if (onAddComment) {
+        onAddComment(newComment);
+      }
+    } catch (error) {
+      console.error('Error creating comment:', error);
+      console.error('Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
+      // You might want to show an error message to the user here
+    }
   };
 
   const toggleLike = (id) => {
     setLikedComments((prev) => ({ ...prev, [id]: !prev[id] }));
     
     // Update like count in the comments
-    setComments(comments.map(comment => {
+    setComments(safeComments.map(comment => {
       if (comment.id === id) {
         const newLikeCount = (comment.likeCount || 0) + (likedComments[id] ? -1 : 1);
         return {
@@ -311,7 +343,7 @@ export default function CommentSection({ comments, setComments }) {
     setLikedReplies((prev) => ({ ...prev, [id]: !prev[id] }));
     
     // Find which comment contains this reply and update the like count
-    setComments(comments.map(comment => {
+    setComments(safeComments.map(comment => {
       // Check if this comment has the reply
       const replyIndex = comment.replies.findIndex(reply => reply.id === id);
       
@@ -447,8 +479,8 @@ export default function CommentSection({ comments, setComments }) {
       likeCount: 0
     };
     
-    setComments(comments =>
-      comments.map(comment =>
+    setComments(safeComments =>
+      safeComments.map(comment =>
         comment.id === parentId
           ? {
               ...comment,
@@ -470,7 +502,7 @@ export default function CommentSection({ comments, setComments }) {
     
     // Find which comment this reply belongs to
     let parentCommentId = null;
-    for (const comment of comments) {
+    for (const comment of safeComments) {
       const foundReply = comment.replies.find(reply => reply.id === parentReplyId);
       if (foundReply) {
         parentCommentId = comment.id;
@@ -492,8 +524,8 @@ export default function CommentSection({ comments, setComments }) {
       likeCount: 0
     };
     
-    setComments(comments =>
-      comments.map(comment =>
+    setComments(safeComments =>
+      safeComments.map(comment =>
         comment.id === parentCommentId
           ? {
               ...comment,
@@ -513,13 +545,13 @@ export default function CommentSection({ comments, setComments }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Box sx={{ flexGrow: 1, overflowY: 'auto', mb: 2, backgroundColor: theme.palette.mode === 'dark' ? '#242526' : '#fff' }}>
-        {comments.length === 0 ? (
+        {safeComments.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic', textAlign: 'center' }}>
             No comments yet. Be the first to comment!
           </Typography>
         ) : (
           <List dense>
-            {comments.map(({ id, user, avatar, text, time, replies, likeCount = 0 }) => {
+            {safeComments.map(({ id, user, avatar, text, time, replies, likeCount = 0 }) => {
               const shouldShowReplies = expandedReplies[id] || false;
               
               return (
@@ -651,12 +683,12 @@ export default function CommentSection({ comments, setComments }) {
                           )}
                           
                           {/* Show replies or view replies button */}
-                          {replies.length > 0 && (
+                          {(replies || []).length > 0 && (
                             <>
                               {/* Visible replies when expanded */}
                               {shouldShowReplies && (
                                 <Box sx={{ mt: 1.5 }}>
-                                  {replies.map(reply => (
+                                  {(replies || []).map(reply => (
                                     <ReplyItem
                                       key={reply.id}
                                       reply={reply}
@@ -692,8 +724,8 @@ export default function CommentSection({ comments, setComments }) {
                                 }}
                               >
                                 {!shouldShowReplies 
-                                  ? `View ${replies.length === 1 ? '1 reply' : `all ${replies.length} replies`}` 
-                                  : (replies.length === 1 ? 'Hide reply' : 'Hide replies')}
+                                  ? `View ${(replies || []).length === 1 ? '1 reply' : `all ${(replies || []).length} replies`}` 
+                                  : ((replies || []).length === 1 ? 'Hide reply' : 'Hide replies')}
                               </Typography>
                             </>
                           )}

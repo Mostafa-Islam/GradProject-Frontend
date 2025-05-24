@@ -60,6 +60,7 @@ import { useTheme } from '@mui/material/styles';
 import { Fade } from '@mui/material';
 import { usePostContext } from '../context/PostContext';
 import { useSavedPostContext } from '../context/SavedPostContext';
+import { commentService } from '../services/networkService';
 
 // Import for map
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
@@ -201,7 +202,7 @@ const PhotoSlider = ({ total, active, onSliderChange }) => {
 function PostCard({ post, onPostUpdated }) {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
-  const { user, time, contentType, contentSrc, isFirstPost, likeCount: initialLikeCount = 0, privacy: initialPrivacy = 'public' } = post;
+  const { user, time, contentType, contentSrc, isFirstPost } = post;
   const { updatePost } = usePostContext();
   
   // Debug log for onPostUpdated prop
@@ -212,12 +213,12 @@ function PostCard({ post, onPostUpdated }) {
   
   // Create state variables for editable properties
   const [text, setText] = useState(post.text || '');
-  const [privacy, setPrivacy] = useState(post.privacy || initialPrivacy);
+  const [privacy, setPrivacy] = useState(post.privacy || 'public');
   const [location, setLocation] = useState(post.location);
   
   // Other states
   const [liked, setLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(initialLikeCount);
+  const [likeCount, setLikeCount] = useState(post.likes || 0);
   const [showComments, setShowComments] = useState(false);
   const [showHeart, setShowHeart] = useState(false);
   const [expandedView, setExpandedView] = useState(false);
@@ -227,8 +228,14 @@ function PostCard({ post, onPostUpdated }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [slideDirection, setSlideDirection] = useState('next');
   const carouselRef = useRef(null);
-  // Lift comments state here to persist
+  // Comments state
   const [comments, setComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsError, setCommentsError] = useState(null);
+  const [commentsPage, setCommentsPage] = useState(1);
+  const [hasMoreComments, setHasMoreComments] = useState(true);
+  const COMMENTS_PER_PAGE = 10;
+  
   // Add missing isSaved state
   const [isSaved, setIsSaved] = useState(false);
   
@@ -288,9 +295,9 @@ function PostCard({ post, onPostUpdated }) {
   useEffect(() => {
     console.log("Post updated from parent:", post);
     setText(post.text || '');
-    setPrivacy(post.privacy || initialPrivacy);
+    setPrivacy(post.privacy || 'public');
     setLocation(post.location);
-  }, [post, initialPrivacy]);
+  }, [post]);
   
   // Update edited values when entering edit mode or when state changes
   useEffect(() => {
@@ -502,7 +509,8 @@ function PostCard({ post, onPostUpdated }) {
       ...postWithId,
       text: editedText,
       privacy: editedPrivacy,
-      location: editedLocation
+      location: editedLocation,
+      likes: likeCount // Preserve the like count
     };
     
     console.log("Saving edits:", {
@@ -991,12 +999,103 @@ function PostCard({ post, onPostUpdated }) {
     setShowDeleteConfirm(false);
   };
 
+  // Fetch comments when showComments changes
+  useEffect(() => {
+    if (showComments && post.id) {
+      console.log('Opening comments dialog for post:', post.id);
+      setCommentsPage(1); // Reset to first page when opening comments
+      fetchComments();
+    }
+  }, [showComments, post.id]);
+
+  const fetchComments = async () => {
+    try {
+      setCommentsLoading(true);
+      setCommentsError(null);
+      console.log('Fetching comments for post:', post.id);
+
+      const postId = String(post.id);
+      const response = await commentService.getComments(postId, commentsPage, COMMENTS_PER_PAGE);
+      console.log('Comments API response:', response);
+
+      // Correctly access the comments array and total count
+      const commentsData = response.data?.data?.comments || [];
+      const totalComments = response.data?.data?.totalComments || 0;
+
+      // Map API fields to UI fields
+      const mappedComments = commentsData.map(comment => ({
+        id: comment.id,
+        user: comment.User?.name || 'Unknown',
+        avatar: comment.User?.profile_picture || '',
+        text: comment.description,
+        time: comment.created_at || comment.createdAt,
+        replies: [],
+        likeCount: comment.likeCount || 0
+      }));
+
+      if (Array.isArray(mappedComments)) {
+        if (commentsPage === 1) {
+          setComments(mappedComments);
+        } else {
+          setComments(prev => [...prev, ...mappedComments]);
+        }
+        setHasMoreComments(comments.length + mappedComments.length < totalComments);
+      } else {
+        console.error('Invalid response format:', response);
+        setCommentsError('Invalid response format');
+      }
+    } catch (error) {
+      console.error('Error fetching comments:', error);
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to load comments';
+      setCommentsError(errorMessage);
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  const loadMoreComments = () => {
+    if (!commentsLoading && hasMoreComments) {
+      setCommentsPage(prev => prev + 1);
+      fetchComments();
+    }
+  };
+
+  const handleAddComment = async (commentText) => {
+    try {
+      const response = await commentService.createComment(post.id, commentText);
+      const newComment = response.data;
+      setComments(prev => [newComment, ...prev]);
+    } catch (error) {
+      console.error('Error adding comment:', error);
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    try {
+      await commentService.deleteComment(commentId);
+      setComments(prev => prev.filter(comment => comment.id !== commentId));
+    } catch (error) {
+      console.error('Error deleting comment:', error);
+    }
+  };
+
+  const handleUpdateComment = async (commentId, newText) => {
+    try {
+      await commentService.updateComment(commentId, newText);
+      setComments(prev => prev.map(comment => 
+        comment.id === commentId ? { ...comment, description: newText } : comment
+      ));
+    } catch (error) {
+      console.error('Error updating comment:', error);
+    }
+  };
+
   return (
     <>
       <Card sx={{ 
         maxWidth: 600, 
         margin: 'auto', 
-        mt: isFirstPost ? 5 : 2, 
+        mt: isFirstPost ? 8 : 2, 
         mb: 4, 
         bgcolor: isDarkMode ? '#242526' : '#fff',
         color: isDarkMode ? '#fff' : '#1c1e21',
@@ -1024,7 +1123,7 @@ function PostCard({ post, onPostUpdated }) {
             </Typography>
           </Box>
           <Box display="flex" alignItems="center">
-            {getPrivacyIcon()}
+            {getPrivacyIcon(privacy)}
             <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'} ml={1}>
               {timeAgo(time)}
             </Typography>
@@ -1581,7 +1680,7 @@ function PostCard({ post, onPostUpdated }) {
           sx={{
             p: 3,
             height: '100%',
-            bgcolor:  isDarkMode ? '#242526' : '#fff',
+            bgcolor: isDarkMode ? '#242526' : '#fff',
             borderRadius: '16px',
             position: 'relative',
             boxSizing: 'border-box',
@@ -1614,7 +1713,18 @@ function PostCard({ post, onPostUpdated }) {
               flexDirection: 'column',
               overflowY: 'auto'
             }}>
-              <CommentSection comments={comments} setComments={setComments} />
+              <CommentSection 
+                comments={comments} 
+                setComments={setComments}
+                postId={post.id}
+                onAddComment={handleAddComment}
+                onDeleteComment={handleDeleteComment}
+                onUpdateComment={handleUpdateComment}
+                loading={commentsLoading}
+                error={commentsError}
+                hasMore={hasMoreComments}
+                onLoadMore={loadMoreComments}
+              />
             </Box>
           </Box>
         </DialogContent>
@@ -1774,7 +1884,7 @@ function PostCard({ post, onPostUpdated }) {
                 </Typography>
               </Box>
               <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center' }}>
-                {getPrivacyIcon()} {/* Display privacy icon in expanded view */}
+                {getPrivacyIcon(privacy)} {/* Display privacy icon in expanded view */}
                 <IconButton 
                   sx={{ ml: 1, color: isDarkMode ? '#fff' : '#65676b' }}
                   onClick={() => setExpandedView(false)}
@@ -1875,7 +1985,18 @@ function PostCard({ post, onPostUpdated }) {
               overflowY: 'auto',
             }}>
               <Box sx={{ flex: 1, p: 1 }}>
-                <CommentSection comments={comments} setComments={setComments} />
+                <CommentSection 
+                  comments={comments} 
+                  setComments={setComments}
+                  postId={post.id}
+                  onAddComment={handleAddComment}
+                  onDeleteComment={handleDeleteComment}
+                  onUpdateComment={handleUpdateComment}
+                  loading={commentsLoading}
+                  error={commentsError}
+                  hasMore={hasMoreComments}
+                  onLoadMore={loadMoreComments}
+                />
               </Box>
             </Box>
           </Box>

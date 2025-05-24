@@ -23,7 +23,7 @@ import { usePostContext } from '../../context/PostContext';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import { useUserContext } from '../../context/UserContext';
 import LeftSider from '../../components/LeftSider';
-import { visitedCountryService } from '../../services/networkService';
+import { visitedCountryService, postService } from '../../services/networkService'
 import { profileService } from '../../services/networkService'
 import localStorageService from '../../services/localStorageService';
 import FriendsList from '../../components/FriendsList';
@@ -270,6 +270,7 @@ function Profile() {
   const theme = useTheme();
   const [activeTab, setActiveTab] = useState(0);
   const [visitedCountries, setVisitedCountries] = useState([]);
+  const [userPosts, setUserPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [userData, setUserData] = useState(null);
@@ -278,6 +279,10 @@ function Profile() {
 
   useEffect(() => {
     fetchUser();
+  }, [urlId]);
+
+  useEffect(() => {
+    fetchUserPosts();
   }, [urlId]);
 
   const fetchUser = async () => {
@@ -402,18 +407,64 @@ function Profile() {
     }
   };
 
-  // Filter posts for the current user
-  const userPosts = posts.filter(post => (
-    post.user.name === 'You' ||
-    post.user.name === 'Mohamed Hazem' ||
-    post.user.name === user.name
-  ));
-  const postCount = userPosts.length;
-  const { deletePost } = usePostContext();
+  const fetchUserPosts = async () => {
+    try {
+      setLoading(true);
+      const userId = urlId || localStorageService.getItem('id');
+      
+      if (!userId) {
+        setError('No user ID found');
+        return;
+      }
+
+      const response = await postService.getUserPosts(userId);
+      console.log('User posts response:', response);
+
+      if (response.data?.data?.posts) {
+        // Create an array of transformed posts
+        const postsArray = response.data.data.posts.map(post => ({
+          id: post.id.toString(),
+          user: {
+            id: post.user_id.toString(),
+            name: post.user?.name || 'User ' + post.user_id,
+            avatar: post.user?.profile_picture || '/default-avatar.png'
+          },
+          time: new Date(post.created_at),
+          contentType: post.images?.length > 0 ? 'image' : 'text',
+          contentSrc: post.images?.[0]?.image_url || '',
+          text: post.description || '',
+          isFirstPost: false,
+          likes: post.number_of_likes || 0,
+          privacy: post.visibility === 'private' ? 'only_me' : (post.visibility || 'public'),
+          images: post.images?.map(img => ({
+            id: img.id,
+            url: img.image_url,
+            createdAt: new Date(img.created_at)
+          })) || [],
+          createdAt: new Date(post.created_at),
+          updatedAt: new Date(post.updated_at),
+          postSourceId: post.post_source_id
+        }));
+
+        // Sort posts by creation date (newest first)
+        const sortedPosts = postsArray.sort((a, b) => b.createdAt - a.createdAt);
+        setUserPosts(sortedPosts);
+      } else {
+        setUserPosts([]);
+      }
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching user posts:', err);
+      setError('Failed to load user posts');
+      setUserPosts([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handlePostUpdate = (updatedPost, action) => {
     if (action === 'delete' && updatedPost.id) {
-      deletePost(updatedPost.id);
+      // Implement the delete logic here
     }
   };
 
@@ -423,32 +474,31 @@ function Profile() {
 
   const renderTabContent = () => {
     switch (activeTab) {
-      case 0: // Posts
-        return userPosts.length > 0 ? (
-          userPosts.map((post, i) => (
-            <Box key={post.id || i} mb={3}>
-              <PostCard
-                post={post}
-                onPostUpdated={handlePostUpdate}
-              />
-            </Box>
-          ))
-        ) : (
-          <Paper
-            elevation={1}
-            sx={{
-              p: 4,
-              textAlign: 'center',
-              borderRadius: 2,
-              bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
-              color: theme.palette.mode === 'dark' ? '#fff' : 'text.secondary',
-              border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
-            }}
-          >
-            <Typography variant="body1">
-              No posts yet. Click the Post button in the sidebar to create your first post!
-            </Typography>
-          </Paper>
+      case 0:
+        return (
+          <Box sx={{ mt: 2 }}>
+            {loading ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+                <CircularProgress />
+              </Box>
+            ) : error ? (
+              <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>
+            ) : userPosts.length === 0 ? (
+              <Typography variant="body1" sx={{ textAlign: 'center', p: 3 }}>
+                No posts yet
+              </Typography>
+            ) : (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {userPosts.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    onUpdate={handlePostUpdate}
+                  />
+                ))}
+              </Box>
+            )}
+          </Box>
         );
 
       case 1: // Photos/videos
@@ -677,7 +727,7 @@ function Profile() {
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <Typography>Posts</Typography>
                           <Typography variant="caption" color="text.secondary">
-                            {postCount}
+                            {userPosts.length}
                           </Typography>
                         </Box>
                       }

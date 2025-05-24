@@ -39,6 +39,7 @@ import EmojiPicker from 'emoji-picker-react';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+import { postService } from '../services/networkService';
 
 // Fix for default marker icons in Leaflet
 delete L.Icon.Default.prototype._getIconUrl;
@@ -143,37 +144,119 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
   };
 
   // Handle submitting the post
-  const handleSubmitPost = () => {
-    if (!postText.trim() && selectedMedia.length === 0) return;
+  const handleSubmitPost = async () => {
+    console.log('=== handleSubmitPost START ===');
+    console.log('Button clicked - handleSubmitPost called');
+    console.log('Current state:', { 
+      postText, 
+      selectedMedia, 
+      privacyLevel,
+      isPosting 
+    });
     
-    setIsPosting(true);
+    // Validate content
+    if (!postText.trim() && selectedMedia.length === 0) {
+      console.log('No content to post, returning early');
+      return;
+    }
     
-    // Create new post object with multiple media and privacy
-    const newPost = {
-      user: {
-        name: 'Mohamed Hazem',
-        avatar: userAvatar
-      },
-      time: new Date(),
-      contentType: selectedMedia.length > 0 ? 'image' : 'text',
-      contentSrc: mediaPreview, // Array of media
-      mediaCount: mediaPreview.length,
-      text: postText,
-      isFirstPost: true,
-      likeCount: 0,
-      location: selectedLocation,
-      privacy: privacyLevel // Include privacy level
-    };
-    
-    console.log('Creating new post:', newPost);
-    
-    // Simulate network delay
-    setTimeout(() => {
-      onPostCreated(newPost);
+    try {
+      setIsPosting(true);
+      console.log('Set isPosting to true');
+      
+      // Create FormData object
+      const formData = new FormData();
+      formData.append('description', postText);
+      formData.append('visibility', privacyLevel);
+      
+      // Append each image file
+      selectedMedia.forEach((file, index) => {
+        console.log(`Appending file ${index}:`, file.name, file.type, file.size);
+        formData.append('images', file);
+      });
+      
+      // Log the FormData contents
+      console.log('FormData contents:');
+      for (let pair of formData.entries()) {
+        console.log(pair[0] + ': ' + (pair[1] instanceof File ? pair[1].name : pair[1]));
+      }
+      
+      // Create post using the service
+      console.log('About to call postService.createPost');
+      const response = await postService.createPost(formData);
+      console.log('postService.createPost response:', response);
+      
+      if (!response || !response.data) {
+        console.error('Invalid response from server:', response);
+        throw new Error('Invalid response from server');
+      }
+
+      // Extract the post data from the response
+      const postData = response.data.data || response.data;
+      console.log('Post data from response:', postData);
+      
+      // Create a post object that matches the UI format
+      const newPost = {
+        id: postData.id?.toString(),
+        user_id: postData.user_id?.toString(),
+        user: {
+          id: postData.user_id?.toString(),
+          name: 'Mohamed Hazem',
+          avatar: userAvatar
+        },
+        time: new Date(postData.created_at),
+        contentType: postData.images?.length > 0 ? 'image' : 'text',
+        contentSrc: postData.images?.[0]?.image_url || '',
+        text: postData.description,
+        description: postData.description,
+        isFirstPost: false,
+        likes: postData.number_of_likes || 0,
+        number_of_likes: postData.number_of_likes || 0,
+        privacy: postData.visibility,
+        visibility: postData.visibility,
+        images: postData.images?.map(img => ({
+          id: img.id,
+          url: img.image_url,
+          image_url: img.image_url,
+          createdAt: new Date(img.created_at),
+          created_at: img.created_at
+        })) || [],
+        createdAt: new Date(postData.created_at),
+        created_at: postData.created_at,
+        updatedAt: new Date(postData.updated_at),
+        updated_at: postData.updated_at,
+        postSourceId: postData.post_source_id?.toString() || '0',
+        post_source_id: postData.post_source_id?.toString() || '0'
+      };
+      
+      console.log('Transformed post object:', newPost);
+      
+      // Call the callback with the new post
+      if (onPostCreated) {
+        console.log('Calling onPostCreated callback with:', newPost);
+        onPostCreated(newPost);
+      } else {
+        console.warn('No onPostCreated callback provided');
+      }
+      
+      console.log('Resetting form and closing dialog');
       resetForm();
       onClose();
+    } catch (error) {
+      console.error('Error in handleSubmitPost:', error);
+      console.error('Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        stack: error.stack
+      });
+      // Show error message to user
+      alert('Failed to create post. Please try again.');
+    } finally {
+      console.log('Setting isPosting to false');
       setIsPosting(false);
-    }, 1000);
+    }
+    console.log('=== handleSubmitPost END ===');
   };
 
   // Reset the form state
@@ -693,60 +776,34 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
         <Box sx={{ mt: 'auto' }}>
           <Box 
             sx={{
-              border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#ddd'}`,
+              border: '1px solid #ddd',
               borderRadius: '16px',
               p: 1.5,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              mb: 3,
-              bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'transparent'
+              mb: 3
             }}
           >
-            <Typography variant="body2" fontWeight="medium" sx={{ color: theme.palette.mode === 'dark' ? '#fff' : '#000' }}>
+            <Typography variant="body2" fontWeight="medium">
               Add to your post
             </Typography>
             <Box sx={{ display: 'flex' }}>
-              <Tooltip title="Photo">
-                <IconButton 
-                  color="success" 
-                  onClick={handleImageButtonClick}
-                  disabled={isPosting}
-                  sx={{
-                    color: theme.palette.mode === 'dark' ? '#4caf50' : 'success.main',
-                    '&:hover': {
-                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(76, 175, 80, 0.1)' : 'rgba(76, 175, 80, 0.04)',
-                    }
-                  }}
-                >
-                  <ImageIcon />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Tag people">
-                <IconButton 
-                  color="primary" 
-                  disabled={isPosting}
-                  sx={{
-                    color: theme.palette.mode === 'dark' ? '#2196f3' : 'primary.main',
-                    '&:hover': {
-                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(33, 150, 243, 0.1)' : 'rgba(33, 150, 243, 0.04)',
-                    }
-                  }}
-                >
-                  <PersonAddIcon />
-                </IconButton>
-              </Tooltip>
+              <IconButton 
+                color="success" 
+                onClick={handleImageButtonClick}
+                disabled={isPosting}
+              >
+                <ImageIcon />
+              </IconButton>
+              <IconButton color="primary" disabled={isPosting}>
+                <PersonAddIcon />
+              </IconButton>
               <Tooltip title="Emoji">
                 <IconButton 
                   color="warning" 
-                  onClick={handleEmojiClick}
+                  onClick={(e) => setEmojiAnchorEl(e.currentTarget)}
                   disabled={isPosting}
-                  sx={{
-                    color: theme.palette.mode === 'dark' ? '#ff9800' : 'warning.main',
-                    '&:hover': {
-                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 152, 0, 0.1)' : 'rgba(255, 152, 0, 0.04)',
-                    }
-                  }}
                 >
                   <EmojiEmotionsIcon />
                 </IconButton>
@@ -754,14 +811,8 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
               <Tooltip title="Location">
                 <IconButton 
                   color="error" 
-                  onClick={handleLocationClick}
+                  onClick={(e) => setLocationAnchorEl(e.currentTarget)}
                   disabled={isPosting}
-                  sx={{
-                    color: theme.palette.mode === 'dark' ? '#f44336' : 'error.main',
-                    '&:hover': {
-                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(244, 67, 54, 0.1)' : 'rgba(244, 67, 54, 0.04)',
-                    }
-                  }}
                 >
                   <LocationOnIcon />
                 </IconButton>
@@ -769,148 +820,7 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
             </Box>
           </Box>
 
-          {/* Emoji Picker Popover */}
-          <Popover
-            open={isEmojiPickerOpen}
-            anchorEl={emojiAnchorEl}
-            onClose={handleEmojiClose}
-            anchorOrigin={{
-              vertical: 'top',
-              horizontal: 'center',
-            }}
-            transformOrigin={{
-              vertical: 'bottom',
-              horizontal: 'center',
-            }}
-          >
-            <EmojiPicker 
-              onEmojiClick={onEmojiClick} 
-              searchDisabled={false}
-              skinTonesDisabled={true}
-              width={320}
-              height={400}
-            />
-          </Popover>
-
-          {/* Location Picker Popover */}
-          <Popover
-            open={isLocationPickerOpen}
-            anchorEl={locationAnchorEl}
-            onClose={handleLocationClose}
-            anchorOrigin={{
-              vertical: 'top',
-              horizontal: 'center',
-            }}
-            transformOrigin={{
-              vertical: 'bottom',
-              horizontal: 'center',
-            }}
-            PaperProps={{
-              sx: { width: '400px', p: 2, borderRadius: '8px' }
-            }}
-          >
-            <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
-              Select Location
-            </Typography>
-            
-            {/* Location search */}
-            <Paper
-              component="form"
-              sx={{ display: 'flex', alignItems: 'center', mb: 2, p: '2px 4px' }}
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleLocationSearch();
-              }}
-            >
-              <InputBase
-                sx={{ ml: 1, flex: 1 }}
-                placeholder="Search for a location"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <IconButton type="submit" sx={{ p: '10px' }} aria-label="search">
-                <SearchIcon />
-              </IconButton>
-              <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
-              <Tooltip title="Use current location">
-                <IconButton 
-                  onClick={handleCurrentLocation} 
-                  color="primary" 
-                  sx={{ p: '10px' }}
-                >
-                  <MyLocationIcon />
-                </IconButton>
-              </Tooltip>
-            </Paper>
-            
-            {/* Map */}
-            <Box sx={{ height: '300px', borderRadius: '8px', overflow: 'hidden', mb: 2, border: '1px solid #ddd' }}>
-              {isMapLoading ? (
-                <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <CircularProgress />
-                </Box>
-              ) : (
-                <MapContainer
-                  center={mapCenter}
-                  zoom={mapZoom}
-                  style={{ height: '100%', width: '100%' }}
-                  zoomControl={true}
-                  attributionControl={true}
-                >
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-                  
-                  <LocationMarker 
-                    onLocationSelect={handleLocationSelect} 
-                    position={markerPosition}
-                    setPosition={setMarkerPosition}
-                  />
-                  
-                  <MapController center={mapCenter} zoom={mapZoom} />
-                </MapContainer>
-              )}
-            </Box>
-            
-            {/* Selected location display */}
-            <Box sx={{ mt: 1 }}>
-              {selectedLocation && (
-                <Chip 
-                  icon={<LocationOnIcon />} 
-                  label={selectedLocation.name}
-                  onDelete={handleRemoveLocation}
-                  sx={{ mb: 2, maxWidth: '100%', height: 'auto', py: 1, '& .MuiChip-label': { whiteSpace: 'normal' } }}
-                />
-              )}
-              
-              <Button
-                fullWidth
-                variant="contained"
-                disableElevation
-                onClick={handleLocationClose}
-                disabled={!selectedLocation}
-                sx={{
-                  textTransform: 'none',
-                  fontWeight: 'bold',
-                  borderRadius: '8px',
-                  py: 1,
-                  bgcolor: '#1976d2',
-                  '&:hover': {
-                    bgcolor: '#1565c0',
-                  },
-                  '&.Mui-disabled': {
-                    bgcolor: '#e4e6eb',
-                    color: '#bcc0c4',
-                  }
-                }}
-              >
-                Confirm Location
-              </Button>
-            </Box>
-          </Popover>
-
-          {/* Hidden file input with multiple option enabled */}
+          {/* Hidden file input */}
           <input
             type="file"
             ref={fileInputRef}
@@ -925,29 +835,32 @@ const CreatePost = ({ open, onClose, onPostCreated }) => {
             fullWidth
             variant="contained"
             disableElevation
-            disabled={(!postText.trim() && selectedMedia.length === 0) || isPosting}
-            onClick={handleSubmitPost}
+            onClick={() => {
+              console.log('Post button clicked');
+              handleSubmitPost();
+            }}
+            disabled={isPosting || (!postText.trim() && selectedMedia.length === 0)}
             sx={{
               textTransform: 'none',
               fontWeight: 'bold',
-              borderRadius: '16px',
-              py: 1.5,
-              bgcolor: theme.palette.mode === 'dark' ? '#2374E1' : '#1976d2',
-              color: '#fff',
+              borderRadius: '8px',
+              py: 1,
+              bgcolor: '#1976d2',
               '&:hover': {
-                bgcolor: theme.palette.mode === 'dark' ? '#1B5FB4' : '#1565c0',
+                bgcolor: '#1565c0',
               },
               '&.Mui-disabled': {
-                bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#e4e6eb',
-                color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.3)' : '#bcc0c4',
+                bgcolor: '#e4e6eb',
+                color: '#bcc0c4',
               }
             }}
           >
             {isPosting ? (
-              <CircularProgress size={24} color="inherit" />
-            ) : (
-              'Post'
-            )}
+              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <CircularProgress size={20} sx={{ mr: 1 }} color="inherit" />
+                Posting...
+              </Box>
+            ) : 'Post'}
           </Button>
         </Box>
       </DialogContent>
