@@ -128,7 +128,8 @@ const AboutSection = ({ userData, refetchUserData }) => {
     { id: 12, name: 'Sightseeing' },
     { id: 13, name: 'Sports Activity' },
     { id: 14, name: 'Theater' },
-    { id: 15, name: 'Water Activity' }
+    { id: 15, name: 'Tourist Office' },
+    { id: 16, name: 'Water Activity' }
   ];
 
   // Synchronize edits with current userData on open

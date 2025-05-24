@@ -105,8 +105,12 @@ export const tripService = {
     getTrip: (tripId: number) =>
         api.get(`/trip/${tripId}`),
 
+    getUserTrips: (userId: number) =>
+        api.get(`/trip/user/${userId}`),
     updateTrip: (tripId: number, tripData: any) =>
         api.put(`/trip/trips/${tripId}`, tripData),
+    deleteTrip:(tripId:number) =>
+        api.delete(`/trip/user/${tripId}`),
 };
 
 // Feed Services
