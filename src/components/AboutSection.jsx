@@ -37,6 +37,7 @@ import {
   Info,
   Favorite,
 } from '@mui/icons-material';
+import { profileService } from '../services/networkService';
 
 // Update country data structure to include numeric IDs
 const ALL_COUNTRIES_DATA = Object.entries({
@@ -80,15 +81,16 @@ const ALL_COUNTRIES_DATA = Object.entries({
   "UA": "Ukraine", "AE": "United Arab Emirates", "GB": "United Kingdom", "US": "United States",
   "UY": "Uruguay", "UZ": "Uzbekistan", "VU": "Vanuatu", "VA": "Vatican City", "VE": "Venezuela",
   "VN": "Vietnam", "YE": "Yemen", "ZM": "Zambia", "ZW": "Zimbabwe"
-}).map(([code, name], index) => ({ 
+}).map(([code, name], index) => ({
   id: index + 1,  // Numeric ID starting from 1
   code,           // Alpha-2 code
   name            // Country name
 }));
 
-const AboutSection = ({ userData }) => {
+const AboutSection = ({ userData, refetchUserData }) => {
   const [openEditDialog, setOpenEditDialog] = useState(false);
   const [editedUser, setEditedUser] = useState({});
+  const [editedFields, setEditedFields] = useState({});
   const [inputValue, setInputValue] = useState('');
   const [activeStep, setActiveStep] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -112,19 +114,37 @@ const AboutSection = ({ userData }) => {
   };
 
   const preferenceOptions = [
-    '🏖️ Beaches', '🥾 Hiking', '🏕️ Camping', '⛷️ Skiing', '🛍️ Shopping', '⛰️ Mountains',
-    '🏛️ History', '🎨 Art', '🎵 Music', '⚽ Sports', '👨‍🍳 Cooking', '📚 Reading', '✈️ Travel',
-    '📸 Photography', '🎮 Gaming', '💪 Fitness', '🎭 Culture', '🗺️ Adventure', '🌃 Nightlife'
+    { id: 1, name: 'Adventure' },
+    { id: 2, name: 'Art' },
+    { id: 3, name: 'Café' },
+    { id: 4, name: 'Children Activity' },
+    { id: 5, name: 'Historic Landmark' },
+    { id: 6, name: 'Hotel' },
+    { id: 7, name: 'Museum' },
+    { id: 8, name: 'Park' },
+    { id: 9, name: 'Religious Landmark' },
+    { id: 10, name: 'Restaurant' },
+    { id: 11, name: 'Shop' },
+    { id: 12, name: 'Sightseeing' },
+    { id: 13, name: 'Sports Activity' },
+    { id: 14, name: 'Theater' },
+    { id: 15, name: 'Water Activity' }
   ];
 
   // Synchronize edits with current userData on open
   useEffect(() => {
     if (openEditDialog) {
+      // Convert userData.labels to preference names for display
+      const initialPreferences = userData.labels?.map(label => label.label_name) || [];
+
       setEditedUser({
         ...userData,
-        preferences: userData.preferences
-          ? [...userData.preferences]
-          : (userData.labels ? userData.labels.map(l => l.label_name) : [])
+        preferences: initialPreferences
+      });
+
+      // Initialize editedFields with preferences
+      setEditedFields({
+        preferences: userData.labels?.map(label => label.id) || []
       });
     }
   }, [openEditDialog, userData]);
@@ -145,31 +165,67 @@ const AboutSection = ({ userData }) => {
       ...editedUser,
       [name]: value
     });
+    setEditedFields(prev => ({
+      ...prev,
+      [name]: value
+    }));
   };
 
   const handleAddPreference = (event, value) => {
-    if (value && !editedUser.preferences?.includes(value)) {
+    if (value && !editedUser.preferences?.includes(value.name)) {
+      const newPreferences = [...(editedUser.preferences || []), value.name];
       setEditedUser({
         ...editedUser,
-        preferences: [...(editedUser.preferences || []), value]
+        preferences: newPreferences
       });
+      // Store only preference IDs in editedFields
+      setEditedFields(prev => ({
+        ...prev,
+        preferences: [...(prev.preferences || []), value.id]
+      }));
       setInputValue('');
     }
   };
 
   const handleRemovePreference = (preferenceToRemove) => {
+    const newPreferences = (editedUser.preferences || []).filter(pref => pref !== preferenceToRemove);
     setEditedUser({
       ...editedUser,
-      preferences: (editedUser.preferences || []).filter(pref => pref !== preferenceToRemove)
+      preferences: newPreferences
     });
+    // Update editedFields with only preference IDs
+    setEditedFields(prev => ({
+      ...prev,
+      preferences: newPreferences.map(prefName => {
+        const option = preferenceOptions.find(opt => opt.name === prefName);
+        return option ? option.id : null;
+      }).filter(id => id !== null)
+    }));
   };
 
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
     setIsLoading(true);
-    console.log("111111",editedUser);
-    // No parent update, just close dialog
-    setIsLoading(false);
-    handleCloseEditDialog();
+    try {
+      // Ensure we're sending the correct format with preferences
+      const dataToSend = {
+        ...editedFields,
+        preferences: editedFields.preferences || []
+      };
+      console.log("!1111111", dataToSend)
+      const response = await profileService.updateProfile(dataToSend);
+      handleCloseEditDialog();
+      // After successful update, trigger a refresh
+      if (response && response.data) {
+        // Call refetchUserData to update the parent component's data
+        if (refetchUserData) {
+          refetchUserData();
+        }
+      }
+    } catch (error) {
+      console.error('Error updating profile:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const steps = [
@@ -190,9 +246,9 @@ const AboutSection = ({ userData }) => {
   return (
     <>
       {/* CARD: NOW WHITE BACKGROUND */}
-      <Card 
+      <Card
         variant="outlined"
-        sx={{ 
+        sx={{
           p: 2,
           background: '#fff', // <== This makes card white!
           color: 'text.primary',
@@ -209,10 +265,10 @@ const AboutSection = ({ userData }) => {
               </Typography>
             </Box>
             <Tooltip title="Edit Profile">
-              <IconButton 
-                size="small" 
+              <IconButton
+                size="small"
                 onClick={handleOpenEditDialog}
-                sx={{ 
+                sx={{
                   bgcolor: 'grey.100',
                   color: 'primary.main',
                   '&:hover': { bgcolor: 'grey.200' }
@@ -270,7 +326,7 @@ const AboutSection = ({ userData }) => {
                   label={pref.label_name}
                   variant="outlined"
                   size="small"
-                  sx={{ 
+                  sx={{
                     borderRadius: '12px',
                     bgcolor: 'grey.100',
                     color: 'text.primary',
@@ -320,8 +376,8 @@ const AboutSection = ({ userData }) => {
                   Make your profile shine with personality
                 </Typography>
               </Box>
-              <IconButton 
-                edge="end" 
+              <IconButton
+                edge="end"
                 onClick={handleCloseEditDialog}
                 sx={{ color: 'grey.700', bgcolor: 'grey.100', '&:hover': { bgcolor: 'grey.200' } }}
               >
@@ -372,8 +428,8 @@ const AboutSection = ({ userData }) => {
                   </Box>
                 ))}
               </Box>
-              <LinearProgress 
-                variant="determinate" 
+              <LinearProgress
+                variant="determinate"
                 value={(activeStep + 1) / steps.length * 100}
                 sx={{
                   height: 4,
@@ -389,7 +445,7 @@ const AboutSection = ({ userData }) => {
           </Box>
         </DialogTitle>
 
-        <DialogContent 
+        <DialogContent
           sx={{
             pt: 0, // Remove top padding
             px: 4,
@@ -454,6 +510,11 @@ const AboutSection = ({ userData }) => {
                         countryId: newValue ? newValue.id : null,
                         countryCode: newValue ? newValue.code : ''
                       });
+                      // Only track country_id in editedFields
+                      setEditedFields(prev => ({
+                        ...prev,
+                        country_id: newValue ? newValue.id : null
+                      }));
                     }}
                     getOptionLabel={(option) => option.name}
                     renderInput={(params) => (
@@ -477,9 +538,8 @@ const AboutSection = ({ userData }) => {
                       label="💕 Relationship Status"
                     >
                       <MenuItem value="Single">💫 Single</MenuItem>
-                      <MenuItem value="In a relationship">💑 In a relationship</MenuItem>
-                      <MenuItem value="Married">💒 Married</MenuItem>
-                      <MenuItem value="It's complicated">🤷‍♀️ It's complicated</MenuItem>
+                      <MenuItem value="Married">💑 Married</MenuItem>
+                      <MenuItem value="Divorced">💔Divorced</MenuItem>
                     </Select>
                   </FormControl>
                 </Stack>
@@ -492,9 +552,9 @@ const AboutSection = ({ userData }) => {
                   </Typography>
 
                   {/* Current Preferences */}
-                  <Paper 
-                    sx={{ 
-                      p: 3, 
+                  <Paper
+                    sx={{
+                      p: 3,
                       bgcolor: 'grey.100',
                       borderRadius: '16px',
                       border: '1px solid #eee'
@@ -504,27 +564,35 @@ const AboutSection = ({ userData }) => {
                       Selected Preferences
                     </Typography>
                     <Box display="flex" flexWrap="wrap" gap={1}>
-                      {(editedUser.preferences || []).map((pref, i) => (
+                      {(editedUser.preferences || []).map((pref, index) => (
                         <Chip
-                          key={i}
+                          key={index}
                           label={pref}
                           onDelete={() => handleRemovePreference(pref)}
                           size="medium"
                           sx={{ borderRadius: '20px', bgcolor: 'white', color: 'text.primary', '&:hover': { bgcolor: 'primary.light' } }}
                         />
                       ))}
+                      {(!editedUser.preferences || editedUser.preferences.length === 0) && (
+                        <Typography variant="body2" color="text.secondary">
+                          No preferences selected
+                        </Typography>
+                      )}
                     </Box>
                   </Paper>
 
                   {/* Add New Preferences */}
                   <Autocomplete
-                    options={preferenceOptions.filter(option => !(editedUser.preferences || []).includes(option))}
+                    options={preferenceOptions.filter(option =>
+                      !(editedUser.preferences || []).includes(option.name)
+                    )}
                     onChange={handleAddPreference}
                     value={null}
                     inputValue={inputValue}
                     onInputChange={(event, newInputValue) => {
                       setInputValue(newInputValue);
                     }}
+                    getOptionLabel={(option) => option.name}
                     renderInput={(params) =>
                       <TextField
                         {...params}
@@ -541,20 +609,20 @@ const AboutSection = ({ userData }) => {
           </Fade>
         </DialogContent>
 
-        <DialogActions 
-          sx={{ 
-            p: 3, 
+        <DialogActions
+          sx={{
+            p: 3,
             background: 'white',
             borderTop: '1px solid #eee',
             gap: 2
           }}
         >
-          <Button 
+          <Button
             onClick={handleCloseEditDialog}
             sx={{
               color: 'grey.700',
               borderColor: 'grey.300',
-              '&:hover': { 
+              '&:hover': {
                 borderColor: 'grey.400',
                 bgcolor: 'grey.100'
               }
@@ -563,7 +631,7 @@ const AboutSection = ({ userData }) => {
           >
             Cancel
           </Button>
-          
+
           {activeStep > 0 && (
             <Button
               onClick={() => setActiveStep(activeStep - 1)}
@@ -576,7 +644,7 @@ const AboutSection = ({ userData }) => {
               Previous
             </Button>
           )}
-          
+
           {activeStep < steps.length - 1 ? (
             <Button
               onClick={() => setActiveStep(activeStep + 1)}
