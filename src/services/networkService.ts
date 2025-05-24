@@ -18,19 +18,19 @@ api.interceptors.response.use(responseLogger, errorLogger);
 
 // Auth Services
 export const authService = {
-    login: (email: string, password: string) => 
+    login: (email: string, password: string) =>
         api.post('/auth/login', { email, password }),
-    
-    register: (userData: any) => 
+
+    register: (userData: any) =>
         api.post('/auth', userData),
-    
-    refreshToken: () => 
+
+    refreshToken: () =>
         api.post('/auth/refreshToken'),
-    
-    sendOTP: (email: string) => 
+
+    sendOTP: (email: string) =>
         api.post(`/auth/send-otp/${email}`),
-    
-    verifyOTP: (email: string, otp: string, newPassword: string) => 
+
+    verifyOTP: (email: string, otp: string, newPassword: string) =>
         api.post('/auth/verify-otp', { email, otp, newPassword }),
 };
 
@@ -44,116 +44,116 @@ export const commentService = {
     
     updateComment: (commentId: string, description: string) => 
         api.put(`/comments/${commentId}`, { description }),
-    
-    deleteComment: (commentId: string) => 
+
+    deleteComment: (commentId: string) =>
         api.delete(`/comments/${commentId}`),
 };
 
 // Posts Services
 export const postService = {
-    createPost: (formData: FormData) => 
+    createPost: (formData: FormData) =>
         api.post('/posts/create-post', formData),
-    
-    updatePost: (postId: string, content: string, visibility: string) => 
+
+    updatePost: (postId: string, content: string, visibility: string) =>
         api.put(`/posts/update-post/${postId}`, { content, visibility }),
-    
-    deletePost: (postId: string) => 
+
+    deletePost: (postId: string) =>
         api.delete(`/posts/delete-post/${postId}`),
-    
-    toggleLike: (postId: string) => 
+
+    toggleLike: (postId: string) =>
         api.post(`/posts/${postId}/like`),
-    
-    getUserPosts: (userId: string) => 
+
+    getUserPosts: (userId: string) =>
         api.get(`/posts/user/${userId}`),
-    
-    getSavedPosts: () => 
+
+    getSavedPosts: () =>
         api.get('/posts/saved-posts'),
-    
-    toggleSave: (postId: string) => 
+
+    toggleSave: (postId: string) =>
         api.post(`/posts/toggle-save/${postId}`),
 };
 
 // Friends Services
 export const friendService = {
-    getFriends: (userId: string) => 
+    getFriends: (userId: string) =>
         api.get(`/friends/get-friends/${userId}`),
-    
-    getFriendRequests: () => 
+
+    getFriendRequests: () =>
         api.get('/friends/friendRequests'),
-    
-    updateFriendRequest: (requestId: string, status: 'accepted' | 'rejected') => 
-        api.put('/friends/friendRequests', { requestId, status }),
+
+    updateFriendRequest: (user_id: Int16Array, status: 'accepted' | 'rejected') =>
+        api.put('/friends/friendRequests', { user_id, status }),
 };
 
 // Profile Services
 export const profileService = {
-    getProfile: (userId: string) => 
+    getProfile: (userId: string) =>
         api.get(`/profile/${userId}`),
-    
-    updateProfile: (profileData: any) => 
+
+    updateProfile: (profileData: any) =>
         api.put('/profile/edit-profile', profileData),
 };
 
 // Trip Services
 export const tripService = {
-    getTravelInfo: (travelData: any) => 
+    getTravelInfo: (travelData: any) =>
         api.post('/trip/travel-info', travelData),
-    
-    createTrip: (tripData: any) => 
+
+    createTrip: (tripData: any) =>
         api.post('/trip/trips', tripData),
-    
-    getTrip: (tripId: number) => 
-        api.get(`/trip/trips/${tripId}`),
-    
-    updateTrip: (tripId: number, tripData: any) => 
+
+    getTrip: (tripId: number) =>
+        api.get(`/trip/${tripId}`),
+
+    updateTrip: (tripId: number, tripData: any) =>
         api.put(`/trip/trips/${tripId}`, tripData),
 };
 
 // Feed Services
 export const feedService = {
-    getFeed: () => 
+    getFeed: () =>
         api.get('/feed'),
-    
-    recordInteraction: (postId: string, interactionType: string) => 
+
+    recordInteraction: (postId: string, interactionType: string) =>
         api.post('/feed/interactions', { postId, interactionType }),
 };
 
 // Places Services
 export const placeService = {
-    createPlace: (placeData: any) => 
+    createPlace: (placeData: any) =>
         api.post('/places', placeData),
-    
-    getAllPlaces: () => 
+
+    getAllPlaces: () =>
         api.get('/places'),
-    
-    getPlacesByCountry: (country: string) => 
+
+    getPlacesByCountry: (country: string) =>
         api.get(`/places/country/${country}`),
-    
-    getPlace: (id: string) => 
+
+    getPlace: (id: string) =>
         api.get(`/places/${id}`),
-    
-    updatePlace: (id: string, placeData: any) => 
+
+    updatePlace: (id: string, placeData: any) =>
         api.put(`/places/${id}`, placeData),
-    
-    deletePlace: (id: string) => 
+
+    deletePlace: (id: string) =>
         api.delete(`/places/${id}`),
 };
 
 // Visited Countries Services
 export const visitedCountryService = {
-    getVisitedCountries: (userId: string) => 
+    getVisitedCountries: (userId: string) =>
         api.get(`/visited-countries/${userId}`),
-    
-    addVisitedCountry: (visitData: any) => 
+
+    addVisitedCountry: (visitData: any) =>
         api.post('/visited-countries', visitData),
-    
-    deleteVisitedCountry: (userId: string, countryId: string) => 
+
+    deleteVisitedCountry: (userId: string, countryId: string) =>
         api.delete(`/visited-countries/${userId}/${countryId}`),
 };
 
 // Weather Services
 export const weatherService = {
-    getWeather: (city: string) => 
+    getWeather: (city: string) =>
         api.get(`/weather/${city}`),
 };
 
@@ -164,7 +164,7 @@ export const uploadService = {
         formData.append('file', file);
         return api.post('/upload/profilePicture', formData);
     },
-    
+
     uploadWallpaper: (file: File) => {
         const formData = new FormData();
         formData.append('file', file);
@@ -174,6 +174,6 @@ export const uploadService = {
 
 // Visa Services
 export const visaService = {
-    getVisaRequirements: (source: string, destination: string) => 
+    getVisaRequirements: (source: string, destination: string) =>
         api.get(`/visa/${source}/${destination}`),
 };
