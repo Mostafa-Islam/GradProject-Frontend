@@ -28,6 +28,7 @@ import { useNotification } from '../context/NotificationContext';
 import { useTheme as useCustomTheme } from '../context/ThemeContext';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
+import { useBlockedUsers } from '../context/BlockedUsersContext';
 
 function Sidebar({ page }) {
   const [showCreatePost, setShowCreatePost] = useState(false);
@@ -41,6 +42,7 @@ function Sidebar({ page }) {
   const theme = useTheme();
   const { mode, toggleColorMode } = useCustomTheme();
   const [anchorEl, setAnchorEl] = useState(null);
+  const { blockedUsers, removeBlockedUser } = useBlockedUsers();
 
   const handleOpenCreatePost = () => setShowCreatePost(true);
   const handleCloseCreatePost = () => setShowCreatePost(false);
@@ -322,6 +324,8 @@ function Sidebar({ page }) {
       <BlockedUsers
         open={showBlockedUsers}
         onClose={() => setShowBlockedUsers(false)}
+        blockedUsers={blockedUsers}
+        onUnblock={removeBlockedUser}
       />
     </Box>
   );

@@ -26,6 +26,7 @@ import LeftSider from '../../components/LeftSider';
 import { visitedCountryService } from '../../services/networkService';
 import { profileService } from '../../services/networkService'
 import localStorageService from '../../services/localStorageService';
+import FriendsList from '../../components/FriendsList';
 // Map of country IDs to alpha2 codes
 const countryIdToAlpha2 = {
   1: 'AF', // Afghanistan
@@ -242,6 +243,27 @@ I've been to over 25 countries and counting, with a love for exploring hidden ge
   ]
 };
 
+const MOCK_FRIENDS = [
+  {
+    id: 1,
+    name: "Sarah Johnson",
+    username: "sarahj",
+    profile_picture: "https://randomuser.me/api/portraits/women/44.jpg"
+  },
+  {
+    id: 2,
+    name: "Michael Chen",
+    username: "michaelc",
+    profile_picture: "https://randomuser.me/api/portraits/men/32.jpg"
+  },
+  {
+    id: 3,
+    name: "Emma Wilson",
+    username: "emmaw",
+    profile_picture: "https://randomuser.me/api/portraits/women/68.jpg"
+  }
+];
+
 function Profile() {
   const { posts } = usePostContext();
   const { coverPhoto, updateCoverPhoto } = useUserContext();
@@ -252,6 +274,7 @@ function Profile() {
   const [error, setError] = useState(null);
   const [userData, setUserData] = useState(null);
   const { id: urlId } = useParams();
+  const [friends, setFriends] = useState(MOCK_FRIENDS);
 
   useEffect(() => {
     fetchUser();
@@ -449,21 +472,7 @@ function Profile() {
 
       case 2: // Friends
         return (
-          <Paper
-            elevation={1}
-            sx={{
-              p: 4,
-              textAlign: 'center',
-              borderRadius: 2,
-              bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
-              color: theme.palette.mode === 'dark' ? '#fff' : 'text.secondary',
-              border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
-            }}
-          >
-            <Typography variant="body1">
-              Friends will appear here
-            </Typography>
-          </Paper>
+          <FriendsList friends={friends} setFriends={setFriends} />
         );
 
       case 3: // Visited Countries
@@ -688,7 +697,7 @@ function Profile() {
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <Typography>Friends</Typography>
                           <Typography variant="caption" color="text.secondary">
-                            0
+                            {friends.length}
                           </Typography>
                         </Box>
                       }
