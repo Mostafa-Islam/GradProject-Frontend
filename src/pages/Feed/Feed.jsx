@@ -1,15 +1,38 @@
-import React from 'react';
-import { Box, useTheme } from '@mui/material';
+import React, { useState, useEffect } from 'react';
+import { Box, useTheme, CircularProgress, Button } from '@mui/material';
 import ResponsiveAppBar from '../../components/ResponsiveAppBar';
 import PostCard from '../../components/Post';
 import People from '../../components/People';
 import Sidebar from '../../components/SideBar';
 import { usePostContext } from '../../context/PostContext';
 import LeftSider from '../../components/LeftSider';
+import { AnimatePresence, motion } from 'framer-motion';
 
 function Feed() {
-  const { posts } = usePostContext();
+  // Use allPosts from context for pagination
+  const { allPosts, loading, error } = usePostContext();
   const theme = useTheme();
+  const [visiblePosts, setVisiblePosts] = useState([]);
+  const [currentPage, setCurrentPage] = useState(0);
+  const POSTS_PER_PAGE = 5;
+
+  // Update visible posts when allPosts or currentPage changes
+  useEffect(() => {
+    const end = (currentPage + 1) * POSTS_PER_PAGE;
+    setVisiblePosts(allPosts.slice(0, end));
+  }, [allPosts, currentPage]);
+
+  // Reset pagination when allPosts changes
+  useEffect(() => {
+    setCurrentPage(0);
+    setVisiblePosts(allPosts.slice(0, POSTS_PER_PAGE));
+  }, [allPosts]);
+
+  const handleSeeMore = () => {
+    setCurrentPage(prev => prev + 1);
+  };
+
+  const hasMore = visiblePosts.length < allPosts.length;
 
   return (
     <>
@@ -47,9 +70,34 @@ function Feed() {
               bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
             }}
           >
-            {posts.map((post, i) => (
-              <PostCard key={i} post={post} />
-            ))}
+            <Box sx={{ mt: 8 }}>
+              {visiblePosts.map((post, idx) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </Box>
+            
+            {/* See More button */}
+            {hasMore && !loading && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+                <Button variant="contained" onClick={handleSeeMore}>
+                  See More
+                </Button>
+              </Box>
+            )}
+
+            {/* Loading indicator */}
+            {loading && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+                <CircularProgress />
+              </Box>
+            )}
+
+            {/* Error message */}
+            {error && (
+              <Box sx={{ color: 'error.main', p: 2 }}>
+                {error}
+              </Box>
+            )}
           </Box>
 
           {/* Right Sidebar */}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Home, Search, PersonAdd, AddBox, Groups, BookmarkBorder,
+  Home, Search, PersonAdd, AddBox, BookmarkBorder,
   NotificationsNone, MoreHoriz, Block
 } from '@mui/icons-material';
 import {
@@ -184,7 +184,7 @@ function Sidebar({ page }) {
           </ListItemButton>
         </ListItem>
         
-        {/* Groups */}
+        {/* Groups
         <ListItem disablePadding>
           <ListItemButton
             selected={location.pathname === '/groups'}
@@ -196,7 +196,7 @@ function Sidebar({ page }) {
               </ListItemIcon>
             <ListItemText primary="Groups" sx={{ display: { xs: 'none', md: 'block' } }}/>
           </ListItemButton>
-        </ListItem>
+        </ListItem> */}
         
         {/* Saved Posts */}
         <ListItem disablePadding>
@@ -261,8 +261,10 @@ function Sidebar({ page }) {
         open={showCreatePost}
         onClose={handleCloseCreatePost}
         onPostCreated={(newPost) => {
+          console.log('Post created in Sidebar:', newPost);
           addPost(newPost);
-          navigate('/profile');
+          handleCloseCreatePost();
+          navigate('/feed');
         }}
       />
 

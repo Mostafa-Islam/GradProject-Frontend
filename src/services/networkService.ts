@@ -37,10 +37,10 @@ export const authService = {
 // Comments Services
 export const commentService = {
     createComment: (postId: string, description: string) => 
-        api.post(`/posts/${postId}/comments`, { description }),
+        api.post(`/comments/posts/${postId}`, { postId, description }),
     
     getComments: (postId: string, page?: number, limit?: number) => 
-        api.get(`/posts/${postId}/comments`, { params: { page, limit } }),
+        api.get(`/comments/posts/${postId}/`, { params: { page, limit } }),
     
     updateComment: (commentId: string, description: string) => 
         api.put(`/comments/${commentId}`, { description }),

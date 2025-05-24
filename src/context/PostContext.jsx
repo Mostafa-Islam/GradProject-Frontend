@@ -1,10 +1,11 @@
 // src/assets/context/PostContext.jsx
-import React, { createContext, useState, useContext } from 'react';
+import React, { createContext, useState, useContext, useEffect } from 'react';
 import avatarKhalid from '../assets/images/khalid.jpg';
 import avatarHany from '../assets/images/hany.jpg';
 import avatarHazem from '../assets/images/hazem.jpg';
 import postKhalid from '../assets/images/postKhalid.jpg';
 import postJinzo from '../assets/images/jinzo.jpg';
+import { feedService } from '../services/networkService';
 
 // Initial posts data
 const initialPosts = [
@@ -81,35 +82,164 @@ export const usePostContext = () => {
 
 // Provider component
 export const PostProvider = ({ children }) => {
-  const [posts, setPosts] = useState(initialPosts);
+  const [allPosts, setAllPosts] = useState([]); // Store all fetched posts
+  const [displayedPosts, setDisplayedPosts] = useState([]); // Store currently displayed posts
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const POSTS_PER_PAGE = 5;
+
+  useEffect(() => {
+    fetchPosts();
+  }, []);
+
+  // Update displayed posts when current page changes
+  useEffect(() => {
+    const start = currentPage * POSTS_PER_PAGE;
+    const end = start + POSTS_PER_PAGE;
+    setDisplayedPosts(allPosts.slice(start, end));
+  }, [currentPage, allPosts]);
+
+  const fetchPosts = async () => {
+    try {
+      setLoading(true);
+      const response = await feedService.getFeed();
+      console.log('Raw Feed API Response:', response);
+
+      if (!response.data?.data?.posts || !Array.isArray(response.data.data.posts)) {
+        console.error('Invalid response format:', response);
+        // Fallback to initial posts if API response is invalid
+        console.log('Falling back to initial posts');
+        setAllPosts(initialPosts);
+        setHasMore(initialPosts.length > POSTS_PER_PAGE);
+        setError('Using cached posts due to server error');
+        return;
+      }
+
+      // Transform the API response to match the PostCard component's expected format
+      const transformedPosts = response.data.data.posts.map(post => {
+        console.log('Processing post:', post);
+        return {
+          id: post.id.toString(),
+          user: {
+            id: post.user_id.toString(),
+            name: post.user?.name || 'User ' + post.user_id,
+            avatar: post.user?.profile_picture || '/default-avatar.png'
+          },
+          time: new Date(post.created_at),
+          contentType: post.images?.length > 0 ? 'image' : 'text',
+          contentSrc: post.images?.[0]?.image_url || '',
+          text: post.description || '',
+          isFirstPost: false,
+          likes: post.number_of_likes || 0,
+          privacy: post.visibility === 'private' ? 'only_me' : (post.visibility || 'public'),
+          images: post.images?.map(img => ({
+            id: img.id,
+            url: img.image_url,
+            createdAt: new Date(img.created_at)
+          })) || [],
+          createdAt: new Date(post.created_at),
+          updatedAt: new Date(post.updated_at),
+          postSourceId: post.post_source_id
+        };
+      });
+
+      console.log('Final transformed posts array:', transformedPosts);
+      setAllPosts(transformedPosts);
+      setHasMore(transformedPosts.length > POSTS_PER_PAGE);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching posts:', err);
+      // Fallback to initial posts on error
+      console.log('Falling back to initial posts due to error');
+      setAllPosts(initialPosts);
+      setHasMore(initialPosts.length > POSTS_PER_PAGE);
+      setError('Using cached posts due to server error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Function to load next page
+  const loadNextPage = () => {
+    if (hasMore && !loading) {
+      setCurrentPage(prev => prev + 1);
+    }
+  };
+
+  // Function to load previous page
+  const loadPreviousPage = () => {
+    if (currentPage > 0 && !loading) {
+      setCurrentPage(prev => prev - 1);
+    }
+  };
 
   // Add a new post to the beginning of the posts array
   const addPost = (newPost) => {
     console.log('Adding new post to context:', newPost);
     
-    // Ensure the post has an ID
-    if (!newPost.id) {
-      newPost.id = `post-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+    try {
+      // Ensure the post has all required fields with proper types
+      const processedPost = {
+        ...newPost,
+        id: newPost.id?.toString(),
+        user_id: newPost.user_id?.toString(),
+        user: {
+          id: newPost.user_id?.toString() || newPost.user?.id?.toString(),
+          name: newPost.user?.name || 'Mohamed Hazem',
+          avatar: newPost.user?.avatar || '/default-avatar.png'
+        },
+        time: new Date(newPost.created_at),
+        contentType: newPost.images?.length > 0 ? 'image' : 'text',
+        contentSrc: newPost.images?.[0]?.image_url || '',
+        text: newPost.description,
+        description: newPost.description,
+        isFirstPost: false,
+        likes: newPost.number_of_likes || 0,
+        number_of_likes: newPost.number_of_likes || 0,
+        privacy: newPost.visibility,
+        visibility: newPost.visibility,
+        images: (newPost.images || []).map(img => ({
+          id: img.id?.toString(),
+          url: img.image_url,
+          image_url: img.image_url,
+          createdAt: new Date(img.created_at),
+          created_at: img.created_at
+        })),
+        createdAt: new Date(newPost.created_at),
+        created_at: newPost.created_at,
+        updatedAt: new Date(newPost.updated_at),
+        updated_at: newPost.updated_at,
+        postSourceId: newPost.post_source_id?.toString() || '0',
+        post_source_id: newPost.post_source_id?.toString() || '0'
+      };
+
+      console.log('Processed post before adding:', processedPost);
+      
+      // Add the new post at the beginning of all posts
+      setAllPosts(prevPosts => {
+        const updatedPosts = [processedPost, ...prevPosts];
+        console.log('Updated posts array:', updatedPosts);
+        return updatedPosts;
+      });
+      
+      // Reset to first page to show the new post
+      setCurrentPage(0);
+    } catch (error) {
+      console.error('Error adding new post:', error);
+      // Still try to add the post even if processing fails
+      setAllPosts(prevPosts => [newPost, ...prevPosts]);
+      setCurrentPage(0);
     }
-    
-    // Mark the previous first post as not first anymore
-    const updatedPosts = posts.map(post => ({
-      ...post,
-      isFirstPost: false
-    }));
-    
-    // Add the new post at the beginning
-    setPosts([newPost, ...updatedPosts]);
-    
-    console.log('Updated posts array:', [newPost, ...updatedPosts]);
   };
 
   // Function to like/unlike a post
   const toggleLikePost = (postIndex) => {
-    setPosts(currentPosts => 
+    setAllPosts(currentPosts => 
       currentPosts.map((post, index) => 
         index === postIndex 
-          ? { ...post, liked: !post.liked, likeCount: post.liked ? (post.likeCount - 1) : (post.likeCount + 1 || 1) }
+          ? { ...post, liked: !post.liked, likes: post.liked ? (post.likes - 1) : (post.likes + 1 || 1) }
           : post
       )
     );
@@ -117,7 +247,7 @@ export const PostProvider = ({ children }) => {
 
   // Function to add a comment to a post
   const addComment = (postIndex, comment) => {
-    setPosts(currentPosts => 
+    setAllPosts(currentPosts => 
       currentPosts.map((post, index) => {
         if (index === postIndex) {
           const updatedComments = [...(post.comments || []), comment];
@@ -132,7 +262,7 @@ export const PostProvider = ({ children }) => {
   };
 
   const updatePost = (updatedPost) => {
-    setPosts(prevPosts => 
+    setAllPosts(prevPosts => 
       prevPosts.map(post => 
         post.id === updatedPost.id ? updatedPost : post
       )
@@ -141,7 +271,7 @@ export const PostProvider = ({ children }) => {
 
   const deletePost = (postId) => {
     console.log('PostContext: deletePost called with postId:', postId);
-    console.log('PostContext: Current posts before deletion:', posts);
+    console.log('PostContext: Current posts before deletion:', allPosts);
     
     if (!postId) {
       console.error('PostContext: No postId provided for deletion');
@@ -149,19 +279,27 @@ export const PostProvider = ({ children }) => {
     }
     
     // Use a direct state update to ensure immediate effect
-    const updatedPosts = posts.filter(post => post.id !== postId);
+    const updatedPosts = allPosts.filter(post => post.id !== postId);
     console.log('PostContext: Posts after deletion:', updatedPosts);
-    setPosts(updatedPosts);
+    setAllPosts(updatedPosts);
   };
 
   // Value to be provided to consumers
   const value = {
-    posts,
+    posts: displayedPosts,
+    allPosts,
+    loading,
+    error,
+    hasMore,
+    currentPage,
     addPost,
     toggleLikePost,
     addComment,
     updatePost,
-    deletePost
+    deletePost,
+    refreshPosts: fetchPosts,
+    loadNextPage,
+    loadPreviousPage
   };
 
   return (
