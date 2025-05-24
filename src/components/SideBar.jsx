@@ -184,7 +184,7 @@ function Sidebar({ page }) {
             </ListItemButton>
           </ListItem>
 
-          {/* Groups */}
+          {/* Groups
           <ListItem disablePadding>
             <ListItemButton
               selected={location.pathname === '/groups'}
@@ -196,7 +196,7 @@ function Sidebar({ page }) {
               </ListItemIcon>
               <ListItemText primary="Groups" sx={{ display: { xs: 'none', md: 'block' } }} />
             </ListItemButton>
-          </ListItem>
+          </ListItem> */}
 
           {/* Saved Posts */}
           <ListItem disablePadding>
