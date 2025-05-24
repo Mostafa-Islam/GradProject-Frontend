@@ -100,56 +100,10 @@ const EmptyState = ({ message, subtitle, icon }) => (
   </Box>
 );
 
-function BlockedUsers({ open, onClose }) {
+function BlockedUsers({ open, onClose, blockedUsers = [], onUnblock }) {
   const theme = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef(null);
-
-  // Sample blocked users data
-  const [blockedUsers, setBlockedUsers] = useState([
-    {
-      id: 1,
-      name: 'John Doe',
-      avatar: 'https://i.pravatar.cc/150?img=1',
-      blockedAt: '2024-03-15',
-      reason: 'Inappropriate comments'
-    },
-    {
-      id: 2,
-      name: 'Jane Smith',
-      avatar: 'https://i.pravatar.cc/150?img=2',
-      blockedAt: '2024-03-14',
-      reason: 'Spam messages'
-    },
-    {
-      id: 3,
-      name: 'Mike Johnson',
-      avatar: 'https://i.pravatar.cc/150?img=3',
-      blockedAt: '2024-03-13',
-      reason: 'Harassment'
-    },
-    {
-      id: 4,
-      name: 'Sarah Williams',
-      avatar: 'https://i.pravatar.cc/150?img=4',
-      blockedAt: '2024-03-12',
-      reason: 'Fake account'
-    },
-    {
-      id: 5,
-      name: 'David Brown',
-      avatar: 'https://i.pravatar.cc/150?img=5',
-      blockedAt: '2024-03-11',
-      reason: 'Inappropriate content'
-    },
-    {
-      id: 6,
-      name: 'Emma Davis',
-      avatar: 'https://i.pravatar.cc/150?img=6',
-      blockedAt: '2024-03-10',
-      reason: 'Spam posts'
-    }
-  ]);
 
   const handleClearSearch = () => {
     setSearchQuery('');
@@ -157,7 +111,9 @@ function BlockedUsers({ open, onClose }) {
   };
 
   const handleUnblock = (userId) => {
-    setBlockedUsers(prev => prev.filter(user => user.id !== userId));
+    if (onUnblock) {
+      onUnblock(userId);
+    }
   };
 
   const filteredUsers = blockedUsers.filter(user =>
