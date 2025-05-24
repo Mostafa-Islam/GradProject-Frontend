@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect, useRef, lazy, Suspense } from "react"
+import { useLocation } from "react-router-dom"
+// import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car } from "lucide-react"
 import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car, Luggage, Info, AlertTriangle, Save } from "lucide-react"
 import { Badge } from "../../../components/ui/badge"
 import { Card, CardContent, CardHeader } from "../../../components/ui/card"
@@ -20,15 +22,7 @@ declare global {
 }
 
 // Types for trip data
-interface Location {
-  longitude: string;
-  latitude: string;
-  city: string;
-  country: string;
-  countryId: number;
-}
-
-interface TripActivity {
+interface Activity {
   id: number;
   time: string;
   time_window: string;
@@ -36,149 +30,92 @@ interface TripActivity {
   description: string;
   duration: string;
   notes: string;
-  location: Location;
+  place_label: string;
+  parent_label: string;
+  latitude: number;
+  longitude: number;
 }
 
-interface TripDay {
+interface Day {
   day: number;
-  activities: TripActivity[];
+  activities: Activity[];
 }
 
-interface TripDetails {
-  id: number;
+interface TripPlanData {
   trip_name: string;
   destination: string;
   duration_days: number;
-  trip_style: string | null;
-  pace: string | null;
-  start_date: string;
-  end_date: string;
-  status: string;
+  trip_style: string;
+  pace: string;
+  traveler_preferences: string[];
+  itinerary: Day[];
+  estimated_costs: {
+    currency: string;
+    accommodation: string;
+    meals: string;
+    transportation: string;
+    activities: string;
+    total_estimate: string;
+  };
+  travel_tips: string[];
 }
 
-interface TripData {
+interface TripDetails {
+  days: number;
+  preferences: string[];
+}
+
+interface Destination {
+  country: string;
+  city: string;
+  weather: {
+    data: {
+      main: {
+        temp: number;
+        humidity: number;
+      };
+      weather: Array<{
+        main: string;
+        description: string;
+        icon: string;
+      }>;
+    };
+  };
+}
+
+interface LocationState {
   tripDetails: TripDetails;
-  itinerary: TripDay[];
+  tripPlan: {
+    data: TripPlanData;
+  };
+  destination: Destination;
+  visaRequirements: any;
+  currencyInfo: any;
+  electricalInfo: any;
+  packingList: any;
 }
 
 // Lazy load the map component to avoid SSR issues with Leaflet
 const TripMap = lazy(() => import("./trip-map"))
 
-// Sample trip data
-const tripData = {
-  title: "Autumn in Tokyo",
-  country: "Japan",
-  city: "Tokyo",
-  duration: "5 days",
-  tripStyle: "Cultural Exploration",
-  pace: "Moderate",
-  preferences: ["Japanese Cuisine", "Historic Sites", "Shopping", "Photography", "Public Transit"],
-  itinerary: [
-    {
-      day: 1,
-      activities: [
-        {
-          id: 1,
-          name: "Meiji Shrine",
-          time: "09:00-11:00",
-          description: "Visit Tokyo's most famous Shinto shrine set in a beautiful forest.",
-          duration: "2 hours",
-          transport: "Subway to Harajuku Station",
-          tip: "Arrive early to avoid crowds.",
-          timeOfDay: "morning",
-          position: [35.6764, 139.6993],
-          image: "/placeholder.svg?height=200&width=400&text=Meiji+Shrine",
-          imageAlt: "Meiji Shrine surrounded by trees",
-        },
-        {
-          id: 2,
-          name: "Harajuku & Takeshita Street",
-          time: "11:30-13:30",
-          description: "Explore Japan's trendy fashion district and quirky shops.",
-          duration: "2 hours",
-          transport: "Walking",
-          tip: "Try the famous crepes from street vendors.",
-          timeOfDay: "afternoon",
-          position: [35.6721, 139.7036],
-          image: "/placeholder.svg?height=200&width=400&text=Harajuku",
-          imageAlt: "Colorful Takeshita Street with shops and crowds",
-        },
-        {
-          id: 3,
-          name: "Shibuya Crossing",
-          time: "14:00-16:00",
-          description: "Experience the world's busiest pedestrian crossing.",
-          duration: "2 hours",
-          transport: "Subway to Shibuya Station",
-          tip: "Visit the Starbucks for a great view of the crossing.",
-          timeOfDay: "afternoon",
-          position: [35.6591, 139.7005],
-          image: "/placeholder.svg?height=200&width=400&text=Shibuya+Crossing",
-          imageAlt: "Busy Shibuya Crossing with pedestrians",
-        },
-      ],
-    },
-    {
-      day: 2,
-      activities: [
-        {
-          id: 4,
-          name: "Tokyo Skytree",
-          time: "10:00-12:00",
-          description: "Visit one of the world's tallest towers for panoramic views of Tokyo.",
-          duration: "2 hours",
-          transport: "Subway to Tokyo Skytree Station",
-          tip: "Book tickets in advance to avoid long queues.",
-          timeOfDay: "morning",
-          position: [35.7101, 139.8107],
-          image: "/placeholder.svg?height=200&width=400&text=Tokyo+Skytree",
-          imageAlt: "Tokyo Skytree tower against city skyline",
-        },
-        {
-          id: 5,
-          name: "Asakusa & Senso-ji Temple",
-          time: "13:00-15:00",
-          description: "Explore Tokyo's oldest temple and traditional shopping street.",
-          duration: "2 hours",
-          transport: "Walking",
-          tip: "Try traditional snacks from Nakamise Shopping Street.",
-          timeOfDay: "afternoon",
-          position: [35.7147, 139.7966],
-          image: "/placeholder.svg?height=200&width=400&text=Senso-ji+Temple",
-          imageAlt: "Senso-ji Temple with red lantern",
-        },
-      ],
-    },
-  ],
-}
-
 export default function TripPlanner() {
+  const location = useLocation();
+  const { tripDetails, tripPlan, destination } = (location.state as LocationState) || {};
+  
   const [selectedDay, setSelectedDay] = useState(1)
   const [selectedActivity, setSelectedActivity] = useState<number | null>(null)
   const [isCountryModalOpen, setIsCountryModalOpen] = useState(false)
   const [isPackingListModalOpen, setIsPackingListModalOpen] = useState(false)
   const [routeInfos, setRouteInfos] = useState<RouteInfo[]>([])
-  const [tripData, setTripData] = useState<TripData | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const scriptLoadAttemptedRef = useRef(false)
 
   useEffect(() => {
-    const fetchTripData = async () => {
-      try {
-        const response = await tripService.getTrip(4)
-        setTripData(response.data.data)
-        setError(null)
-      } catch (err) {
-        setError('Failed to fetch trip data')
-        console.error('Error fetching trip:', err)
-      } finally {
-        setIsLoading(false)
-      }
+    if (!tripPlan || !tripDetails) {
+      setError('No trip data available');
+      return;
     }
-
-    fetchTripData()
-  }, [])
+  }, [tripPlan, tripDetails]);
 
   // Load Leaflet Routing Machine script globally to ensure it's available for all components
   useEffect(() => {
@@ -254,33 +191,22 @@ export default function TripPlanner() {
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <div className="text-xl text-slate-600">Loading trip data...</div>
+        <div className="text-xl text-red-600">No trip data available</div>
       </div>
     )
   }
 
-  if (error || !tripData) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="text-xl text-red-600">{error || 'No trip data available'}</div>
-      </div>
-    )
-  }
-
-  const currentDayActivities = tripData.itinerary.find((day) => day.day === selectedDay)?.activities || []
+  const currentDayActivities = tripPlan.data.itinerary.find((day) => day.day === selectedDay)?.activities || []
 
   // Transform activities to include position data for markers
-  const allMarkers = tripData.itinerary.flatMap((day) =>
+  const allMarkers = tripPlan.data.itinerary.flatMap((day) =>
     day.activities.map((activity) => ({
       id: activity.id,
-      position: [
-        parseFloat(activity.location.latitude),
-        parseFloat(activity.location.longitude)
-      ] as [number, number],
+      position: [activity.latitude, activity.longitude] as [number, number],
       name: activity.place,
       day: day.day,
-    })),
-  )
+    }))
+  );
 
   // Find route info for a specific activity
   const getRouteInfoForActivity = (activityId: number) => {
@@ -329,27 +255,27 @@ export default function TripPlanner() {
                   <div className="flex flex-col items-center justify-center p-3 bg-slate-100 rounded-lg text-center">
                     <Calendar className="h-5 w-5 text-slate-600 mb-1" />
                     <span className="text-xs text-slate-500">Duration</span>
-                    <span className="font-medium text-sm">{tripData.tripDetails.duration_days} days</span>
+                    <span className="font-medium text-sm">{tripPlan.data.duration_days} days</span>
                   </div>
                   <div className="flex flex-col items-center justify-center p-3 bg-slate-100 rounded-lg text-center">
                     <Compass className="h-5 w-5 text-slate-600 mb-1" />
                     <span className="text-xs text-slate-500">Style</span>
-                    <span className="font-medium text-sm">{tripData.tripDetails.trip_style || 'Not specified'}</span>
+                    <span className="font-medium text-sm">{tripPlan.data.trip_style}</span>
                   </div>
                   <div className="flex flex-col items-center justify-center p-3 bg-slate-100 rounded-lg text-center">
                     <Activity className="h-5 w-5 text-slate-600 mb-1" />
                     <span className="text-xs text-slate-500">Pace</span>
-                    <span className="font-medium text-sm">{tripData.tripDetails.pace || 'Not specified'}</span>
+                    <span className="font-medium text-sm">{tripPlan.data.pace}</span>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
             {/* Preferences */}
-            {/* <div>
+            <div>
               <h3 className="text-sm font-medium text-slate-700 mb-2">Traveler Preferences</h3>
               <div className="flex flex-wrap gap-2">
-                {tripData.preferences.map((preference) => (
+                {tripPlan.data.traveler_preferences.map((preference) => (
                   <Badge
                     key={preference}
                     variant="secondary"
@@ -359,7 +285,27 @@ export default function TripPlanner() {
                   </Badge>
                 ))}
               </div>
-            </div> */}
+            </div>
+
+            {/* Weather */}
+            {destination?.weather && (
+              <Card>
+                <CardContent className="p-4">
+                  <h3 className="text-sm font-medium text-slate-700 mb-2">Current Weather</h3>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-2xl font-bold">{Math.round(destination.weather.data.main.temp)}°C</div>
+                      <div className="text-sm text-slate-500">{destination.weather.data.weather[0].description}</div>
+                    </div>
+                    <img 
+                      src={`http://openweathermap.org/img/w/${destination.weather.data.weather[0].icon}.png`}
+                      alt={destination.weather.data.weather[0].description}
+                      className="w-16 h-16"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Itinerary */}
             <div>
@@ -415,8 +361,8 @@ export default function TripPlanner() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleDayChange(Math.min(tripData.itinerary.length, selectedDay + 1))}
-                      disabled={selectedDay === tripData.itinerary.length}
+                      onClick={() => handleDayChange(Math.min(tripPlan.data.itinerary.length, selectedDay + 1))}
+                      disabled={selectedDay === tripPlan.data.itinerary.length}
                       className="h-8 w-8 p-0"
                     >
                       <ChevronRight className="h-4 w-4" />
@@ -425,100 +371,95 @@ export default function TripPlanner() {
                   </div>
                 </div>
 
-                <div className="relative">
-                  <Select
-                    value={selectedDay.toString()}
-                    onValueChange={(value) => handleDayChange(Number.parseInt(value))}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a day" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {tripData.itinerary.map((day) => (
-                        <SelectItem key={day.day} value={day.day.toString()}>
-                          {/* Day {day.day} {day.title ? `- ${day.title}` : ""} */}
-                          Day {day.day}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <Select
+                  value={selectedDay.toString()}
+                  onValueChange={(value) => handleDayChange(Number(value))}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a day" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tripPlan.data.itinerary.map((day) => (
+                      <SelectItem key={day.day} value={day.day.toString()}>
+                        Day {day.day}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* Current day activities */}
               <div className="space-y-4">
-                {tripData.itinerary
-                  .find((day) => day.day === selectedDay)
-                  ?.activities.map((activity, index) => {
-                    const routeInfo = getRouteInfoForActivity(activity.id)
+                {currentDayActivities.map((activity, index) => {
+                  const routeInfo = getRouteInfoForActivity(activity.id);
 
-                    return (
-                      <Card
-                        key={activity.id}
-                        className={`overflow-hidden transition-all ${
-                          selectedActivity === activity.id ? "ring-2 ring-primary" : ""
-                        }`}
-                        onClick={() => handleActivityClick(activity.id)}
-                      >
-                        <CardHeader className="p-0">
-                          <div className="relative h-48 w-full">
-                            <img
-                              src={`/placeholder.svg?height=200&width=400&text=${encodeURIComponent(activity.place)}`}
-                              alt={`View of ${activity.place}`}
-                              className="absolute inset-0 w-full h-full object-cover"
-                            />
-                            <div className="absolute top-2 right-2 bg-slate-800/70 text-white text-xs px-2 py-1 rounded">
-                              {activity.time_window}
-                            </div>
-                            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-slate-900/80 to-transparent p-4">
-                              <div className="flex items-center">
-                                <div className="bg-primary text-primary-foreground rounded-full w-8 h-8 flex items-center justify-center mr-3 flex-shrink-0">
-                                  {index + 1}
-                                </div>
-                                <div>
-                                  <h3 className="font-medium text-white">{activity.place}</h3>
-                                  <div className="flex items-center text-sm text-slate-200 mt-1">
-                                    <Clock className="h-3 w-3 mr-1" />
-                                    {activity.time}
-                                  </div>
+                  return (
+                    <Card
+                      key={activity.id}
+                      className={`overflow-hidden transition-all ${
+                        selectedActivity === activity.id ? "ring-2 ring-primary" : ""
+                      }`}
+                      onClick={() => handleActivityClick(activity.id)}
+                    >
+                      <CardHeader className="p-0">
+                        <div className="relative h-48 w-full">
+                          <img
+                            src={`/placeholder.svg?height=200&width=400&text=${encodeURIComponent(activity.place)}`}
+                            alt={`View of ${activity.place}`}
+                            className="absolute inset-0 w-full h-full object-cover"
+                          />
+                          <div className="absolute top-2 right-2 bg-slate-800/70 text-white text-xs px-2 py-1 rounded">
+                            {activity.time_window}
+                          </div>
+                          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-slate-900/80 to-transparent p-4">
+                            <div className="flex items-center">
+                              <div className="bg-primary text-primary-foreground rounded-full w-8 h-8 flex items-center justify-center mr-3 flex-shrink-0">
+                                {index + 1}
+                              </div>
+                              <div>
+                                <h3 className="font-medium text-white">{activity.place}</h3>
+                                <div className="flex items-center text-sm text-slate-200 mt-1">
+                                  <Clock className="h-3 w-3 mr-1" />
+                                  {activity.time}
                                 </div>
                               </div>
                             </div>
                           </div>
-                        </CardHeader>
+                        </div>
+                      </CardHeader>
 
-                        <CardContent className="p-4">
-                          <p className="text-sm text-slate-600 mb-3">{activity.description}</p>
+                      <CardContent className="p-4">
+                        <p className="text-sm text-slate-600 mb-3">{activity.description}</p>
 
-                          <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-                            <div className="bg-slate-50 p-2 rounded">
-                              <span className="block text-slate-500">Duration</span>
-                              <span className="font-medium">{activity.duration}</span>
-                            </div>
-                            <div className="bg-slate-50 p-2 rounded">
-                              <span className="block text-slate-500">Location</span>
-                              <span className="font-medium">{activity.location.city}</span>
-                            </div>
+                        <div className="grid grid-cols-2 gap-2 text-xs mb-3">
+                          <div className="bg-slate-50 p-2 rounded">
+                            <span className="block text-slate-500">Duration</span>
+                            <span className="font-medium">{activity.duration}</span>
                           </div>
+                          <div className="bg-slate-50 p-2 rounded">
+                            <span className="block text-slate-500">Type</span>
+                            <span className="font-medium">{activity.place_label}</span>
+                          </div>
+                        </div>
 
-                          {routeInfo && (
-                            <div className="bg-slate-50 p-2 rounded text-xs mb-3 flex items-center">
-                              <Car className="h-3 w-3 text-slate-500 mr-1.5" />
-                              <span className="font-medium">
-                                {routeInfo.time} min by car ({routeInfo.distance} km)
-                              </span>
-                            </div>
-                          )}
+                        {routeInfo && (
+                          <div className="bg-slate-50 p-2 rounded text-xs mb-3 flex items-center">
+                            <Car className="h-3 w-3 text-slate-500 mr-1.5" />
+                            <span className="font-medium">
+                              {routeInfo.time} min by car ({routeInfo.distance} km)
+                            </span>
+                          </div>
+                        )}
 
-                          {activity.notes && (
-                            <div className="bg-amber-50 p-2 rounded text-xs text-amber-800 border border-amber-100">
-                              <span className="font-medium">Note:</span> {activity.notes}
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    )
-                  })}
+                        {activity.notes && (
+                          <div className="bg-amber-50 p-2 rounded text-xs text-amber-800 border border-amber-100">
+                            <span className="font-medium">Note:</span> {activity.notes}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -548,8 +489,8 @@ export default function TripPlanner() {
       <CountryInfoModal
         isOpen={isCountryModalOpen}
         onClose={() => setIsCountryModalOpen(false)}
-        country={tripData.tripDetails.destination.split(', ')[1]}
-        city={tripData.tripDetails.destination.split(', ')[0]}
+        country={destination.country}
+        city={destination.city}
       />
 
       {/* Packing List Modal */}
@@ -558,5 +499,5 @@ export default function TripPlanner() {
         onClose={() => setIsPackingListModalOpen(false)}
       />
     </div>
-  )
+  );
 }
