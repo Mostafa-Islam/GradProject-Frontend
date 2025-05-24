@@ -343,12 +343,12 @@ export default function TripPlanner() {
             {/* Itinerary */}
             <div>
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-2 mb-6">
+              <div className="flex items-center justify-center gap-3 mb-8">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setIsPackingListModalOpen(true)}
-                  className="flex items-center gap-2"
+                  className="flex items-center gap-2 px-4 py-2 min-w-[140px]"
                 >
                   <Luggage className="h-4 w-4" />
                   Packing List
@@ -357,7 +357,7 @@ export default function TripPlanner() {
                   variant="outline"
                   size="sm"
                   onClick={() => setIsCountryModalOpen(true)}
-                  className="flex items-center gap-2"
+                  className="flex items-center gap-2 px-4 py-2 min-w-[140px]"
                 >
                   <Info className="h-4 w-4" />
                   Country Details
@@ -366,7 +366,7 @@ export default function TripPlanner() {
                   variant="outline"
                   size="sm"
                   onClick={() => alert("Travel Cautions - Coming Soon!")}
-                  className="flex items-center gap-2"
+                  className="flex items-center gap-2 px-4 py-2 min-w-[140px]"
                 >
                   <AlertTriangle className="h-4 w-4" />
                   Cautions
