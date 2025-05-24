@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { CalendarDays, MapPin, DollarSign, Zap, Globe, Search, PlaneTakeoff, 
          Heart, Sparkles, ArrowRight, Loader, Flag, RefreshCw } from 'lucide-react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
+import { tripService } from '../../services/networkService';
 
 const tripPreferences = [
   "Adventure", "Art", "Café", "Children Activity", "Historic Landmark",
@@ -14,17 +16,20 @@ const paces = ["slow-pace", "moderate", "fast-pace"];
 
 // Fallback data in case API fails
 const fallbackDestinations = [
-  { country: "Egypt", cities: ["Cairo", "Alexandria", "Luxor", "Aswan"] },
-  { country: "Switzerland", cities: ["Zurich", "Geneva", "Bern", "Basel"] },
-  { country: "Greece", cities: ["Athens", "Thessaloniki", "Patras", "Heraklion"] },
-  { country: "Turkey", cities: ["Istanbul", "Ankara", "Izmir", "Antalya"] },
-  { country: "France", cities: ["Paris", "Nice", "Lyon", "Marseille", "Bordeaux"] },
-  { country: "Italy", cities: ["Rome", "Milan", "Venice", "Florence", "Naples"] },
-  { country: "Japan", cities: ["Tokyo", "Osaka", "Kyoto", "Sapporo", "Hiroshima"] },
-  { country: "Brazil", cities: ["Rio de Janeiro", "São Paulo", "Brasília", "Salvador"] }
+  { country: "Egypt", code: "EG", cities: ["Cairo", "Alexandria", "Luxor", "Aswan"] },
+  { country: "Switzerland", code: "CH", cities: ["Zurich", "Geneva", "Bern", "Basel"] },
+  { country: "Greece", code: "GR", cities: ["Athens", "Thessaloniki", "Patras", "Heraklion"] },
+  { country: "Turkey", code: "TR", cities: ["Istanbul", "Ankara", "Izmir", "Antalya"] },
+  { country: "France", code: "FR", cities: ["Paris", "Nice", "Lyon", "Marseille", "Bordeaux"] },
+  { country: "Italy", code: "IT", cities: ["Rome", "Milan", "Venice", "Florence", "Naples"] },
+  { country: "Japan", code: "JP", cities: ["Tokyo", "Osaka", "Kyoto", "Sapporo", "Hiroshima"] },
+  { country: "Brazil", code: "BR", cities: ["Rio de Janeiro", "São Paulo", "Brasília", "Salvador"] },
+  { country: "United States", code: "US", cities: ["New York", "Los Angeles", "Chicago", "Miami", "San Francisco"] },
 ];
 
 const TripPlannerForm = () => {
+  const navigate = useNavigate();
+  
   // Form state
   const [formData, setFormData] = useState({
     sourceCountry: "",
@@ -77,7 +82,7 @@ const TripPlannerForm = () => {
         // Fallback to static data if API fails
         const staticCountries = fallbackDestinations.map(dest => ({
           name: dest.country,
-          code: dest.country.substring(0, 2).toUpperCase(),
+          code: dest.code,
           flag: null
         }));
         setCountries(staticCountries);
@@ -103,8 +108,7 @@ const TripPlannerForm = () => {
         // In a production app, you would use a real cities API
         // Simulating API response with fallback data
         const fallbackCountry = fallbackDestinations.find(dest => 
-          dest.country.toLowerCase() === countryCode.toLowerCase() || 
-          dest.country.substring(0, 2).toUpperCase() === countryCode.toUpperCase()
+          dest.code === countryCode.toUpperCase()
         );
         
         // Add some delay to simulate network request
@@ -259,14 +263,16 @@ const TripPlannerForm = () => {
     
     setIsSubmitting(true);
     
+    // Find the country names from the codes
+    const sourceCountryData = fallbackDestinations.find(dest => dest.code === formData.sourceCountry.toUpperCase());
+    const destinationCountryData = fallbackDestinations.find(dest => dest.code === formData.destinationCountry.toUpperCase());
+    
     // Prepare API payload
-    const apiPayload = {
-      sourceCountry: formData.sourceCountry,
+    const travelData = {
+      sourceCountry: sourceCountryData?.country || formData.sourceCountry,
       sourceCity: formData.sourceCity,
-      destinationCountry: formData.destinationCountry,
+      destinationCountry: destinationCountryData?.country || formData.destinationCountry,
       destinationCity: formData.destinationCity,
-      startDate: formData.startDate,
-      endDate: formData.endDate,
       days: formData.days,
       style: formData.style,
       pace: formData.pace,
@@ -274,27 +280,24 @@ const TripPlannerForm = () => {
     };
     
     try {
-      console.log("API Payload:", apiPayload);
+      const response = await tripService.getTravelInfo(travelData);
       
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      alert("Trip generated successfully! Check console for API payload.");
-      
-      // Reset form
-      setFormData({
-        sourceCountry: "",
-        sourceCity: "",
-        destinationCountry: "",
-        destinationCity: "",
-        startDate: "",
-        endDate: "",
-        days: 0,
-        style: "moderate",
-        pace: "moderate",
-        tripPreferences: []
-      });
-      
+      if (response.data.success) {
+        // Navigate to trip planner with the response data
+        navigate('./result', {
+          state: {
+            tripDetails: response.data.data.tripDetails,
+            tripPlan: response.data.data.tripPlan,
+            destination: response.data.data.destination,
+            visaRequirements: response.data.data.visaRequirements,
+            currencyInfo: response.data.data.currencyInfo,
+            electricalInfo: response.data.data.electricalInfo,
+            packingList: response.data.data.packingList
+          }
+        });
+      } else {
+        throw new Error('Failed to generate trip plan');
+      }
     } catch (error) {
       console.error("Error generating trip:", error);
       alert("Error generating trip. Please try again.");
