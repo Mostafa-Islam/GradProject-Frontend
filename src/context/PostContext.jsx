@@ -124,8 +124,8 @@ export const PostProvider = ({ children }) => {
           id: post.id.toString(),
           user: {
             id: post.user_id.toString(),
-            name: post.user?.name || 'User ' + post.user_id,
-            avatar: post.user?.profile_picture || '/default-avatar.png'
+            name: post.user?.name || post.User?.name || 'User ' + post.user_id,
+            avatar: post.user?.profile_picture || post.User?.profile_picture || '/default-avatar.png'
           },
           time: new Date(post.created_at),
           contentType: post.images?.length > 0 ? 'image' : 'text',
