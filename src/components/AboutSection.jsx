@@ -38,6 +38,7 @@ import {
   Favorite,
 } from '@mui/icons-material';
 import { profileService } from '../services/networkService';
+import { useTheme } from '@mui/material/styles';
 
 // Update country data structure to include numeric IDs
 const ALL_COUNTRIES_DATA = Object.entries({
@@ -88,6 +89,7 @@ const ALL_COUNTRIES_DATA = Object.entries({
 }));
 
 const AboutSection = ({ userData, refetchUserData }) => {
+  const theme = useTheme();
   const [openEditDialog, setOpenEditDialog] = useState(false);
   const [editedUser, setEditedUser] = useState({});
   const [editedFields, setEditedFields] = useState({});
@@ -246,13 +248,13 @@ const AboutSection = ({ userData, refetchUserData }) => {
 
   return (
     <>
-      {/* CARD: NOW WHITE BACKGROUND */}
+      {/* CARD: NOW THEME-AWARE BACKGROUND */}
       <Card
         variant="outlined"
         sx={{
           p: 2,
-          background: '#fff', // <== This makes card white!
-          color: 'text.primary',
+          background: theme.palette.background.paper,
+          color: theme.palette.text.primary,
           position: 'relative',
           overflow: 'hidden',
         }}
@@ -329,9 +331,9 @@ const AboutSection = ({ userData, refetchUserData }) => {
                   size="small"
                   sx={{
                     borderRadius: '12px',
-                    bgcolor: 'grey.100',
-                    color: 'text.primary',
-                    borderColor: 'grey.200'
+                    bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100',
+                    color: theme.palette.text.primary,
+                    borderColor: theme.palette.mode === 'dark' ? 'grey.800' : 'grey.200'
                   }}
                 />
               ))
@@ -351,8 +353,8 @@ const AboutSection = ({ userData, refetchUserData }) => {
         PaperProps={{
           sx: {
             borderRadius: '20px',
-            background: '#fff', // <== Dialog white!
-            color: 'text.primary',
+            background: theme.palette.background.paper,
+            color: theme.palette.text.primary,
             minHeight: '600px',
             overflow: 'hidden'
           }
@@ -363,9 +365,10 @@ const AboutSection = ({ userData, refetchUserData }) => {
         <DialogTitle sx={{ p: 0 }}>
           <Box
             sx={{
-              background: 'white',
+              background: theme.palette.background.paper,
               p: 3,
-              borderBottom: '1px solid #eee'
+              borderBottom: '1px solid',
+              borderColor: theme.palette.divider
             }}
           >
             <Box display="flex" justifyContent="space-between" alignItems="center">
@@ -451,7 +454,7 @@ const AboutSection = ({ userData, refetchUserData }) => {
             pt: 0, // Remove top padding
             px: 4,
             pb: 4,
-            background: 'white',
+            background: theme.palette.background.paper,
             minHeight: 300
           }}
         >
@@ -556,9 +559,10 @@ const AboutSection = ({ userData, refetchUserData }) => {
                   <Paper
                     sx={{
                       p: 3,
-                      bgcolor: 'grey.100',
+                      bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100',
                       borderRadius: '16px',
-                      border: '1px solid #eee'
+                      border: '1px solid',
+                      borderColor: theme.palette.divider
                     }}
                   >
                     <Typography variant="subtitle2" gutterBottom sx={{ mb: 2 }}>
@@ -571,7 +575,12 @@ const AboutSection = ({ userData, refetchUserData }) => {
                           label={pref}
                           onDelete={() => handleRemovePreference(pref)}
                           size="medium"
-                          sx={{ borderRadius: '20px', bgcolor: 'white', color: 'text.primary', '&:hover': { bgcolor: 'primary.light' } }}
+                          sx={{
+                            borderRadius: '20px',
+                            bgcolor: theme.palette.mode === 'dark' ? 'grey.800' : 'white',
+                            color: theme.palette.text.primary,
+                            '&:hover': { bgcolor: theme.palette.mode === 'dark' ? 'grey.700' : 'primary.light' }
+                          }}
                         />
                       ))}
                       {(!editedUser.preferences || editedUser.preferences.length === 0) && (
@@ -613,8 +622,9 @@ const AboutSection = ({ userData, refetchUserData }) => {
         <DialogActions
           sx={{
             p: 3,
-            background: 'white',
-            borderTop: '1px solid #eee',
+            background: theme.palette.background.paper,
+            borderTop: '1px solid',
+            borderColor: theme.palette.divider,
             gap: 2
           }}
         >

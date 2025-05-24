@@ -119,7 +119,7 @@ export const PostProvider = ({ children }) => {
 
       // Transform the API response to match the PostCard component's expected format
       const transformedPosts = response.data.data.posts.map(post => {
-        console.log('Processing post:', post);
+        // console.log('Processing post:', post);
         return {
           id: post.id.toString(),
           user: {

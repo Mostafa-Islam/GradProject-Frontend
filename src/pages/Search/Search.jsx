@@ -1,3 +1,4 @@
+import axios from 'axios';
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Box, 
@@ -29,6 +30,7 @@ import {
   PersonAdd
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
+import localStorageService from '../../services/localStorageService';
 
 // Styled search input
 const SearchInput = styled(TextField)(({ theme }) => ({
@@ -191,30 +193,54 @@ function Search() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Simulate search loading and API request
-  useEffect(() => {
-    if (searchQuery.trim() !== '') {
-      setIsLoading(true);
-      setSelectedResultIndex(-1); // Reset selected result when search changes
-      
-      const timer = setTimeout(() => {
-        // Filter users
-        const filteredUsers = mockUsers.filter(user => 
-          user.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-          user.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (user.bio && user.bio.toLowerCase().includes(searchQuery.toLowerCase())) ||
-          (user.location && user.location.toLowerCase().includes(searchQuery.toLowerCase()))
+useEffect(() => {
+  const cancelTokenSource = axios.CancelToken.source();
+  const token = localStorageService.getItem('token'); 
+  if (searchQuery.trim() !== '') {
+    setIsLoading(true);
+    setSelectedResultIndex(-1);
+    console.log("search query is: ", searchQuery.trim())
+    const timer = setTimeout(async () => {
+      try {
+        const response = await axios.get(
+          `https://alr7la-backend-production.up.railway.app/users/users/`,
+          {
+            params: { name: searchQuery },
+            cancelToken: cancelTokenSource.token,
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          }
         );
         
-        setSearchResults(filteredUsers);
+        console.log('Search response data:', response.data);
+        console.log('Users data structure:', response.data.users ? response.data.users[0] : 'No users found');
+        setSearchResults(response.data.users);
+
+      } catch (error) {
+        if (!axios.isCancel(error)) {
+          console.error('Search failed:', error);
+          setSearchResults([]);
+          // Handle unauthorized (401) errors:
+          if (error.response?.status === 401) {
+            // Redirect to login or refresh token
+          }
+        }
+      } finally {
         setIsLoading(false);
-      }, 400); // Realistic delay for search API
-      
-      return () => clearTimeout(timer);
-    } else {
-      setSearchResults([]);
-    }
-  }, [searchQuery]);
+      }
+    }, 400);
+
+    return () => {
+      clearTimeout(timer);
+      cancelTokenSource.cancel('Operation canceled due to new request');
+    };
+  } else {
+    setSearchResults([]);
+  }
+}, [searchQuery]);
+
 
   const handleSearch = (e) => {
     setSearchQuery(e.target.value);
@@ -522,7 +548,7 @@ function Search() {
                           
                           <Box sx={{ display: 'flex', alignItems: 'center' }}>
                             <Typography variant="caption" component="span" fontWeight="bold" color="text.primary">
-                              {user.followers.toLocaleString()}
+                              {(user.followers || 0).toLocaleString()}
                             </Typography>
                             <Typography variant="caption" component="span" sx={{ ml: 0.5 }}>
                               followers
@@ -560,7 +586,7 @@ function Search() {
                       // Add friend logic here
                     }}
                   >
-                    Connect
+                    Add
                   </Button>
                 </ListItem>
               ))}
