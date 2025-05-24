@@ -411,7 +411,7 @@ function Profile() {
     try {
       setLoading(true);
       const userId = urlId || localStorageService.getItem('id');
-      
+
       if (!userId) {
         setError('No user ID found');
         return;
@@ -674,7 +674,10 @@ function Profile() {
                   bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
                 }}
               >
-                <AboutSection userData={userData} />
+                <AboutSection
+                  userData={userData}
+                  refetchUserData={fetchUser}
+                />
               </Paper>
             </Box>
 
