@@ -14,7 +14,21 @@ import {
 } from '@mui/material';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
-import { api } from "../../../services/api";
+import { placeService } from "../../../services/networkService";
+
+// Add keyframes for fadeIn animation
+const fadeInKeyframes = `
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+`;
 
 const DestinationCard = ({ destination }) => {
   const [isFavorite, setIsFavorite] = useState(false);
@@ -46,7 +60,7 @@ const DestinationCard = ({ destination }) => {
       >
         <CardMedia
           component="img"
-          image={destination.image}
+          image={destination.PlacesImages[0]?.img_url}
           alt={destination.name}
           sx={{ 
             height: '100%',
@@ -81,11 +95,19 @@ const DestinationCard = ({ destination }) => {
             {destination.name}
           </Typography>
           
+          <Typography variant="body2" color="text.secondary" gutterBottom>
+            {destination.city}, {destination.Country.name}
+          </Typography>
+
+          <Typography variant="body2" color="text.secondary" gutterBottom>
+            Rating: {destination.rating} ({new Intl.NumberFormat().format(destination.number_of_ratings)} reviews)
+          </Typography>
+          
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            {destination.activities.map((activity, index) => (
+            {destination.Labels.map((label) => (
               <Chip 
-                key={index} 
-                label={activity} 
+                key={label.id} 
+                label={label.label_name} 
                 sx={{ 
                   my: 0.5, 
                   bgcolor: 'background.default',
@@ -110,8 +132,8 @@ const TrendingPlaces = () => {
   useEffect(() => {
     const fetchPlaces = async () => {
       try {
-        const data = await api.getTrendingPlaces();
-        setPlaces(data);
+        const response = await placeService.getAllPlaces();
+        setPlaces(response.data);
         setLoading(false);
       } catch (err) {
         setError('Failed to load trending places');
@@ -124,6 +146,9 @@ const TrendingPlaces = () => {
   
   return (
     <Box sx={{ mb: 6 }}>
+      {/* Add keyframes style */}
+      <style>{fadeInKeyframes}</style>
+      
       <Typography 
         variant="h4" 
         component="h2" 
@@ -131,7 +156,7 @@ const TrendingPlaces = () => {
         fontWeight="bold"
         sx={{ mb: 3 }}
       >
-        Must-dos in trending places
+        Must-visit trending places
       </Typography>
       
       {loading && (
@@ -152,16 +177,16 @@ const TrendingPlaces = () => {
       
       {!loading && !error && (
         <Grid container spacing={3}>
-          {places.map((place) => (
+          {places.map((place, index) => (
             <Grid 
               item 
               xs={12} 
               md={6} 
               key={place.id}
               sx={{ 
-                opacity: 0, 
-                animation: 'fadeIn 0.5s forwards',
-                animationDelay: `${place.id * 0.1}s`
+                opacity: 1,
+                animation: `fadeIn 0.5s ease-out forwards`,
+                animationDelay: `${index * 0.1}s`
               }}
             >
               <DestinationCard destination={place} />
