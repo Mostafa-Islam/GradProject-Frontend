@@ -15,7 +15,8 @@ import {
   alpha,
   useTheme,
   styled,
-  Slide
+  Slide,
+  CircularProgress
 } from '@mui/material';
 import {
   PersonAdd,
@@ -24,7 +25,7 @@ import {
   Clear,
   Check
 } from '@mui/icons-material';
-
+import { friendService } from '../services/networkService';
 const FriendRequestsDialog = styled(Dialog)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
@@ -42,8 +43,8 @@ const FriendRequestsDialog = styled(Dialog)(({ theme }) => ({
     backgroundColor: theme.palette.background.paper,
   },
   '& .MuiBackdrop-root': {
-    backgroundColor: theme.palette.mode === 'dark' 
-      ? 'rgba(0, 0, 0, 0.7)' 
+    backgroundColor: theme.palette.mode === 'dark'
+      ? 'rgba(0, 0, 0, 0.7)'
       : 'rgba(255, 255, 255, 0.5)',
     backdropFilter: 'blur(8px)'
   }
@@ -52,7 +53,7 @@ const FriendRequestsDialog = styled(Dialog)(({ theme }) => ({
 const SearchInput = styled(TextField)(({ theme }) => ({
   '& .MuiInputBase-root': {
     borderRadius: 50,
-    backgroundColor: theme.palette.mode === 'dark' 
+    backgroundColor: theme.palette.mode === 'dark'
       ? alpha(theme.palette.common.white, 0.08)
       : alpha(theme.palette.common.black, 0.04),
     transition: theme.transitions.create([
@@ -60,12 +61,12 @@ const SearchInput = styled(TextField)(({ theme }) => ({
       'box-shadow',
     ]),
     '&:hover': {
-      backgroundColor: theme.palette.mode === 'dark' 
+      backgroundColor: theme.palette.mode === 'dark'
         ? alpha(theme.palette.common.white, 0.12)
         : alpha(theme.palette.common.black, 0.06),
     },
     '&.Mui-focused': {
-      backgroundColor: theme.palette.mode === 'dark' 
+      backgroundColor: theme.palette.mode === 'dark'
         ? alpha(theme.palette.common.white, 0.12)
         : alpha(theme.palette.common.black, 0.06),
       boxShadow: `0 0 0 1px ${theme.palette.primary.main}`,
@@ -81,8 +82,8 @@ const SlideTransition = React.forwardRef(function Transition(props, ref) {
 });
 
 const EmptyState = ({ message, subtitle, icon }) => (
-  <Box sx={{ 
-    display: 'flex', 
+  <Box sx={{
+    display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
@@ -103,102 +104,73 @@ const EmptyState = ({ message, subtitle, icon }) => (
 function FriendRequests({ open, onClose, onRequestCountChange }) {
   const theme = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
+  const [friendRequests, setFriendRequests] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const searchInputRef = useRef(null);
 
-  // Sample friend requests data
-  const [friendRequests, setFriendRequests] = useState([
-    {
-      id: 1,
-      name: "Sarah Johnson",
-      avatar: "https://randomuser.me/api/portraits/women/44.jpg",
-      mutualFriends: 12,
-      time: "2 hours ago"
-    },
-    {
-      id: 2,
-      name: "Michael Chen",
-      avatar: "https://randomuser.me/api/portraits/men/32.jpg",
-      mutualFriends: 8,
-      time: "5 hours ago"
-    },
-    {
-      id: 3,
-      name: "Emma Wilson",
-      avatar: "https://randomuser.me/api/portraits/women/68.jpg",
-      mutualFriends: 15,
-      time: "1 day ago"
-    },
-    {
-      id: 4,
-      name: "James Rodriguez",
-      avatar: "https://randomuser.me/api/portraits/men/22.jpg",
-      mutualFriends: 24,
-      time: "3 hours ago"
-    },
-    {
-      id: 5,
-      name: "Sophia Kim",
-      avatar: "https://randomuser.me/api/portraits/women/29.jpg",
-      mutualFriends: 7,
-      time: "8 hours ago"
-    },
-    {
-      id: 6,
-      name: "David Patel",
-      avatar: "https://randomuser.me/api/portraits/men/45.jpg",
-      mutualFriends: 19,
-      time: "12 hours ago"
-    },
-    {
-      id: 7,
-      name: "Olivia Martinez",
-      avatar: "https://randomuser.me/api/portraits/women/33.jpg",
-      mutualFriends: 31,
-      time: "1 day ago"
-    },
-    {
-      id: 8,
-      name: "Alexander Wong",
-      avatar: "https://randomuser.me/api/portraits/men/67.jpg",
-      mutualFriends: 14,
-      time: "4 hours ago"
-    },
-    {
-      id: 9,
-      name: "Isabella Thompson",
-      avatar: "https://randomuser.me/api/portraits/women/55.jpg",
-      mutualFriends: 27,
-      time: "6 hours ago"
-    },
-    {
-      id: 10,
-      name: "Lucas Anderson",
-      avatar: "https://randomuser.me/api/portraits/men/89.jpg",
-      mutualFriends: 9,
-      time: "9 hours ago"
+  const fetchFriendRequests = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await friendService.getFriendRequests();
+      console.log('Friend requests API response:', response.data);
+      const requests = response.data?.friends || [];
+      setFriendRequests(requests);
+      if (onRequestCountChange) {
+        onRequestCountChange(response.data?.count || 0);
+      }
+    } catch (err) {
+      setError('Failed to fetch friend requests');
+      console.error('Error fetching friend requests:', err);
+      setFriendRequests([]);
+    } finally {
+      setLoading(false);
     }
-  ]);
+  };
 
   useEffect(() => {
-    onRequestCountChange?.(friendRequests.length);
-  }, [friendRequests.length, onRequestCountChange]);
+    if (open) {
+      fetchFriendRequests();
+    }
+  }, [open]);
 
   const handleClearSearch = () => {
     setSearchQuery('');
     searchInputRef.current?.focus();
   };
 
-  const handleAcceptRequest = (id) => {
-    setFriendRequests(prev => prev.filter(request => request.id !== id));
+  const handleAcceptRequest = async (user_id) => {
+    try {
+      await friendService.updateFriendRequest(user_id, 'accepted');
+      setFriendRequests(prev => prev.filter(request => request.User.id != user_id));
+      if (onRequestCountChange) {
+        onRequestCountChange(prev => prev - 1);
+      }
+    } catch (err) {
+      console.error('Error accepting friend request:', err);
+      setError('Failed to accept friend request');
+    }
   };
 
-  const handleDeclineRequest = (id) => {
-    setFriendRequests(prev => prev.filter(request => request.id !== id));
+  const handleDeclineRequest = async (user_id) => {
+    try {
+      await friendService.updateFriendRequest(user_id, 'rejected');
+      setFriendRequests(prev => prev.filter(request => request.User.id != user_id));
+      if (onRequestCountChange) {
+        onRequestCountChange(prev => prev - 1);
+      }
+    } catch (err) {
+      console.error('Error declining friend request:', err);
+      setError('Failed to decline friend request');
+    }
   };
 
-  const filteredRequests = friendRequests.filter(request =>
-    request.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredRequests = Array.isArray(friendRequests)
+    ? friendRequests.filter(request =>
+      request?.User?.name?.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+    : [];
 
   return (
     <FriendRequestsDialog
@@ -210,15 +182,15 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
       <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
         {/* Header */}
         <Box sx={{
-            position: 'sticky', 
-            top: 0, 
-            zIndex: 2,
-            bgcolor: 'background.paper',
-            borderBottom: 1, 
-            borderColor: 'divider',
-            px: 2,
-            py: 1.5
-          }}>
+          position: 'sticky',
+          top: 0,
+          zIndex: 2,
+          bgcolor: 'background.paper',
+          borderBottom: 1,
+          borderColor: 'divider',
+          px: 2,
+          py: 1.5
+        }}>
           <Box display="flex" alignItems="center" justifyContent="space-between" mb={1}>
             <Box display="flex" alignItems="center">
               <PersonAdd sx={{ mr: 1, color: 'primary.main' }} />
@@ -242,7 +214,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
               <CloseIcon fontSize="small" />
             </IconButton>
           </Box>
-          
+
           <SearchInput
             fullWidth
             size="small"
@@ -270,12 +242,22 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
 
         {/* Content */}
         <Box sx={{
-            flex: 1,
-            overflowY: 'auto',
-            maxHeight: 'calc(85vh - 150px)',
-            background: theme.palette.background.paper
+          flex: 1,
+          overflowY: 'auto',
+          maxHeight: 'calc(85vh - 150px)',
+          background: theme.palette.background.paper
         }}>
-          {filteredRequests.length === 0 ? (
+          {loading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+              <CircularProgress />
+            </Box>
+          ) : error ? (
+            <EmptyState
+              message="Error"
+              subtitle={error}
+              icon={<CloseIcon sx={{ fontSize: 60, color: 'error.main', opacity: 0.4, mb: 2 }} />}
+            />
+          ) : filteredRequests.length === 0 ? (
             searchQuery ? (
               <EmptyState
                 message="No matching requests"
@@ -293,7 +275,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
             <List disablePadding sx={{ p: 1 }}>
               {filteredRequests.map((request) => (
                 <ListItem
-                  key={request.id}
+                  key={request.User.id}
                   sx={{
                     py: 2,
                     px: 1.5,
@@ -311,15 +293,14 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                   <ListItemAvatar>
                     <Box sx={{ position: 'relative' }}>
                       <Avatar
-                        src={request.avatar}
-                        alt={request.name}
+                        src={request.User.profile_picture}
+                        alt={request.User.name}
                         sx={{
                           width: 48,
                           height: 48,
                           border: `2px solid ${alpha(theme.palette.primary.main, 0.10)}`,
                         }}
                       />
-                      {/* Icon circle at bottom right */}
                       <Box sx={{
                         position: 'absolute',
                         bottom: -4,
@@ -344,13 +325,13 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                     primary={
                       <Box>
                         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                          {request.name}
+                          {request.User.name}
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
-                          {request.mutualFriends} mutual friends
+                          {request.User.mutual_friends || 0} mutual friends
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
-                          {request.time}
+                          {new Date(request.created_at).toLocaleDateString()}
                         </Typography>
                       </Box>
                     }
@@ -360,7 +341,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                       variant="contained"
                       size="small"
                       startIcon={<Check />}
-                      onClick={() => handleAcceptRequest(request.id)}
+                      onClick={() => handleAcceptRequest(request.User.id)}
                       sx={{
                         borderRadius: 6,
                         textTransform: 'none',
@@ -378,7 +359,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                       variant="outlined"
                       size="small"
                       startIcon={<CloseIcon />}
-                      onClick={() => handleDeclineRequest(request.id)}
+                      onClick={() => handleDeclineRequest(request.User.id)}
                       sx={{
                         borderRadius: 6,
                         textTransform: 'none',
@@ -406,7 +387,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
           p: 2,
           borderTop: 1,
           borderColor: 'divider',
-          bgcolor: theme.palette.background.paper  // <--- THIS IS THE CHANGE!
+          bgcolor: theme.palette.background.paper
         }}>
           <Button
             fullWidth
