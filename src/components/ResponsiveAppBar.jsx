@@ -35,6 +35,7 @@ const pages = [
 
 const settings = [
   { label: 'Profile', path: '/profile' },
+  { label: 'My Trips', path: '/my-trips' },
   { label: 'Currency Converter', action: 'currency' },
   { label: 'Logout', action: 'logout' },
 ];

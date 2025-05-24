@@ -290,7 +290,8 @@ function Profile() {
   const fetchUser = async () => {
     try {
       setLoading(true);
-      const userId = localStorageService.getItem('id') || urlId;
+      // Always use URL ID if available, only fall back to logged-in user if no URL ID
+      const userId = urlId || localStorageService.getItem('id');
 
       if (!userId) {
         setError('No user ID found');
@@ -300,14 +301,20 @@ function Profile() {
       const response = await profileService.getProfile(userId);
       if (response.data) {
         setUserData(response.data);
-        // Update profile photo and cover photo from API response
-        if (response.data.profile_picture) {
-          updateProfilePhoto(response.data.profile_picture);
+        
+        // Only update the global profile photo and cover photo if viewing own profile
+        const isOwnProfile = userId === localStorageService.getItem('id');
+        if (isOwnProfile) {
+          if (response.data.profile_picture) {
+            updateProfilePhoto(response.data.profile_picture);
+          }
+          if (response.data.wallpaper) {
+            updateCoverPhoto(response.data.wallpaper);
+          }
         }
-        if (response.data.wallpaper) {
-          updateCoverPhoto(response.data.wallpaper);
-        }
-        fetchVisitedCountries(response.data.id);
+        
+        // Fetch visited countries for the profile we're viewing
+        fetchVisitedCountries(userId);
       } else {
         setError('Failed to load user data');
       }
@@ -319,49 +326,59 @@ function Profile() {
     }
   };
 
-  const fetchVisitedCountries = async () => {
+  const fetchVisitedCountries = async (profileId) => {
     try {
       setLoading(true);
-      const response = await visitedCountryService.getVisitedCountries(localStorageService.getItem('id'));
-      console.log('Raw API Response:', response);
+      // Use the profile ID we're viewing, not the logged-in user's ID
+      const response = await visitedCountryService.getVisitedCountries(profileId);
+      
+      // If no data at all, set empty array and return early
+      if (!response || !response.data) {
+        setVisitedCountries([]);
+        return;
+      }
 
       // Handle different possible response structures
-      let countriesData;
+      let countriesData = [];
       if (Array.isArray(response.data)) {
         countriesData = response.data;
       } else if (response.data && Array.isArray(response.data.countries)) {
         countriesData = response.data.countries;
       } else if (response.data && typeof response.data === 'object') {
-        countriesData = [response.data];
-      } else {
-        console.error('Unexpected response format:', response.data);
-        countriesData = [];
+        // If single country object
+        if (response.data.id || response.data.countryId) {
+          countriesData = [response.data];
+        }
       }
 
-      console.log('Processed countries data:', countriesData);
+      // If no valid countries data, set empty array and return early
+      if (!countriesData || countriesData.length === 0) {
+        setVisitedCountries([]);
+        return;
+      }
 
       // Transform the API response to get country codes
       const countryCodes = countriesData.map(country => {
-        console.log('Processing country:', country);
-        // Get the country ID and map it to alpha2 code
+        if (!country) return null;
+        
         const countryId = country.id || country.countryId;
-        const alpha2Code = countryIdToAlpha2[countryId];
-        console.log('Country ID:', countryId, 'Mapped to alpha2:', alpha2Code);
+        if (!countryId) return null;
 
+        const alpha2Code = countryIdToAlpha2[countryId];
         if (!alpha2Code) {
           console.warn('No alpha2 code found for country ID:', countryId);
           return null;
         }
 
         return alpha2Code;
-      }).filter(code => code !== null); // Remove any null values
+      }).filter(code => code !== null);
 
-      console.log('Final country codes to be set:', countryCodes);
       setVisitedCountries(countryCodes);
       setError(null);
     } catch (err) {
-      setError('Failed to load visited countries');
       console.error('Error fetching visited countries:', err);
+      // Don't show error to user, just set empty array
+      setVisitedCountries([]);
     } finally {
       setLoading(false);
     }
@@ -517,31 +534,12 @@ function Profile() {
           </Box>
         );
 
-      case 1: // Photos/videos
-        return (
-          <Paper
-            elevation={1}
-            sx={{
-              p: 4,
-              textAlign: 'center',
-              borderRadius: 2,
-              bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
-              color: theme.palette.mode === 'dark' ? '#fff' : 'text.secondary',
-              border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
-            }}
-          >
-            <Typography variant="body1">
-              Photos and videos will appear here
-            </Typography>
-          </Paper>
-        );
-
-      case 2: // Friends
+      case 1: // Friends
         return (
           <FriendsList friends={friends} setFriends={setFriends} />
         );
 
-      case 3: // Visited Countries
+      case 2: // Visited Countries
         console.log('Rendering VisitedCountries with data:', visitedCountries);
         return (
           <Box>
@@ -717,8 +715,8 @@ function Profile() {
                 <Box sx={{
                   display: 'flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   width: '100%',
-                  justifyContent: 'space-between',
                 }}>
                   <Tabs
                     value={activeTab}
@@ -747,16 +745,6 @@ function Profile() {
                           <Typography>Posts</Typography>
                           <Typography variant="caption" color="text.secondary">
                             {userPosts.length}
-                          </Typography>
-                        </Box>
-                      }
-                    />
-                    <Tab
-                      label={
-                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                          <Typography>Photos/videos</Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {user.photos.length}
                           </Typography>
                         </Box>
                       }

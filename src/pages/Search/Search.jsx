@@ -586,7 +586,7 @@ useEffect(() => {
                       // Add friend logic here
                     }}
                   >
-                    Connect
+                    Add
                   </Button>
                 </ListItem>
               ))}
