@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, lazy, Suspense } from "react"
-import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car, Luggage, Info, AlertTriangle } from "lucide-react"
+import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car, Luggage, Info, AlertTriangle, Save } from "lucide-react"
 import { Badge } from "../../../components/ui/badge"
 import { Card, CardContent, CardHeader } from "../../../components/ui/card"
 import CountryInfoModal from "./country-info-modal"
@@ -242,6 +242,15 @@ export default function TripPlanner() {
     setRouteInfos(routes)
   }
 
+  const handleSave = async () => {
+    try {
+      // TODO: Implement actual save logic
+      console.log('Saving trip plan...');
+    } catch (error) {
+      console.error('Error saving trip:', error);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -283,15 +292,27 @@ export default function TripPlanner() {
       {/* Header */}
       <header className="bg-white border-b shadow-sm p-4 z-10">
         <div className="container mx-auto">
-          <h1 className="text-3xl font-bold text-slate-800">{tripData.tripDetails.trip_name}</h1>
-          <div className="flex items-center mt-1">
-            <button
-              onClick={() => setIsCountryModalOpen(true)}
-              className="text-slate-600 hover:text-slate-900 hover:underline focus:outline-none"
-              type="button"
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-slate-800">{tripData.tripDetails.trip_name}</h1>
+              <div className="flex items-center mt-1">
+                <button
+                  onClick={() => setIsCountryModalOpen(true)}
+                  className="text-slate-600 hover:text-slate-900 hover:underline focus:outline-none"
+                  type="button"
+                >
+                  {tripData.tripDetails.destination}
+                </button>
+              </div>
+            </div>
+            <Button
+              onClick={handleSave}
+              size="sm"
+              className="bg-black hover:bg-black/90 text-white flex items-center gap-2"
             >
-              {tripData.tripDetails.destination}
-            </button>
+              <Save className="h-4 w-4" />
+              Save Trip
+            </Button>
           </div>
         </div>
       </header>
