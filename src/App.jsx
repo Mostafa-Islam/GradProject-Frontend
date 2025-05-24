@@ -57,6 +57,11 @@ function App() {
                         <Profile />
                       </ProtectedRoute>
                     } />
+                    <Route path="/profile/:id" element={
+                      <ProtectedRoute>
+                        <Profile />
+                      </ProtectedRoute>
+                    } />
                     <Route path="/saved-posts" element={
                       <ProtectedRoute>
                         <SavedPosts />
