@@ -193,7 +193,7 @@ const AboutSection = ({ userData, onUpdateUser }) => {
           </Typography>
           <Box display="flex" gap={1} flexWrap="wrap">
             {userData.labels?.length > 0 ? (
-              userData.labels.map((pref, index) => (
+              userData.labels.map((pref) => (
                 <Chip
                   key={pref.id}
                   label={pref.label_name}
@@ -206,30 +206,6 @@ const AboutSection = ({ userData, onUpdateUser }) => {
               <Typography variant="body2">No preferences set</Typography>
             )}
           </Box>
-
-          {/* <Divider sx={{ my: 2 }} /> */}
-
-          {/* Photos and Videos */}
-          {/* <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-            <Typography variant="subtitle1" fontWeight="medium">Photos and videos</Typography>
-            <Typography variant="caption" color="primary" sx={{ cursor: 'pointer' }}>SEE ALL</Typography>
-          </Box>
-
-          <Grid container spacing={1}>
-            {userData.photos?.length > 0 ? (
-              userData.photos.slice(0, 4).map((photo, i) => (
-                <Grid item xs={3} key={i}>
-                  <Avatar
-                    variant="rounded"
-                    src={photo}
-                    sx={{ width: '100%', height: 60 }}
-                  />
-                </Grid>
-              ))
-            ) : (
-              <Typography variant="body2">No photos available</Typography>
-            )}
-          </Grid> */}
         </CardContent>
       </Card>
 
@@ -317,30 +293,6 @@ const AboutSection = ({ userData, onUpdateUser }) => {
               }}
             />
 
-            {/* Location field */}
-            <TextField
-              label="Location"
-              name="location"
-              value={editedUser.location || ''}
-              onChange={handleInputChange}
-              fullWidth
-              InputProps={{
-                startAdornment: <LocationOn color="action" sx={{ mr: 1 }} />,
-              }}
-            />
-
-            {/* Job field */}
-            <TextField
-              label="Job"
-              name="job"
-              value={editedUser.job || ''}
-              onChange={handleInputChange}
-              fullWidth
-              InputProps={{
-                startAdornment: <WorkOutline color="action" sx={{ mr: 1 }} />,
-              }}
-            />
-
             {/* Relationship Status */}
             <FormControl fullWidth>
               <InputLabel>Relationship Status</InputLabel>
@@ -418,28 +370,4 @@ const AboutSection = ({ userData, onUpdateUser }) => {
   );
 };
 
-// Demo with sample data
-export default function App() {
-  const [user, setUser] = useState({
-    name: "Mohamed Hazem",
-    username: "mohamedhazem",
-    bio: "A passionate traveler and adventure seeker 🌍 I've been to over 25 countries and counting, with a love for exploring hidden gems, meeting new people, and discovering unique cultures.",
-    location: "Alexandria, Egypt",
-    joined: "March 2020",
-    dateOfBirth: "1995-06-15",
-    relationship: "Single",
-    preferences: ["Beaches", "Hiking", "Camping", "Skiing"]
-  });
-
-  const handleUpdateUser = (updatedUser) => {
-    setUser(updatedUser);
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-8">
-      <div className="container mx-auto px-4">
-        <AboutSection user={user} onUpdateUser={handleUpdateUser} />
-      </div>
-    </div>
-  );
-}
+export default AboutSection;
