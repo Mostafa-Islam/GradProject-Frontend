@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -23,7 +23,7 @@ import {
   Stack,
   Badge,
   Autocomplete,
-  InputAdornment
+  CircularProgress
 } from '@mui/material';
 import {
   LocationOn,
@@ -32,27 +32,51 @@ import {
   WorkOutline,
   Edit,
   Close,
-  PhotoCamera
+  PhotoCamera,
+  Cake,
+  Public
 } from '@mui/icons-material';
 
-const AboutSection = ({ user, onUpdateUser }) => {
+const AboutSection = ({ userData, onUpdateUser }) => {
   const [openEditDialog, setOpenEditDialog] = useState(false);
-  const [editedUser, setEditedUser] = useState({ ...user });
+  const [editedUser, setEditedUser] = useState(userData || {});
   const fileInputRef = useRef(null);
-  const [previewImage, setPreviewImage] = useState(null);
   const [inputValue, setInputValue] = useState('');
+
+  // Format date to "Month, Year" format
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  };
+
+  // Format birthdate to "Month Day, Year" format
+  const formatBirthDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  };
+
+  // Update editedUser when userData changes
+  useEffect(() => {
+    if (userData) {
+      setEditedUser(userData);
+    }
+  }, [userData]);
 
   // Available preference options
   const preferenceOptions = [
-    'Beaches', 'Hiking', 'Camping', 'Skiing', 'Shopping', 'Mountains', 
+    'Beaches', 'Hiking', 'Camping', 'Skiing', 'Shopping', 'Mountains',
     'History', 'Art', 'Music', 'Sports', 'Cooking', 'Reading', 'Travel',
-    'Photography', 'Gaming', 'Fitness'
+    'Photography', 'Gaming', 'Fitness', 'Culture', 'Adventure', 'Nightlife'
   ];
 
   const handleOpenEditDialog = () => {
-    // Reset edited user to current user values when opening dialog
-    setEditedUser({ ...user });
-    setPreviewImage(null);
+    setEditedUser(userData || {});
     setInputValue('');
     setOpenEditDialog(true);
   };
@@ -70,12 +94,11 @@ const AboutSection = ({ user, onUpdateUser }) => {
   };
 
   const handleAddPreference = (event, value) => {
-    if (value && !editedUser.preferences.includes(value)) {
+    if (value && !editedUser.preferences?.includes(value)) {
       setEditedUser({
         ...editedUser,
-        preferences: [...editedUser.preferences, value]
+        preferences: [...(editedUser.preferences || []), value]
       });
-      // Clear the input value after selection
       setInputValue('');
     }
   };
@@ -83,12 +106,8 @@ const AboutSection = ({ user, onUpdateUser }) => {
   const handleRemovePreference = (preferenceToRemove) => {
     setEditedUser({
       ...editedUser,
-      preferences: editedUser.preferences.filter(pref => pref !== preferenceToRemove)
+      preferences: (editedUser.preferences || []).filter(pref => pref !== preferenceToRemove)
     });
-  };
-
-  const handleProfilePhotoClick = () => {
-    fileInputRef.current.click();
   };
 
   const handleFileChange = (event) => {
@@ -96,7 +115,6 @@ const AboutSection = ({ user, onUpdateUser }) => {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setPreviewImage(reader.result);
         setEditedUser({
           ...editedUser,
           profilePhoto: reader.result
@@ -107,10 +125,17 @@ const AboutSection = ({ user, onUpdateUser }) => {
   };
 
   const handleSaveChanges = () => {
-    // This will pass all edited user data to the parent component
     onUpdateUser(editedUser);
     handleCloseEditDialog();
   };
+
+  if (!userData) {
+    return (
+      <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
+        <CircularProgress />
+      </Box>
+    );
+  }
 
   return (
     <>
@@ -120,10 +145,7 @@ const AboutSection = ({ user, onUpdateUser }) => {
           <Box display="flex" alignItems="center" justifyContent="space-between">
             <Box>
               <Typography variant="h6" fontWeight="bold">
-                {user.name}
-              </Typography>
-              <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 300 }}>
-                @{user.username}
+                {userData.name || 'No Name'}
               </Typography>
             </Box>
             <Tooltip title="Edit Profile">
@@ -135,7 +157,7 @@ const AboutSection = ({ user, onUpdateUser }) => {
 
           {/* Bio */}
           <Typography variant="body2" mt={2}>
-            {user.bio}
+            {userData.bio || 'No bio available'}
           </Typography>
 
           <Divider sx={{ my: 2 }} />
@@ -143,20 +165,23 @@ const AboutSection = ({ user, onUpdateUser }) => {
           {/* Info Section */}
           <Box display="flex" flexDirection="column" gap={1}>
             <Box display="flex" alignItems="center" gap={1}>
-              <LocationOn fontSize="small" />
-              <Typography variant="body2">{user.location}</Typography>
-            </Box>
-            <Box display="flex" alignItems="center" gap={1}>
               <CalendarMonth fontSize="small" />
-              <Typography variant="body2">Joined {user.joined}</Typography>
+              <Typography variant="body2">Joined {formatDate(userData.created_at)}</Typography>
             </Box>
+
             <Box display="flex" alignItems="center" gap={1}>
-              <WorkOutline fontSize="small" />
-              <Typography variant="body2">Working at {user.job}</Typography>
+              <Cake fontSize="small" />
+              <Typography variant="body2">Born {formatBirthDate(userData.birth_date)}</Typography>
             </Box>
+
+            <Box display="flex" alignItems="center" gap={1}>
+              <Public fontSize="small" />
+              <Typography variant="body2">{userData.country || 'No country set'}</Typography>
+            </Box>
+
             <Box display="flex" alignItems="center" gap={1}>
               <FavoriteBorder fontSize="small" />
-              <Typography variant="body2">{user.relationship}</Typography>
+              <Typography variant="body2">{userData.marital_status || 'N/A'}</Typography>
             </Box>
           </Box>
 
@@ -167,68 +192,29 @@ const AboutSection = ({ user, onUpdateUser }) => {
             Preferences
           </Typography>
           <Box display="flex" gap={1} flexWrap="wrap">
-            {user.preferences.map((pref, i) => (
-              <Chip
-                key={i}
-                label={pref}
-                variant="outlined"
-                size="small"
-                sx={{ borderRadius: '12px' }}
-              />
-            ))}
-          </Box>
-
-          <Divider sx={{ my: 2 }} />
-
-          {/* Photos and Videos */}
-          <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-            <Typography variant="subtitle1" fontWeight="medium">Photos and videos</Typography>
-            <Typography variant="caption" color="primary" sx={{ cursor: 'pointer' }}>SEE ALL</Typography>
-          </Box>
-
-          <Grid container spacing={1}>
-            {user.photos.slice(0, 4).map((photo, i) => (
-              <Grid item xs={3} key={i}>
-                <Avatar
-                  variant="rounded"
-                  src={photo}
-                  sx={{ width: '100%', height: 60 }}
+            {userData.labels?.length > 0 ? (
+              userData.labels.map((pref) => (
+                <Chip
+                  key={pref.id}
+                  label={pref.label_name}
+                  variant="outlined"
+                  size="small"
+                  sx={{ borderRadius: '12px' }}
                 />
-              </Grid>
-            ))}
-          </Grid>
+              ))
+            ) : (
+              <Typography variant="body2">No preferences set</Typography>
+            )}
+          </Box>
         </CardContent>
       </Card>
 
       {/* Edit Profile Dialog */}
       <Dialog
-        open={openEditDialog} 
+        open={openEditDialog}
         onClose={handleCloseEditDialog}
         fullWidth
         maxWidth="sm"
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          '& .MuiPaper-root': {
-            width: '680px',
-            maxWidth: '95%',
-            height: '85vh',
-            maxHeight: '950px',
-            borderRadius: '16px',
-            overflow: 'hidden',
-            boxShadow: '0 12px 28px rgba(0, 0, 0, 0.2)',
-            margin: '40px auto',
-            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-            backgroundColor: (theme) => theme.palette.background.paper,
-          },
-          '& .MuiBackdrop-root': {
-            backgroundColor: (theme) => theme.palette.mode === 'dark' 
-              ? 'rgba(0, 0, 0, 0.7)' 
-              : 'rgba(255, 255, 255, 0.5)',
-            backdropFilter: 'blur(8px)'
-          }
-        }}
       >
         <DialogTitle>
           <Box display="flex" justifyContent="space-between" alignItems="center">
@@ -245,7 +231,20 @@ const AboutSection = ({ user, onUpdateUser }) => {
               <Badge
                 overlap="circular"
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                badgeContent={
+                  <IconButton
+                    size="small"
+                    onClick={() => fileInputRef.current?.click()}
+                    sx={{ bgcolor: 'background.paper' }}
+                  >
+                    <PhotoCamera fontSize="small" />
+                  </IconButton>
+                }
               >
+                <Avatar
+                  src={editedUser.profilePhoto}
+                  sx={{ width: 100, height: 100 }}
+                />
               </Badge>
             </Box>
 
@@ -253,66 +252,53 @@ const AboutSection = ({ user, onUpdateUser }) => {
             <TextField
               label="Name"
               name="name"
-              value={editedUser.name}
+              value={editedUser.name || ''}
               onChange={handleInputChange}
               fullWidth
-              margin="normal"
             />
-            
-            {/* Username field - readonly with lighter text */}
-            <TextField
-              label="Username"
-              name="username"
-              value={editedUser.username}
-              fullWidth
-              InputProps={{
-                startAdornment: <Typography color="text.secondary">@</Typography>,
-                readOnly: true,
-                sx: { 
-                  color: 'text.secondary',
-                  '& input': { fontWeight: 300 }
-                }
-              }}
-              helperText="Username cannot be changed"
-            />
-            
+
+            {/* Bio field */}
             <TextField
               label="Bio"
               name="bio"
-              value={editedUser.bio}
+              value={editedUser.bio || ''}
               onChange={handleInputChange}
               fullWidth
               multiline
               rows={3}
             />
-            
+
+            {/* Birth Date field */}
             <TextField
-              label="Location"
-              name="location"
-              value={editedUser.location}
+              label="Birth Date"
+              name="birth_date"
+              type="date"
+              value={editedUser.birth_date ? new Date(editedUser.birth_date).toISOString().split('T')[0] : ''}
+              onChange={handleInputChange}
+              fullWidth
+              InputLabelProps={{
+                shrink: true,
+              }}
+            />
+
+            {/* Country field */}
+            <TextField
+              label="Country"
+              name="country"
+              value={editedUser.country || ''}
               onChange={handleInputChange}
               fullWidth
               InputProps={{
-                startAdornment: <LocationOn color="action" sx={{ mr: 1 }} />,
+                startAdornment: <Public color="action" sx={{ mr: 1 }} />,
               }}
             />
-            
-            <TextField
-              label="Job"
-              name="job"
-              value={editedUser.job}
-              onChange={handleInputChange}
-              fullWidth
-              InputProps={{
-                startAdornment: <WorkOutline color="action" sx={{ mr: 1 }} />,
-              }}
-            />
-            
+
+            {/* Relationship Status */}
             <FormControl fullWidth>
               <InputLabel>Relationship Status</InputLabel>
               <Select
-                name="relationship"
-                value={editedUser.relationship}
+                name="marital_status"
+                value={editedUser.marital_status || ''}
                 onChange={handleInputChange}
                 label="Relationship Status"
               >
@@ -327,7 +313,7 @@ const AboutSection = ({ user, onUpdateUser }) => {
             <Box>
               <Typography variant="subtitle2" gutterBottom>Preferences</Typography>
               <Box display="flex" flexWrap="wrap" gap={1} my={1}>
-                {editedUser.preferences.map((pref, i) => (
+                {editedUser.preferences?.map((pref, i) => (
                   <Chip
                     key={i}
                     label={pref}
@@ -337,21 +323,20 @@ const AboutSection = ({ user, onUpdateUser }) => {
                   />
                 ))}
               </Box>
-              
-              {/* Dropdown preferences selector with improved UX */}
+
               <Autocomplete
-                options={preferenceOptions.filter(option => !editedUser.preferences.includes(option))}
+                options={preferenceOptions.filter(option => !editedUser.preferences?.includes(option))}
                 onChange={handleAddPreference}
                 value={null}
                 inputValue={inputValue}
                 onInputChange={(event, newInputValue) => {
                   setInputValue(newInputValue);
                 }}
-                renderInput={(params) => 
-                  <TextField 
-                    {...params} 
-                    label="Add preference" 
-                    fullWidth 
+                renderInput={(params) =>
+                  <TextField
+                    {...params}
+                    label="Add preference"
+                    fullWidth
                     size="small"
                   />
                 }
@@ -363,8 +348,8 @@ const AboutSection = ({ user, onUpdateUser }) => {
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseEditDialog}>Cancel</Button>
-          <Button 
-            onClick={handleSaveChanges} 
+          <Button
+            onClick={handleSaveChanges}
             variant="contained"
             color="primary"
           >

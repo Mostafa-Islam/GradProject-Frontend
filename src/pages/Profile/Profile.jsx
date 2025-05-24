@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import '../../App.css';
 import ResponsiveAppBar from '../../components/ResponsiveAppBar';
 import PostCard from '../../components/Post';
@@ -23,7 +24,8 @@ import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import { useUserContext } from '../../context/UserContext';
 import LeftSider from '../../components/LeftSider';
 import { visitedCountryService } from '../../services/networkService';
-
+import { profileService } from '../../services/networkService'
+import localStorageService from '../../services/localStorageService';
 // Map of country IDs to alpha2 codes
 const countryIdToAlpha2 = {
   1: 'AF', // Afghanistan
@@ -248,17 +250,44 @@ function Profile() {
   const [visitedCountries, setVisitedCountries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [userData, setUserData] = useState(null);
+  const { id: urlId } = useParams();
 
   useEffect(() => {
-    fetchVisitedCountries();
-  }, []);
+    fetchUser();
+  }, [urlId]);
+
+  const fetchUser = async () => {
+    try {
+      setLoading(true);
+      const userId = localStorageService.getItem('id') || urlId;
+
+      if (!userId) {
+        setError('No user ID found');
+        return;
+      }
+
+      const response = await profileService.getProfile(userId);
+      if (response.data) {
+        setUserData(response.data);
+        fetchVisitedCountries(response.data.id);
+      } else {
+        setError('Failed to load user data');
+      }
+    } catch (err) {
+      setError('Error loading user profile');
+      console.error('Error fetching user:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const fetchVisitedCountries = async () => {
     try {
       setLoading(true);
-      const response = await visitedCountryService.getVisitedCountries(user.id);
+      const response = await visitedCountryService.getVisitedCountries(localStorageService.getItem('id'));
       console.log('Raw API Response:', response);
-      
+
       // Handle different possible response structures
       let countriesData;
       if (Array.isArray(response.data)) {
@@ -273,7 +302,7 @@ function Profile() {
       }
 
       console.log('Processed countries data:', countriesData);
-      
+
       // Transform the API response to get country codes
       const countryCodes = countriesData.map(country => {
         console.log('Processing country:', country);
@@ -281,15 +310,15 @@ function Profile() {
         const countryId = country.id || country.countryId;
         const alpha2Code = countryIdToAlpha2[countryId];
         console.log('Country ID:', countryId, 'Mapped to alpha2:', alpha2Code);
-        
+
         if (!alpha2Code) {
           console.warn('No alpha2 code found for country ID:', countryId);
           return null;
         }
-        
+
         return alpha2Code;
       }).filter(code => code !== null); // Remove any null values
-      
+
       console.log('Final country codes to be set:', countryCodes);
       setVisitedCountries(countryCodes);
       setError(null);
@@ -305,7 +334,7 @@ function Profile() {
     try {
       // Find the country ID from the alpha2 code
       const countryId = Object.entries(countryIdToAlpha2).find(([_, code]) => code === countryCode)?.[0];
-      
+
       if (!countryId) {
         console.error('Invalid country code:', countryCode);
         setError('Invalid country code');
@@ -313,14 +342,14 @@ function Profile() {
       }
 
       const visitData = {
-        user_id: user.id.toString(), // Convert to string as per API requirement
+        user_id: localStorageService.getItem('id'), // Convert to string as per API requirement
         country_id: parseInt(countryId), // Keep as number
         visitDate: new Date().toISOString().split('T')[0] // Format as YYYY-MM-DD
       };
-      
+
       console.log('Adding visited country:', visitData);
       await visitedCountryService.addVisitedCountry(visitData);
-      
+
       // Add the alpha2 code to the visited countries list
       setVisitedCountries(prev => [...prev, countryCode]);
       setError(null);
@@ -334,14 +363,14 @@ function Profile() {
     try {
       // Find the country ID from the alpha2 code
       const countryId = Object.entries(countryIdToAlpha2).find(([_, code]) => code === countryCode)?.[0];
-      
+
       if (!countryId) {
         console.error('Invalid country code:', countryCode);
         setError('Invalid country code');
         return;
       }
 
-      await visitedCountryService.deleteVisitedCountry(user.id, parseInt(countryId));
+      await visitedCountryService.deleteVisitedCountry(localStorageService.getItem('id'), parseInt(countryId));
       setVisitedCountries(prev => prev.filter(code => code !== countryCode));
       setError(null);
     } catch (err) {
@@ -450,8 +479,8 @@ function Profile() {
                 {error}
               </Alert>
             ) : (
-              <VisitedCountriesMap 
-                visitedCountries={visitedCountries} 
+              <VisitedCountriesMap
+                visitedCountries={visitedCountries}
                 onAddCountry={addVisitedCountry}
                 onRemoveCountry={removeVisitedCountry}
               />
@@ -467,7 +496,6 @@ function Profile() {
   return (
     <>
       <title>Profile</title>
-      <ResponsiveAppBar />
 
       <Box display="flex" sx={{
         bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined,
@@ -587,7 +615,7 @@ function Profile() {
                   bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
                 }}
               >
-                <AboutSection user={user} />
+                <AboutSection userData={userData} />
               </Paper>
             </Box>
 

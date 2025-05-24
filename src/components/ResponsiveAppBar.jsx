@@ -7,7 +7,6 @@ import Typography from '@mui/material/Typography';
 import Menu from '@mui/material/Menu';
 import MenuIcon from '@mui/icons-material/Menu';
 import Container from '@mui/material/Container';
-import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import Tooltip from '@mui/material/Tooltip';
 import MenuItem from '@mui/material/MenuItem';
@@ -121,7 +120,7 @@ function ResponsiveAppBar() {
   };
 
   const handleNavigation = (page) => {
-    if (page.path === '/feed' && !isAuthenticated) {
+    if ((page.path === '/feed' || page.path === '/trip-planner') && !isAuthenticated) {
       openLogin();
       return;
     }
@@ -135,6 +134,8 @@ function ResponsiveAppBar() {
     } else if (setting.action === 'logout') {
       localStorageService.removeItem('token');
       localStorageService.removeItem('refreshToken');
+      localStorageService.removeItem('profilePicture');
+      localStorageService.removeItem('userId');
       setIsAuthenticated(false);
     } else if (setting.path) {
       window.location.href = setting.path;

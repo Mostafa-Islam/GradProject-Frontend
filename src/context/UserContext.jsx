@@ -1,7 +1,7 @@
 import React, { createContext, useState, useContext } from 'react';
 import userAvatar from '../assets/images/hazem.jpg';
 import postKhalid from '../assets/images/postKhalid.jpg';
-
+import localStorageService from '../services/localStorageService';
 const UserContext = createContext();
 
 export const useUserContext = () => {
@@ -13,7 +13,7 @@ export const useUserContext = () => {
 };
 
 export const UserProvider = ({ children }) => {
-  const [profilePhoto, setProfilePhoto] = useState(userAvatar);
+  const [profilePhoto, setProfilePhoto] = useState(localStorageService.getItem('profile_picture') || userAvatar);
   const [coverPhoto, setCoverPhoto] = useState(postKhalid);
 
   const updateProfilePhoto = (newPhoto) => {

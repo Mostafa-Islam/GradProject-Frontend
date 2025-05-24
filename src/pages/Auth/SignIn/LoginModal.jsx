@@ -39,6 +39,8 @@ const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp, onLoginS
             authService.login(values.email, values.password).then((res) => {
                 localStorageService.setItem('token', res.data.token);
                 localStorageService.setItem('refreshToken', res.data.refreshToken);
+                localStorageService.setItem('id', res.data.userId)
+                localStorageService.setItem('profile_picture', res.data.profilePicture)
                 resetForm();
                 onClose();
                 onLoginSuccess();
