@@ -517,31 +517,12 @@ function Profile() {
           </Box>
         );
 
-      case 1: // Photos/videos
-        return (
-          <Paper
-            elevation={1}
-            sx={{
-              p: 4,
-              textAlign: 'center',
-              borderRadius: 2,
-              bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
-              color: theme.palette.mode === 'dark' ? '#fff' : 'text.secondary',
-              border: theme.palette.mode === 'dark' ? '1px solid #3a3b3c' : 'none'
-            }}
-          >
-            <Typography variant="body1">
-              Photos and videos will appear here
-            </Typography>
-          </Paper>
-        );
-
-      case 2: // Friends
+      case 1: // Friends
         return (
           <FriendsList friends={friends} setFriends={setFriends} />
         );
 
-      case 3: // Visited Countries
+      case 2: // Visited Countries
         console.log('Rendering VisitedCountries with data:', visitedCountries);
         return (
           <Box>
@@ -717,8 +698,8 @@ function Profile() {
                 <Box sx={{
                   display: 'flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   width: '100%',
-                  justifyContent: 'space-between',
                 }}>
                   <Tabs
                     value={activeTab}
@@ -747,16 +728,6 @@ function Profile() {
                           <Typography>Posts</Typography>
                           <Typography variant="caption" color="text.secondary">
                             {userPosts.length}
-                          </Typography>
-                        </Box>
-                      }
-                    />
-                    <Tab
-                      label={
-                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                          <Typography>Photos/videos</Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {user.photos.length}
                           </Typography>
                         </Box>
                       }
