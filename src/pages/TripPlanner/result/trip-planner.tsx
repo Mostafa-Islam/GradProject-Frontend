@@ -1,10 +1,11 @@
 "use client"
 
 import { useState, useEffect, useRef, lazy, Suspense } from "react"
-import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car } from "lucide-react"
+import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car, Luggage, Info, AlertTriangle, Save } from "lucide-react"
 import { Badge } from "../../../components/ui/badge"
 import { Card, CardContent, CardHeader } from "../../../components/ui/card"
 import CountryInfoModal from "./country-info-modal"
+import PackingListModal from "./packing-list-modal"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select"
 import { Button } from "../../../components/ui/button"
 import type { RouteInfo } from "./trip-map"
@@ -155,6 +156,7 @@ export default function TripPlanner() {
   const [selectedDay, setSelectedDay] = useState(1)
   const [selectedActivity, setSelectedActivity] = useState<number | null>(null)
   const [isCountryModalOpen, setIsCountryModalOpen] = useState(false)
+  const [isPackingListModalOpen, setIsPackingListModalOpen] = useState(false)
   const [routeInfos, setRouteInfos] = useState<RouteInfo[]>([])
   const [tripData, setTripData] = useState<TripData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -240,6 +242,15 @@ export default function TripPlanner() {
     setRouteInfos(routes)
   }
 
+  const handleSave = async () => {
+    try {
+      // TODO: Implement actual save logic
+      console.log('Saving trip plan...');
+    } catch (error) {
+      console.error('Error saving trip:', error);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -281,15 +292,27 @@ export default function TripPlanner() {
       {/* Header */}
       <header className="bg-white border-b shadow-sm p-4 z-10">
         <div className="container mx-auto">
-          <h1 className="text-3xl font-bold text-slate-800">{tripData.tripDetails.trip_name}</h1>
-          <div className="flex items-center mt-1">
-            <button
-              onClick={() => setIsCountryModalOpen(true)}
-              className="text-slate-600 hover:text-slate-900 hover:underline focus:outline-none"
-              type="button"
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-slate-800">{tripData.tripDetails.trip_name}</h1>
+              <div className="flex items-center mt-1">
+                <button
+                  onClick={() => setIsCountryModalOpen(true)}
+                  className="text-slate-600 hover:text-slate-900 hover:underline focus:outline-none"
+                  type="button"
+                >
+                  {tripData.tripDetails.destination}
+                </button>
+              </div>
+            </div>
+            <Button
+              onClick={handleSave}
+              size="sm"
+              className="bg-black hover:bg-black/90 text-white flex items-center gap-2"
             >
-              {tripData.tripDetails.destination}
-            </button>
+              <Save className="h-4 w-4" />
+              Save Trip
+            </Button>
           </div>
         </div>
       </header>
@@ -340,7 +363,40 @@ export default function TripPlanner() {
 
             {/* Itinerary */}
             <div>
-              <h2 className="text-xl font-semibold text-slate-800 mb-3">Itinerary</h2>
+              {/* Action Buttons */}
+              <div className="flex items-center justify-center gap-3 mb-8">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsPackingListModalOpen(true)}
+                  className="flex items-center gap-2 px-4 py-2 min-w-[140px]"
+                >
+                  <Luggage className="h-4 w-4" />
+                  Packing List
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsCountryModalOpen(true)}
+                  className="flex items-center gap-2 px-4 py-2 min-w-[140px]"
+                >
+                  <Info className="h-4 w-4" />
+                  Country Details
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => alert("Travel Cautions - Coming Soon!")}
+                  className="flex items-center gap-2 px-4 py-2 min-w-[140px]"
+                >
+                  <AlertTriangle className="h-4 w-4" />
+                  Cautions
+                </Button>
+              </div>
+
+              <div className="mb-6">
+                <h2 className="text-xl font-semibold text-slate-800">Itinerary</h2>
+              </div>
 
               <div className="mb-4">
                 <div className="flex items-center justify-between mb-2">
@@ -494,6 +550,12 @@ export default function TripPlanner() {
         onClose={() => setIsCountryModalOpen(false)}
         country={tripData.tripDetails.destination.split(', ')[1]}
         city={tripData.tripDetails.destination.split(', ')[0]}
+      />
+
+      {/* Packing List Modal */}
+      <PackingListModal
+        isOpen={isPackingListModalOpen}
+        onClose={() => setIsPackingListModalOpen(false)}
       />
     </div>
   )
