@@ -38,8 +38,8 @@ import {
   Favorite,
 } from '@mui/icons-material';
 
-// Country list with names only
-const ALL_COUNTRIES_DATA = {
+// Update country data structure to include numeric IDs
+const ALL_COUNTRIES_DATA = Object.entries({
   "AF": "Afghanistan", "AL": "Albania", "DZ": "Algeria", "AD": "Andorra", "AO": "Angola",
   "AG": "Antigua and Barbuda", "AR": "Argentina", "AM": "Armenia", "AU": "Australia", "AT": "Austria",
   "AZ": "Azerbaijan", "BS": "Bahamas", "BH": "Bahrain", "BD": "Bangladesh", "BB": "Barbados",
@@ -80,10 +80,13 @@ const ALL_COUNTRIES_DATA = {
   "UA": "Ukraine", "AE": "United Arab Emirates", "GB": "United Kingdom", "US": "United States",
   "UY": "Uruguay", "UZ": "Uzbekistan", "VU": "Vanuatu", "VA": "Vatican City", "VE": "Venezuela",
   "VN": "Vietnam", "YE": "Yemen", "ZM": "Zambia", "ZW": "Zimbabwe"
-};
-const countryOptions = Object.values(ALL_COUNTRIES_DATA);
+}).map(([code, name], index) => ({ 
+  id: index + 1,  // Numeric ID starting from 1
+  code,           // Alpha-2 code
+  name            // Country name
+}));
 
-const AboutSection = ({ userData, onUpdateUser }) => {
+const AboutSection = ({ userData }) => {
   const [openEditDialog, setOpenEditDialog] = useState(false);
   const [editedUser, setEditedUser] = useState({});
   const [inputValue, setInputValue] = useState('');
@@ -163,14 +166,8 @@ const AboutSection = ({ userData, onUpdateUser }) => {
 
   const handleSaveChanges = () => {
     setIsLoading(true);
-    // Call parent to update userData for instant card update
-    onUpdateUser({
-      ...editedUser,
-      labels: editedUser.preferences?.map((pref, i) => ({
-        id: i + 1,
-        label_name: pref,
-      }))
-    });
+    console.log("111111",editedUser);
+    // No parent update, just close dialog
     setIsLoading(false);
     handleCloseEditDialog();
   };
@@ -245,7 +242,13 @@ const AboutSection = ({ userData, onUpdateUser }) => {
             </Box>
             <Box display="flex" alignItems="center" gap={1}>
               <Public fontSize="small" color="action" />
-              <Typography variant="body2">{userData.country || 'No country set'}</Typography>
+              <Typography variant="body2">
+                {userData.country
+                  ? userData.countryId
+                    ? `${userData.country} (ID: ${userData.countryId})`
+                    : userData.country
+                  : 'No country set'}
+              </Typography>
             </Box>
             <Box display="flex" alignItems="center" gap={1}>
               <Typography><Favorite sx={{ color: '#f06292', fontSize: 'inherit', mb: '2px' }} /></Typography>
@@ -442,14 +445,17 @@ const AboutSection = ({ userData, onUpdateUser }) => {
 
                   {/* Country field */}
                   <Autocomplete
-                    options={countryOptions}
-                    value={editedUser.country || ''}
+                    options={ALL_COUNTRIES_DATA}
+                    value={ALL_COUNTRIES_DATA.find(country => country.name === editedUser.country) || null}
                     onChange={(event, newValue) => {
                       setEditedUser({
                         ...editedUser,
-                        country: newValue || ''
+                        country: newValue ? newValue.name : '',
+                        countryId: newValue ? newValue.id : null,
+                        countryCode: newValue ? newValue.code : ''
                       });
                     }}
+                    getOptionLabel={(option) => option.name}
                     renderInput={(params) => (
                       <TextField
                         {...params}
@@ -458,6 +464,7 @@ const AboutSection = ({ userData, onUpdateUser }) => {
                         fullWidth
                       />
                     )}
+                    isOptionEqualToValue={(option, value) => option.id === value.id}
                   />
 
                   {/* Relationship Status */}
