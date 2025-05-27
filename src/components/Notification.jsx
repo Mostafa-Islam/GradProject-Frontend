@@ -212,7 +212,7 @@ export default function NotificationIcon({ mode = "menu" }) {
 
   const NotificationItem = ({ notification, isLast = false, showDetailedTime = false }) => (
     <ListItem 
-      button 
+      component="div"
       onClick={() => handleNotificationClick(notification.id)}
       alignItems="flex-start"
       sx={{ 
@@ -225,7 +225,8 @@ export default function NotificationIcon({ mode = "menu" }) {
         '&:hover': {
           backgroundColor: alpha(theme.palette.primary.main, 0.08)
         },
-        position: 'relative'
+        position: 'relative',
+        cursor: 'pointer'
       }}
     >
       <ListItemAvatar>
@@ -260,9 +261,10 @@ export default function NotificationIcon({ mode = "menu" }) {
       </ListItemAvatar>
       <ListItemText 
         primary={
-          <Box>
+          <Box component="div">
             <Typography 
               variant="subtitle2" 
+              component="span"
               sx={{ 
                 fontWeight: !notification.read ? 700 : 500,
                 display: 'inline'
@@ -284,27 +286,29 @@ export default function NotificationIcon({ mode = "menu" }) {
           </Box>
         }
         secondary={
-          <Box sx={{ mt: 0.5 }}>
+          <Box component="div" sx={{ mt: 0.5 }}>
             {notification.description && (
               <Typography
                 variant="body2"
+                component="span"
                 sx={{
                   color: 'text.secondary',
                   fontStyle: 'italic',
                   fontSize: '0.875rem',
-                  mb: 0.5
+                  mb: 0.5,
+                  display: 'block'
                 }}
               >
                 {notification.description}
               </Typography>
             )}
-            <Box sx={{ 
+            <Box component="div" sx={{ 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'space-between',
               mt: 0.5
             }}>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" component="span" color="text.secondary">
                 {showDetailedTime ? notification.timeDetailed : notification.time}
               </Typography>
               <IconButton 

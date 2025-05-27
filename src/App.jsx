@@ -20,72 +20,67 @@ import { BlockedUsersProvider } from './context/BlockedUsersContext';
 
 function App() {
   return (
-    <BlockedUsersProvider>
-      <ThemeProvider>
-        <NotificationProvider>
-          <UserProvider>
-            <SavedPostProvider>
-              <Router>
-                <ResponsiveAppBar />
-                <Routes>
-                  <Route path="/" element={<Navigate to="/Home" replace />} />
-                  <Route path="/Home" element={<Home />} />
-                  <Route path="/Auth/" element={<Home />} />
-                  <Route path="/trending-trips" element={<Home />} />
-                  <Route path="/discover" element={<Discover />} />
-                  <Route path="/country" element={<CountryProfile />} />
+    <PostProvider>
+      <BlockedUsersProvider>
+        <ThemeProvider>
+          <NotificationProvider>
+            <UserProvider>
+              <SavedPostProvider>
+                <Router>
+                  <ResponsiveAppBar />
+                  <Routes>
+                    <Route path="/" element={<Navigate to="/Home" replace />} />
+                    <Route path="/Home" element={<Home />} />
+                    <Route path="/Auth/" element={<Home />} />
+                    <Route path="/trending-trips" element={<Home />} />
+                    <Route path="/discover" element={<Discover />} />
+                    <Route path="/country" element={<CountryProfile />} />
 
-                  {/* Protected Routes */}
-                  <Route path="/trip-planner" element={
-                    <ProtectedRoute>
-                      <CustomizeTrip />
-                    </ProtectedRoute>
-                  } />
-                  <Route path="/trip-planner/result" element={
-                    <ProtectedRoute>
-                      <TripPlanner />
-                    </ProtectedRoute>
-                  } />
-                  <Route path="/trip-planner/result/:id" element={
-                    <ProtectedRoute>
-                      <TripPlanner />
-                    </ProtectedRoute>
-                  } />
-                  
-                  {/* Routes that need PostProvider */}
-                  <Route path="/feed" element={
-                    <ProtectedRoute>
-                      <PostProvider>
+                    {/* Protected Routes */}
+                    <Route path="/trip-planner" element={
+                      <ProtectedRoute>
+                        <CustomizeTrip />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/trip-planner/result" element={
+                      <ProtectedRoute>
+                        <TripPlanner />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/trip-planner/result/:id" element={
+                      <ProtectedRoute>
+                        <TripPlanner />
+                      </ProtectedRoute>
+                    } />
+                    
+                    <Route path="/feed" element={
+                      <ProtectedRoute>
                         <Feed />
-                      </PostProvider>
-                    </ProtectedRoute>
-                  } />
-                  <Route path="/saved-posts" element={
-                    <ProtectedRoute>
-                      <PostProvider>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/saved-posts" element={
+                      <ProtectedRoute>
                         <SavedPosts />
-                      </PostProvider>
-                    </ProtectedRoute>
-                  } />
-                  <Route path="/profile" element={
-                    <ProtectedRoute>
-                      <PostProvider>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/profile" element={
+                      <ProtectedRoute>
                         <Profile />
-                      </PostProvider>
-                    </ProtectedRoute>
-                  } />
-                  <Route path="/search" element={
-                    <ProtectedRoute>
-                      <SearchPage />
-                    </ProtectedRoute>
-                  } />
-                </Routes>
-              </Router>
-            </SavedPostProvider>
-          </UserProvider>
-        </NotificationProvider>
-      </ThemeProvider>
-    </BlockedUsersProvider>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/search" element={
+                      <ProtectedRoute>
+                        <SearchPage />
+                      </ProtectedRoute>
+                    } />
+                  </Routes>
+                </Router>
+              </SavedPostProvider>
+            </UserProvider>
+          </NotificationProvider>
+        </ThemeProvider>
+      </BlockedUsersProvider>
+    </PostProvider>
   );
 }
 
