@@ -6,6 +6,7 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import Menu from '@mui/material/Menu';
 import MenuIcon from '@mui/icons-material/Menu';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import Container from '@mui/material/Container';
 import Button from '@mui/material/Button';
 import Tooltip from '@mui/material/Tooltip';
@@ -14,8 +15,9 @@ import Modal from '@mui/material/Modal';
 import Backdrop from '@mui/material/Backdrop';
 import Fade from '@mui/material/Fade';
 import CloseIcon from '@mui/icons-material/Close';
+import Stack from '@mui/material/Stack';
 import { useTheme } from '@mui/material/styles';
-import { Link as RouterLink } from 'react-router-dom';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import Logo from '../assets/images/Logo.png';
 import LoginModal from '../pages/Auth/SignIn/LoginModal.jsx';
 import RegisterModal from '../pages/Auth/SignUp/RegisterModal.jsx';
@@ -30,21 +32,29 @@ const pages = [
   { label: 'Discover', path: '/discover' },
   { label: 'Trip Planner', path: '/trip-planner' },
   { label: 'Feed', path: '/feed' },
-  { label: 'Trending Trips', path: '/trending-trips' },
+  // "More" will hold others
 ];
 
-const settings = [
-  { label: 'Profile', path: '/profile' },
+const moreMenuItems = [
+  { label: 'Trending Trips', path: '/trending-trips' },
   { label: 'My Trips', path: '/my-trips' },
   { label: 'Currency Converter', action: 'currency' },
+];
+
+// Only show Profile and Logout
+const settings = [
+  { label: 'Profile', path: '/profile' },
   { label: 'Logout', action: 'logout' },
 ];
 
 function ResponsiveAppBar() {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
+  const isSmall = useMediaQuery(theme.breakpoints.down('sm'));
+
   const [anchorElNav, setAnchorElNav] = React.useState(null);
   const [anchorElUser, setAnchorElUser] = React.useState(null);
+  const [anchorElMore, setAnchorElMore] = React.useState(null);
   const [converterOpen, setConverterOpen] = React.useState(false);
   const [showLogin, setShowLogin] = React.useState(false);
   const [showRegister, setShowRegister] = React.useState(false);
@@ -52,246 +62,315 @@ function ResponsiveAppBar() {
   const [showResetPassword, setShowResetPassword] = React.useState(false);
   const [isAuthenticated, setIsAuthenticated] = React.useState(!!localStorageService.getItem('token'));
 
-  // Add effect to check authentication status when token changes
   React.useEffect(() => {
-    const checkAuth = () => {
-      setIsAuthenticated(!!localStorageService.getItem('token'));
-    };
-
-    // Check auth status every time the component mounts
+    const checkAuth = () => setIsAuthenticated(!!localStorageService.getItem('token'));
     checkAuth();
-
-    // Add event listener for storage changes
     window.addEventListener('storage', checkAuth);
-
-    return () => {
-      window.removeEventListener('storage', checkAuth);
-    };
+    return () => window.removeEventListener('storage', checkAuth);
   }, []);
 
   const openLogin = () => {
-    setShowRegister(false);
-    setShowOtp(false);
-    setShowLogin(true);
-    setShowResetPassword(false);
+    setShowRegister(false); setShowOtp(false); setShowLogin(true); setShowResetPassword(false);
   };
 
   const openRegister = () => {
-    setShowLogin(false);
-    setShowOtp(false);
-    setShowRegister(true);
-    setShowResetPassword(false);
+    setShowLogin(false); setShowOtp(false); setShowRegister(true); setShowResetPassword(false);
   };
 
   const openOtp = () => {
-    setShowLogin(false);
-    setShowRegister(false);
-    setShowOtp(true);
-    setShowResetPassword(false);
+    setShowLogin(false); setShowRegister(false); setShowOtp(true); setShowResetPassword(false);
   };
 
   const openResetPassword = () => {
-    setShowLogin(false);
-    setShowRegister(false);
-    setShowOtp(false);
-    setShowResetPassword(true);
+    setShowLogin(false); setShowRegister(false); setShowOtp(false); setShowResetPassword(true);
   };
 
   const closeAll = () => {
-    setShowLogin(false);
-    setShowRegister(false);
-    setShowOtp(false);
-    setShowResetPassword(false);
+    setShowLogin(false); setShowRegister(false); setShowOtp(false); setShowResetPassword(false);
   };
 
-  const handleOpenNavMenu = (event) => {
-    setAnchorElNav(event.currentTarget);
-  };
-
-  const handleOpenUserMenu = (event) => {
-    setAnchorElUser(event.currentTarget);
-  };
-
-  const handleCloseNavMenu = () => {
-    setAnchorElNav(null);
-  };
-
-  const handleCloseUserMenu = () => {
-    setAnchorElUser(null);
-  };
+  const handleOpenNavMenu = (event) => { setAnchorElNav(event.currentTarget); };
+  const handleOpenUserMenu = (event) => { setAnchorElUser(event.currentTarget); };
+  const handleOpenMoreMenu = (event) => { setAnchorElMore(event.currentTarget); };
+  const handleCloseNavMenu = () => { setAnchorElNav(null); };
+  const handleCloseUserMenu = () => { setAnchorElUser(null); };
+  const handleCloseMoreMenu = () => { setAnchorElMore(null); };
 
   const handleNavigation = (page) => {
     if ((page.path === '/feed' || page.path === '/trip-planner') && !isAuthenticated) {
-      openLogin();
-      return;
+      openLogin(); return;
     }
     window.location.href = page.path;
     handleCloseNavMenu();
+    handleCloseMoreMenu();
   };
 
   const handleMenuItemClick = (setting) => {
-    if (setting.action === 'currency') {
-      setConverterOpen(true);
-    } else if (setting.action === 'logout') {
+    if (setting.action === 'currency') setConverterOpen(true);
+    else if (setting.action === 'logout') {
       localStorageService.removeItem('token');
       localStorageService.removeItem('refreshToken');
       localStorageService.removeItem('profilePicture');
       localStorageService.removeItem('userId');
       setIsAuthenticated(false);
-    } else if (setting.path) {
-      window.location.href = setting.path;
-    }
+    } else if (setting.path) window.location.href = setting.path;
     handleCloseUserMenu();
+    handleCloseNavMenu();
+    handleCloseMoreMenu();
   };
 
-  const handleCloseConverter = () => {
-    setConverterOpen(false);
+  const handleMoreMenuClick = (item) => {
+    if (item.action === 'currency') setConverterOpen(true);
+    else handleNavigation(item);
+    handleCloseMoreMenu();
   };
+
+  const handleCloseConverter = () => setConverterOpen(false);
 
   return (
-    <AppBar position="fixed" sx={{
-      backgroundColor: isDarkMode ? '#242526' : '#FEFFFF',
-      width: '100%',
-      top: 0,
-      left: 0,
-      right: 0,
-      margin: 0,
-      color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
-    }}>
-      <Container maxWidth="xl" sx={{ paddingLeft: 0, paddingRight: 0, mb: 0 }}>
-        {showLogin && <LoginModal
-          open
-          onClose={closeAll}
-          onSwitchToRegister={openRegister}
+    <AppBar position="fixed"
+      sx={{
+        backgroundColor: isDarkMode ? '#242526' : '#FEFFFF',
+        color: isDarkMode ? '#e4e6eb' : '#1E1E1E',
+        zIndex: 1201,
+      }}
+    >
+      <Container maxWidth="xl" sx={{ p: 0, mb: 0 }}>
+        {/* Modals */}
+        {showLogin && <LoginModal open onClose={closeAll} onSwitchToRegister={openRegister}
           onSwitchToOtp={openOtp}
-          onLoginSuccess={() => {
-            setIsAuthenticated(true);
-            closeAll();
-          }}
+          onLoginSuccess={() => { setIsAuthenticated(true); closeAll(); }}
         />}
         {showRegister && <RegisterModal open onClose={closeAll} onSwitchToLogin={openLogin} />}
         {showOtp && <OtpModal open onClose={closeAll} onSwitchToLogin={openLogin} onSwitchToResetPassword={openResetPassword} />}
         {showResetPassword && <ResetPasswordModal open onClose={closeAll} onSwitchToOtp={openOtp} onSwitchToRegister={openRegister} />}
 
-        <Toolbar disableGutters sx={{ position: 'relative', display: 'flex', justifyContent: 'space-between' }}>
-          {/* Mobile Menu */}
-          <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' }, justifyContent: 'flex-start' }}>
-            <IconButton
-              size="large"
-              aria-label="menu"
-              onClick={handleOpenNavMenu}
-              sx={{ color: isDarkMode ? '#e4e6eb' : '#1E1E1E' }}
-            >
-              <MenuIcon />
-            </IconButton>
-            <Menu
-              id="menu-appbar"
-              anchorEl={anchorElNav}
-              anchorOrigin={{
-                vertical: 'bottom',
-                horizontal: 'left',
-              }}
-              keepMounted
-              transformOrigin={{
-                vertical: 'top',
-                horizontal: 'left',
-              }}
-              open={Boolean(anchorElNav)}
-              onClose={handleCloseNavMenu}
-              sx={{
-                display: { xs: 'block', md: 'none' },
-                '& .MuiPaper-root': {
-                  bgcolor: isDarkMode ? '#242526' : '#fff',
-                  color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
-                }
-              }}
-            >
-              {pages.map((page) => (
-                <MenuItem key={page.label} onClick={() => handleNavigation(page)} sx={{
-                  '&:hover': { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'transparent' },
-                  '& .MuiTouchRipple-root': { color: '#147DFF' },
-                }}>
-                  <Typography sx={{
-                    textAlign: 'center',
-                    color: isDarkMode ? '#e4e6eb' : '#1E1E1E',
-                    fontWeight: 500,
-                    fontSize: '15px',
-                    '&:hover': {
-                      backgroundColor: 'transparent',
-                      color: '#147DFF',
-                      transition: 'color 0.3s ease'
-                    }
-                  }}>{page.label}</Typography>
-                </MenuItem>
-              ))}
-            </Menu>
-          </Box>
+        <Toolbar
+          disableGutters
+          sx={{
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center',
+            minHeight: { xs: 56, sm: 64 },
+            px: 2,
+            width: '100%',
+          }}
+        >
 
-          {/* Desktop Menu */}
-          <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' }, justifyContent: 'flex-start' }}>
-            {pages.map((page) => (
-              <Button
-                key={page.label}
-                onClick={() => handleNavigation(page)}
+          {/* --- Left: Nav/Menu (mobile & desktop) --- */}
+          <Box sx={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            minWidth: 0, 
+            flexBasis: 'auto', 
+            flexGrow: 0,
+            position: { xs: 'static', lg: 'fixed' },
+            left: { xs: 'auto', lg: 24 },
+            zIndex: 2
+          }}>
+            {/* --- Mobile Hamburger --- */}
+            <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
+              <IconButton
+                size="large"
+                aria-label="menu"
+                onClick={handleOpenNavMenu}
+                sx={{ color: isDarkMode ? '#e4e6eb' : '#1E1E1E' }}
+              >
+                <MenuIcon />
+              </IconButton>
+              {/* Hamburger Menu */}
+              <Menu
+                id="menu-appbar"
+                anchorEl={anchorElNav}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+                keepMounted
+                transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+                open={Boolean(anchorElNav)}
+                onClose={handleCloseNavMenu}
                 sx={{
-                  my: 2,
-                  mx: { md: '1px', lg: '10px' },
-                  color: isDarkMode ? '#e4e6eb' : '#1E1E1E',
-                  textTransform: 'capitalize',
-                  fontWeight: 600,
-                  '&:hover': {
-                    backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
-                    color: '#147DFF',
-                    transition: 'color 0.3s ease'
+                  display: { xs: 'block', md: 'none' },
+                  '& .MuiPaper-root': {
+                    bgcolor: isDarkMode ? '#242526' : '#fff',
+                    color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
                   }
                 }}
               >
-                {page.label}
+                {pages.map((page) => (
+                  <MenuItem key={page.label} onClick={() => handleNavigation(page)} >
+                    <Typography sx={{
+                      textAlign: 'center',
+                      fontWeight: 500,
+                      fontSize: '15px',
+                      color: isDarkMode ? '#e4e6eb' : '#1E1E1E',
+                      '&:hover': {
+                        backgroundColor: 'transparent',
+                        color: '#147DFF',
+                      }
+                    }}>{page.label}</Typography>
+                  </MenuItem>
+                ))}
+                {/* Add More dropdown to the Hamburger Menu */}
+                <MenuItem onClick={handleOpenMoreMenu}>
+                  <Typography sx={{
+                    fontWeight: 500,
+                    color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
+                  }}>
+                    More <KeyboardArrowDownIcon fontSize="small" style={{ verticalAlign: 'middle', marginLeft: 4 }} />
+                  </Typography>
+                </MenuItem>
+              </Menu>
+              <Menu
+                id="menu-appbar-more-mobile"
+                anchorEl={anchorElMore}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+                keepMounted
+                transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+                open={Boolean(anchorElMore)}
+                onClose={handleCloseMoreMenu}
+                sx={{
+                  '& .MuiPaper-root': {
+                    bgcolor: isDarkMode ? '#242526' : '#fff',
+                    color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
+                  }
+                }}
+              >
+                {moreMenuItems.map((item) => (
+                  <MenuItem key={item.label} onClick={() => handleMoreMenuClick(item)}>
+                    <Typography sx={{
+                      textAlign: 'center', color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
+                    }}>{item.label}</Typography>
+                  </MenuItem>
+                ))}
+              </Menu>
+            </Box>
+
+            {/* --- Desktop Nav --- */}
+            <Stack direction="row" spacing={1}
+              sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', minWidth: 0 }}>
+              {pages.map((page) => (
+                <Button
+                  key={page.label}
+                  onClick={() => handleNavigation(page)}
+                  sx={{
+                    my: 2, mx: { md: '1px', lg: '10px' },
+                    color: isDarkMode ? '#e4e6eb' : '#1E1E1E',
+                    textTransform: 'capitalize',
+                    fontWeight: 600,
+                    minWidth: 0,
+                    '&:hover': {
+                      backgroundColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'transparent',
+                      color: '#147DFF'
+                    }
+                  }}
+                >
+                  {page.label}
+                </Button>
+              ))}
+              <Button
+                id="more-button"
+                onClick={handleOpenMoreMenu}
+                sx={{
+                  my: 2, mx: { md: '1px', lg: '10px' },
+                  color: isDarkMode ? '#e4e6eb' : '#1E1E1E',
+                  textTransform: 'capitalize',
+                  fontWeight: 600,
+                  minWidth: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  '&:hover': {
+                    backgroundColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'transparent',
+                    color: '#147DFF'
+                  }
+                }}
+                endIcon={<KeyboardArrowDownIcon />}
+                aria-controls={Boolean(anchorElMore) ? 'more-menu' : undefined}
+                aria-haspopup="true"
+                aria-expanded={Boolean(anchorElMore) ? 'true' : undefined}
+              >
+                More
               </Button>
-            ))}
+              <Menu
+                id="more-menu"
+                anchorEl={anchorElMore}
+                open={Boolean(anchorElMore)}
+                onClose={handleCloseMoreMenu}
+                MenuListProps={{ 'aria-labelledby': 'more-button' }}
+                sx={{
+                  '& .MuiPaper-root': {
+                    bgcolor: isDarkMode ? '#242526' : '#fff',
+                    color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
+                  }
+                }}
+              >
+                {moreMenuItems.map((item) => (
+                  <MenuItem key={item.label} onClick={() => handleMoreMenuClick(item)}>
+                    <Typography sx={{
+                      textAlign: 'center', color: isDarkMode ? '#e4e6eb' : '#1E1E1E'
+                    }}>{item.label}</Typography>
+                  </MenuItem>
+                ))}
+              </Menu>
+            </Stack>
           </Box>
 
-          {/* Logo */}
-          <IconButton
-            onClick={() => window.location.href = '/'}
+          {/* --- Center: LOGO (absolute, independent of flex grow) --- */}
+          <Box
             sx={{
               position: 'absolute',
               left: '50%',
-              transform: 'translateX(-50%)',
-              padding: 0,
-              '&:hover': {
-                backgroundColor: 'transparent',
-              },
+              top: '50%',
+              transform: 'translate(-50%, -50%)',
+              zIndex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              maxWidth: { xs: 100, sm: 120, md: 160 },
+              width: { xs: 80, sm: 100, md: 160 },
+              visibility: { xs: 'visible', lg: 'hidden' }
             }}
           >
-            <Box
-              component="img"
-              src={Logo}
-              alt="Logo"
+            <IconButton
+              onClick={() => window.location.href = '/'}
               sx={{
-                width: '160px',
-                height: 'auto',
-                cursor: 'pointer',
-                transition: 'transform 0.3s ease',
-                filter: isDarkMode ? 'brightness(0) invert(1)' : 'none',
-                '&:hover': {
-                  transform: 'scale(1.2)',
-                  transformOrigin: 'center',
-                  transition: 'transform 0.3s ease',
-                  backgroundColor: 'transparent'
-                },
+                p: 0, '&:hover': { backgroundColor: 'transparent' },
+                width: '100%',
               }}
-            />
-          </IconButton>
+            >
+              <Box
+                component="img"
+                src={Logo}
+                alt="Logo"
+                sx={{
+                  width: '100%',
+                  height: 'auto',
+                  cursor: 'pointer',
+                  transition: 'transform 0.3s ease',
+                  filter: isDarkMode ? 'brightness(0) invert(1)' : 'none',
+                  maxHeight: '48px',
+                  minHeight: '32px',
+                  '&:hover': { transform: 'scale(1.1)' }
+                }}
+              />
+            </IconButton>
+          </Box>
 
-          {/* Right Side */}
-          <Box sx={{ flexGrow: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
+          {/* --- Right: Notification + Avatar/Login --- */}
+          <Box sx={{
+            display: 'flex',
+            alignItems: 'center',
+            minWidth: 0,
+            ml: 'auto',
+            position: { xs: 'static', lg: 'fixed' },
+            right: { xs: 'auto', lg: 24 },
+            zIndex: 2
+          }}>
             {isAuthenticated ? (
               <>
-                <NotificationIcon />
+                {/* Responsive Notification Icon */}
+                <NotificationIcon iconButtonProps={{ size: isSmall ? 'small' : 'medium' }} />
+
                 <Tooltip title="Open settings">
-                  <IconButton onClick={handleOpenUserMenu}>
-                    <UserAvatar size={50} />
+                  <IconButton onClick={handleOpenUserMenu} sx={{ p: 0 }}>
+                    <UserAvatar size={40} />
                   </IconButton>
                 </Tooltip>
                 <Menu
@@ -322,7 +401,7 @@ function ResponsiveAppBar() {
                       onClick={() => handleMenuItemClick(setting)}
                       sx={{
                         '&:hover': {
-                          bgcolor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)'
+                          bgcolor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)'
                         }
                       }}
                     >
@@ -345,10 +424,8 @@ function ResponsiveAppBar() {
                   color: 'white',
                   fontWeight: 600,
                   marginRight: 2,
-                  '&:hover': {
-                    transform: 'scale(1.1)',
-                    transition: 'transform 0.3s ease',
-                  },
+                  minWidth: { xs: 70, md: 96 },
+                  '&:hover': { transform: 'scale(1.05)' }
                 }}
                 onClick={openLogin}
               >
@@ -401,7 +478,7 @@ function ResponsiveAppBar() {
                 color: isDarkMode ? '#e4e6eb' : theme.palette.grey[500],
                 '&:hover': {
                   color: '#147DFF',
-                  backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                  backgroundColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
                 },
               }}
             >
@@ -411,8 +488,48 @@ function ResponsiveAppBar() {
           </Box>
         </Fade>
       </Modal>
+
+      {/* Desktop Logo (only visible on large screens) */}
+      <Box
+        sx={{
+          display: { xs: 'none', lg: 'flex' },
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%)',
+          zIndex: 1,
+          alignItems: 'center',
+          maxWidth: 160,
+          width: 160
+        }}
+      >
+        <IconButton
+          onClick={() => window.location.href = '/'}
+          sx={{
+            p: 0,
+            '&:hover': { backgroundColor: 'transparent' },
+            width: '100%',
+          }}
+        >
+          <Box
+            component="img"
+            src={Logo}
+            alt="Logo"
+            sx={{
+              width: '100%',
+              height: 'auto',
+              cursor: 'pointer',
+              transition: 'transform 0.3s ease',
+              filter: isDarkMode ? 'brightness(0) invert(1)' : 'none',
+              maxHeight: '48px',
+              minHeight: '32px',
+              '&:hover': { transform: 'scale(1.1)' }
+            }}
+          />
+        </IconButton>
+      </Box>
     </AppBar>
   );
 }
 
-export default ResponsiveAppBar;  
+export default ResponsiveAppBar;
