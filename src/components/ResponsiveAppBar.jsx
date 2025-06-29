@@ -18,6 +18,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import Stack from '@mui/material/Stack';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useNavigate } from 'react-router-dom';
 import Logo from '../assets/images/Logo.png';
 import LoginModal from '../pages/Auth/SignIn/LoginModal.jsx';
 import RegisterModal from '../pages/Auth/SignUp/RegisterModal.jsx';
@@ -51,6 +52,7 @@ function ResponsiveAppBar() {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
   const isSmall = useMediaQuery(theme.breakpoints.down('sm'));
+  const navigate = useNavigate();
 
   const [anchorElNav, setAnchorElNav] = React.useState(null);
   const [anchorElUser, setAnchorElUser] = React.useState(null);
@@ -63,11 +65,18 @@ function ResponsiveAppBar() {
   const [isAuthenticated, setIsAuthenticated] = React.useState(!!localStorageService.getItem('token'));
 
   React.useEffect(() => {
-    const checkAuth = () => setIsAuthenticated(!!localStorageService.getItem('token'));
+    const checkAuth = () => {
+      const token = localStorageService.getItem('token');
+      const currentAuth = !!token;
+      if (currentAuth !== isAuthenticated) {
+        setIsAuthenticated(currentAuth);
+      }
+    };
+    
     checkAuth();
     window.addEventListener('storage', checkAuth);
     return () => window.removeEventListener('storage', checkAuth);
-  }, []);
+  }, [isAuthenticated]);
 
   const openLogin = () => {
     setShowRegister(false); setShowOtp(false); setShowLogin(true); setShowResetPassword(false);
@@ -100,7 +109,7 @@ function ResponsiveAppBar() {
     if ((page.path === '/feed' || page.path === '/trip-planner') && !isAuthenticated) {
       openLogin(); return;
     }
-    window.location.href = page.path;
+    navigate(page.path);
     handleCloseNavMenu();
     handleCloseMoreMenu();
   };
@@ -110,10 +119,10 @@ function ResponsiveAppBar() {
     else if (setting.action === 'logout') {
       localStorageService.removeItem('token');
       localStorageService.removeItem('refreshToken');
-      localStorageService.removeItem('profilePicture');
+      localStorageService.removeItem('profile_picture');
       localStorageService.removeItem('userId');
       setIsAuthenticated(false);
-    } else if (setting.path) window.location.href = setting.path;
+    } else if (setting.path) navigate(setting.path);
     handleCloseUserMenu();
     handleCloseNavMenu();
     handleCloseMoreMenu();
@@ -329,7 +338,7 @@ function ResponsiveAppBar() {
             }}
           >
             <IconButton
-              onClick={() => window.location.href = '/'}
+              onClick={() => navigate('/')}
               sx={{
                 p: 0, '&:hover': { backgroundColor: 'transparent' },
                 width: '100%',
@@ -504,7 +513,7 @@ function ResponsiveAppBar() {
         }}
       >
         <IconButton
-          onClick={() => window.location.href = '/'}
+          onClick={() => navigate('/')}
           sx={{
             p: 0,
             '&:hover': { backgroundColor: 'transparent' },
