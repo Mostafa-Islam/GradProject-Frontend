@@ -107,7 +107,7 @@ export const tripService = {
 
     updateTrip: (tripId: number, tripData: any) =>
         api.put(`/trip/trips/${tripId}`, tripData),
-    deleteTrip:(tripId:number) =>
+    deleteTrip: (tripId: number) =>
         api.delete(`/trip/user/${tripId}`),
 };
 

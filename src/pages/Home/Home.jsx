@@ -11,7 +11,7 @@ const Home = () => {
     return (
         <>
             {/* <ResponsiveAppBarOut /> */}
-            {/* <TravelDestinationSlider /> */}
+            <TravelDestinationSlider />
             <AiSection />
             <SocialMedia />
             {/* <PlanTrip /> */}
