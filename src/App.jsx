@@ -21,20 +21,21 @@ import MyTrips from './pages/MyTrips/MyTrips';
 
 function App() {
   return (
-    <BlockedUsersProvider>
-      <ThemeProvider>
-        <NotificationProvider>
-          <UserProvider>
-            <SavedPostProvider>
-              <Router>
-                <ResponsiveAppBar />
-                <Routes>
-                  <Route path="/" element={<Navigate to="/Home" replace />} />
-                  <Route path="/Home" element={<Home />} />
-                  <Route path="/Auth/" element={<Home />} />
-                  <Route path="/trending-trips" element={<Home />} />
-                  <Route path="/discover" element={<Discover />} />
-                  <Route path="/country" element={<CountryProfile />} />
+    <PostProvider>
+      <BlockedUsersProvider>
+        <ThemeProvider>
+          <NotificationProvider>
+            <UserProvider>
+              <SavedPostProvider>
+                <Router>
+                  <ResponsiveAppBar />
+                  <Routes>
+                    <Route path="/" element={<Navigate to="/Home" replace />} />
+                    <Route path="/Home" element={<Home />} />
+                    <Route path="/Auth/" element={<Home />} />
+                    <Route path="/trending-trips" element={<Home />} />
+                    <Route path="/discover" element={<Discover />} />
+                    <Route path="/country" element={<CountryProfile />} />
 
                   {/* Protected Routes */}
                   <Route path="/trip-planner" element={
@@ -58,19 +59,15 @@ function App() {
                     <ProtectedRoute>
                       <PostProvider>
                         <Feed />
-                      </PostProvider>
-                    </ProtectedRoute>
-                  } />
-                  <Route path="/saved-posts" element={
-                    <ProtectedRoute>
-                      <PostProvider>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/saved-posts" element={
+                      <ProtectedRoute>
                         <SavedPosts />
-                      </PostProvider>
-                    </ProtectedRoute>
-                  } />
-                  <Route path="/profile" element={
-                    <ProtectedRoute>
-                      <PostProvider>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/profile" element={
+                      <ProtectedRoute>
                         <Profile />
                       </PostProvider>
                     </ProtectedRoute>
