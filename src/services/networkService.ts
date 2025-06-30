@@ -2,8 +2,8 @@ import axios, { AxiosInstance } from 'axios';
 import authInterceptor from './authInterceptor';
 import { requestLogger, responseLogger, errorLogger } from './loggingInterceptor';
 
+//const BASE_URL = 'https://alr7la-backend-production.up.railway.app';
 const BASE_URL = 'http://localhost:3000';
-
 const api: AxiosInstance = axios.create({
     baseURL: BASE_URL,
     headers: {
@@ -104,7 +104,8 @@ export const tripService = {
 
     getTrip: (tripId: number) =>
         api.get(`/trip/${tripId}`),
-
+    getUserTrips: (userId: string) =>
+        api.get(`/trip/user/${userId}`),   
     updateTrip: (tripId: number, tripData: any) =>
         api.put(`/trip/trips/${tripId}`, tripData),
     deleteTrip: (tripId: number) =>
@@ -169,6 +170,7 @@ export const uploadService = {
 
     uploadWallpaper: (file: File) => {
         const formData = new FormData();
+        console.log("file:",file);
         formData.append('file', file);
         return api.post('/upload/wallpaper', formData);
     },

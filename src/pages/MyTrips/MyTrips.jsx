@@ -31,6 +31,7 @@ const MyTrips = () => {
         try {
             const userId = localStorageService.getItem('id');
             const response = await tripService.getUserTrips(userId);
+            console.log("response:",response);
             if (response.data.success) {
                 setTrips(response.data.userTrips);
             } else {

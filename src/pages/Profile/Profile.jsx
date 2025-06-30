@@ -228,21 +228,6 @@ const countryIdToAlpha2 = {
   196: 'ZW'  // Zimbabwe
 };
 
-const user = {
-  id: 51,
-  name: 'Mohamed Hazem',
-  username: 'MohamedHazem',
-  bio: `A passionate traveler and adventure seeker. 🌍
-I've been to over 25 countries and counting, with a love for exploring hidden gems, meeting new people, and embracing diverse cultures.`,
-  location: 'Alexandria, Egypt',
-  joined: 'June 2024',
-  job: 'Sporting scout',
-  relationship: 'Single',
-  preferences: ['Beaches', 'Hiking', 'Camping', 'Skiing', 'Shopping', 'Mountains', 'History'],
-  photos: [
-    postKhalid
-  ]
-};
 
 const MOCK_FRIENDS = [
   {
@@ -301,7 +286,6 @@ function Profile() {
       const response = await profileService.getProfile(userId);
       if (response.data) {
         setUserData(response.data);
-        
         // Only update the global profile photo and cover photo if viewing own profile
         const isOwnProfile = userId === localStorageService.getItem('id');
         if (isOwnProfile) {
@@ -312,7 +296,6 @@ function Profile() {
             updateCoverPhoto(response.data.wallpaper);
           }
         }
-        
         // Fetch visited countries for the profile we're viewing
         fetchVisitedCountries(userId);
       } else {

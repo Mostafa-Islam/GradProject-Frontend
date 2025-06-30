@@ -17,7 +17,7 @@ import Discover from './components/Discover/Discover.jsx';
 import CountryProfile from './components/Country/Country.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
 import { BlockedUsersProvider } from './context/BlockedUsersContext';
-import MyTrips from './pages/MyTrips/MyTrips';
+import MyTrips from './pages/MyTrips/MyTrips.jsx';
 
 function App() {
   return (
@@ -60,6 +60,16 @@ function App() {
                         <PostProvider>
                           <Feed />
                         </PostProvider>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/my-trips" element={
+                      <ProtectedRoute>
+                        <MyTrips />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/my-trips" element={
+                      <ProtectedRoute>
+                        <MyTrips />
                       </ProtectedRoute>
                     } />
                     <Route path="/saved-posts" element={
