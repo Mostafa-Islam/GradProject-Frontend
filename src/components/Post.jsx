@@ -74,6 +74,14 @@ function PostCard({ post, onPostUpdated }) {
   const [slideDirection, setSlideDirection] = useState('next');
   const [isSaved, setIsSaved] = useState(false);
 
+  // Comment management states
+  const [comments, setComments] = useState([]);
+  const [isLoadingComments, setIsLoadingComments] = useState(false);
+
+  // NEW: Like synchronization states
+  const [likedComments, setLikedComments] = useState({});
+  const [likedReplies, setLikedReplies] = useState({});
+
   // Share functionality states
   const [shareMenuAnchor, setShareMenuAnchor] = useState(null);
   const [shareSnackbar, setShareSnackbar] = useState(false);
@@ -116,6 +124,21 @@ function PostCard({ post, onPostUpdated }) {
       setIsSaved(isPostSaved);
     }
   }, [savedPosts, postWithId.id, postWithId.contentSrc, postWithId.time]);
+
+  // Handle comment changes
+  const handleCommentsChange = (newComments) => {
+    setComments(newComments);
+  };
+
+  // NEW: Handle liked comments change
+  const handleLikedCommentsChange = (newLikedComments) => {
+    setLikedComments(newLikedComments);
+  };
+
+  // NEW: Handle liked replies change
+  const handleLikedRepliesChange = (newLikedReplies) => {
+    setLikedReplies(newLikedReplies);
+  };
 
   const isTextLong = text.length > MAX_TEXT_LENGTH;
 
@@ -383,7 +406,7 @@ function PostCard({ post, onPostUpdated }) {
     );
   };
 
-  const renderMediaCarousel = () => {
+    const renderMediaCarousel = () => {
     const currentSrc = processMediaSrc(getCurrentMedia());
 
     return (
@@ -393,12 +416,12 @@ function PostCard({ post, onPostUpdated }) {
         ref={carouselRef}
         sx={{ 
           overflow: 'hidden',
-          width: '100%', 
+          width: '100%',
           height: '450px',
           cursor: 'pointer',
         }}
       >
-               {contentType === 'image' ? (
+        {contentType === 'image' ? (
           <AnimatePresence mode="wait" custom={slideDirection}>
             <motion.div
               key={currentImageIndex}
@@ -568,7 +591,7 @@ function PostCard({ post, onPostUpdated }) {
         </CardActions>
       </Card>
 
-      {/* ExpandView Component */}
+      {/* ExpandView Component - UPDATED WITH LIKE SYNCHRONIZATION */}
       <ExpandView
         open={expandedView}
         onClose={() => setExpandedView(false)}
@@ -587,6 +610,15 @@ function PostCard({ post, onPostUpdated }) {
         timeAgo={timeAgo}
         onCommentCountChange={setCommentCount}
         onLocationMap={handleOpenLocationMap}
+        comments={comments}
+        onCommentsChange={handleCommentsChange}
+        commentsOpen={commentsOpen}
+        onCommentsOpen={setCommentsOpen}
+        // NEW: Like synchronization props
+        likedComments={likedComments}
+        onLikedCommentsChange={handleLikedCommentsChange}
+        likedReplies={likedReplies}
+        onLikedRepliesChange={handleLikedRepliesChange}
       />
 
       {/* Share Menu */}
@@ -636,7 +668,7 @@ function PostCard({ post, onPostUpdated }) {
         </Alert>
       </Snackbar>
 
-      {/* Comment Section Dialog (for mobile/regular view) */}
+      {/* Comment Section Dialog (for mobile/regular view) - UPDATED WITH LIKE SYNCHRONIZATION */}
       <CommentSection
         open={commentsOpen}
         onClose={() => setCommentsOpen(false)}
@@ -644,10 +676,16 @@ function PostCard({ post, onPostUpdated }) {
         userName={user.name}
         isDarkMode={isDarkMode}
         onCommentCountChange={setCommentCount}
+        comments={comments}
+        onCommentsChange={handleCommentsChange}
+        // NEW: Like synchronization props
+        likedComments={likedComments}
+        onLikedCommentsChange={handleLikedCommentsChange}
+        likedReplies={likedReplies}
+        onLikedRepliesChange={handleLikedRepliesChange}
       />
     </>
   );
 }
 
 export default PostCard;
-          

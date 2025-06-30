@@ -73,7 +73,7 @@ function ReplyItem({ reply, onLikeReply, likedReplies, onReplyToReply, replyToRe
     <Box sx={{
       borderLeft: '2px solid #e6f2ff',
       pl: 2,
-      ml: 5,
+      ml: 4,
       my: 1,
       position: 'relative'
     }}>
@@ -171,8 +171,8 @@ function ReplyItem({ reply, onLikeReply, likedReplies, onReplyToReply, replyToRe
       </ListItem>
       
       {replyToReplyId === reply.id && (
-        <Box sx={{ pl: 3, pr: 1, mb: 1.5 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <Box sx={{ pl: 2, pr: 1, mb: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <TextField
               fullWidth
               size="small"
@@ -190,28 +190,34 @@ function ReplyItem({ reply, onLikeReply, likedReplies, onReplyToReply, replyToRe
               inputRef={replyInputRef}
               sx={{ 
                 backgroundColor: '#f0f2f5',
+                borderRadius: 2,
                 '& .MuiOutlinedInput-root': {
                   '& fieldset': {
                     borderColor: 'transparent',
                   },
                   '&:hover fieldset': {
-                    borderColor: 'transparent',
+                    borderColor: '#1976d2',
                   },
                   '&.Mui-focused fieldset': {
                     borderColor: '#1976d2',
-                    borderWidth: '1px',
+                    borderWidth: '2px',
                   },
                 }
               }}
               InputProps={{ 
                 style: { color: '#000', fontSize: 13 },
-                sx: { py: 0.5, px: 1 }
+                sx: { py: 0.7, px: 1.2 }
               }}
             />
             <IconButton 
               color="warning"
               onClick={handleEmojiClick}
-              sx={{ ml: 0.5 }}
+              sx={{ 
+                flexShrink: 0,
+                '&:hover': {
+                  backgroundColor: 'rgba(255, 193, 7, 0.1)'
+                }
+              }}
             >
               <EmojiEmotionsIcon fontSize="small" />
             </IconButton>
@@ -219,7 +225,12 @@ function ReplyItem({ reply, onLikeReply, likedReplies, onReplyToReply, replyToRe
               color="primary"
               onClick={() => onSubmitReplyToReply(reply.id, reply.user)}
               disabled={!replyToReplyText.trim()}
-              sx={{ ml: 0.5 }}
+              sx={{ 
+                flexShrink: 0,
+                '&:hover': {
+                  backgroundColor: 'rgba(25, 118, 210, 0.1)'
+                }
+              }}
             >
               <SendIcon fontSize="small" />
             </IconButton>
@@ -257,13 +268,36 @@ export default function CommentSection({
   userName = 'User',
   isDarkMode = false,
   postId,
-  onCommentCountChange
+  onCommentCountChange,
+  comments: externalComments,
+  onCommentsChange,
+  isEmbedded = false,
+  isExpandView = false,
+  // Like synchronization props
+  likedComments: externalLikedComments,
+  onLikedCommentsChange,
+  likedReplies: externalLikedReplies,
+  onLikedRepliesChange
 }) {
   const theme = useTheme();
-  const [comments, setComments] = useState([]);
+  
+  // Use external comments if provided, otherwise use local state
+  const [localComments, setLocalComments] = useState([]);
+  const comments = externalComments !== undefined ? externalComments : localComments;
+  const setComments = onCommentsChange || setLocalComments;
+  
   const [comment, setComment] = useState('');
-  const [likedComments, setLikedComments] = useState({});
-  const [likedReplies, setLikedReplies] = useState({});
+  
+  // FIXED: Simplified like state management - only use external states when available
+  const [localLikedComments, setLocalLikedComments] = useState({});
+  const [localLikedReplies, setLocalLikedReplies] = useState({});
+  
+  // Use external states if available, otherwise use local states
+  const likedComments = externalLikedComments || localLikedComments;
+  const setLikedComments = onLikedCommentsChange || setLocalLikedComments;
+  const likedReplies = externalLikedReplies || localLikedReplies;
+  const setLikedReplies = onLikedRepliesChange || setLocalLikedReplies;
+
   const [replyAnchor, setReplyAnchor] = useState(null);
   const [replyText, setReplyText] = useState('');
   const [replyToReplyId, setReplyToReplyId] = useState(null);
@@ -284,10 +318,6 @@ export default function CommentSection({
       onCommentCountChange(totalComments);
     }
   }, [comments, onCommentCountChange]);
-
-  if (!open) {
-    return null;
-  }
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -317,12 +347,23 @@ export default function CommentSection({
     }
   };
 
+  // FIXED: Simplified like toggle function
   const toggleLike = (id) => {
-    setLikedComments((prev) => ({ ...prev, [id]: !prev[id] }));
+    const isCurrentlyLiked = Boolean(likedComments[id]);
+    
+    // Update like state immediately
+    const newLikedComments = { ...likedComments };
+    if (isCurrentlyLiked) {
+      delete newLikedComments[id];
+    } else {
+      newLikedComments[id] = true;
+    }
+    setLikedComments(newLikedComments);
 
+    // Update comment like count
     setComments(comments.map(comment => {
       if (comment.id === id) {
-        const newLikeCount = (comment.likeCount || 0) + (likedComments[id] ? -1 : 1);
+        const newLikeCount = (comment.likeCount || 0) + (isCurrentlyLiked ? -1 : 1);
         return {
           ...comment,
           likeCount: Math.max(0, newLikeCount)
@@ -332,9 +373,20 @@ export default function CommentSection({
     }));
   };
 
+  // FIXED: Simplified reply like toggle function
   const toggleLikeReply = (id) => {
-    setLikedReplies((prev) => ({ ...prev, [id]: !prev[id] }));
+    const isCurrentlyLiked = Boolean(likedReplies[id]);
+    
+    // Update like state immediately
+    const newLikedReplies = { ...likedReplies };
+    if (isCurrentlyLiked) {
+      delete newLikedReplies[id];
+    } else {
+      newLikedReplies[id] = true;
+    }
+    setLikedReplies(newLikedReplies);
 
+    // Update reply like count
     setComments(comments.map(comment => {
       const replyIndex = comment.replies.findIndex(reply => reply.id === id);
       
@@ -342,7 +394,7 @@ export default function CommentSection({
         const updatedReplies = [...comment.replies];
         const reply = updatedReplies[replyIndex];
         
-        const newLikeCount = (reply.likeCount || 0) + (likedReplies[id] ? -1 : 1);
+        const newLikeCount = (reply.likeCount || 0) + (isCurrentlyLiked ? -1 : 1);
         
         updatedReplies[replyIndex] = {
           ...reply,
@@ -442,7 +494,7 @@ export default function CommentSection({
     handleReplyEmojiClose();
   };
 
-  const submitReply = (parentId) => {
+   const submitReply = (parentId) => {
     if (replyText.trim() === '') return;
 
     const newReply = {
@@ -514,6 +566,405 @@ export default function CommentSection({
     setReplyToReplyId(null);
   };
 
+  // Render content (common for both embedded and dialog modes)
+  const renderContent = () => (
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      {!isEmbedded && (
+        <Typography variant="h6" align="center" sx={{ mb: 2, fontWeight: 700, color: isDarkMode ? '#fff' : '#000' }}>
+          {userName}'s Comments
+        </Typography>
+      )}
+      
+      <Box sx={{ 
+        flex: 1, 
+        display: 'flex', 
+        flexDirection: 'column',
+        overflowY: 'auto',
+        mb: 2,
+        backgroundColor: isDarkMode ? '#242526' : '#fff',
+        // Better scrollbar styling
+        '&::-webkit-scrollbar': {
+          width: '6px',
+        },
+        '&::-webkit-scrollbar-track': {
+          background: isDarkMode ? '#3a3b3c' : '#f1f1f1',
+          borderRadius: '3px',
+        },
+        '&::-webkit-scrollbar-thumb': {
+          background: isDarkMode ? '#606770' : '#c1c1c1',
+          borderRadius: '3px',
+          '&:hover': {
+            background: isDarkMode ? '#4b4c4f' : '#a8a8a8',
+          },
+        },
+      }}>
+        {comments.length === 0 ? (
+          <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic', textAlign: 'center', mt: 4 }}>
+            No comments yet. Be the first to comment!
+          </Typography>
+        ) : (
+          <List dense sx={{ py: 0 }}>
+            {comments.map(({ id, user, avatar, text, time, replies, likeCount = 0 }) => {
+              const shouldShowReplies = expandedReplies[id] || false;
+
+              return (
+                <Box
+                  key={id}
+                  component="div"
+                  sx={{
+                    borderBottom: `1px solid ${isDarkMode ? '#3a3b3c' : '#eee'}`,
+                    pb: 2,
+                    mb: 1,
+                  }}
+                >
+                  <ListItem alignItems="flex-start" sx={{ alignItems: 'flex-start', p: '4px 0' }}>
+                    <ListItemAvatar sx={{ minWidth: 40 }}>
+                      <Avatar alt={user} src={avatar} sx={{ width: 32, height: 32 }} />
+                    </ListItemAvatar>
+                    <ListItemText
+                      primary={
+                        <Box display="flex" alignItems="center">
+                          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: isDarkMode ? '#fff' : '#1c1e21' }}>
+                            {user}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontSize: 13, ml: 2 }}>
+                            {timeAgo(time)}
+                          </Typography>
+                        </Box>
+                      }
+                      secondary={
+                        <Box>
+                          <Typography sx={{ 
+                            whiteSpace: 'normal', 
+                            mb: 0.5,
+                            color: isDarkMode ? '#e4e6ea' : '#1c1e21',
+                            wordWrap: 'break-word',
+                            overflowWrap: 'break-word',
+                            wordBreak: 'break-word',
+                            maxWidth: '100%'
+                          }}>
+                            {text}
+                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                              <IconButton
+                                size="small"
+                                onClick={() => toggleLike(id)}
+                                sx={{
+                                  padding: "2px",
+                                  color: likedComments[id] ? '#d32f2f' : '#65676B',
+                                  '&:hover': { color: '#d32f2f', background: 'transparent' }
+                                }}
+                              >
+                                {likedComments[id] ? <FavoriteIcon fontSize="small" /> : <FavoriteBorderIcon fontSize="small" />}
+                              </IconButton>
+                              <Typography 
+                                variant="caption" 
+                                color="text.secondary" 
+                                sx={{ fontSize: 12, ml: 0.5 }}
+                              >
+                                {likeCount}
+                              </Typography>
+                            </Box>
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                ml: 0.5,
+                                color: '#65676B',
+                                fontWeight: 500,
+                                fontSize: 15,
+                                cursor: 'pointer',
+                                transition: 'color 0.2s',
+                                '&:hover': { color: '#1976d2', textDecoration: 'underline' }
+                              }}
+                              onClick={() => handleReply(id)}
+                            >
+                              Reply
+                            </Typography>
+                          </Box>
+                          
+                          {replyAnchor === id && (
+                            <Box sx={{ pl: 4, pr: 2, mt: 1 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                <TextField
+                                  fullWidth
+                                  size="small"
+                                  autoFocus
+                                  placeholder="Write a reply..."
+                                  value={replyText}
+                                  onChange={e => setReplyText(e.target.value)}
+                                  onKeyDown={e => handleReplyKeyPress(e, id)}
+                                  variant="outlined"
+                                  inputRef={replyInputRef}
+                                  sx={{ 
+                                    backgroundColor: isDarkMode ? '#3a3b3c' : '#f8f8fa',
+                                    borderRadius: 2,
+                                    '& .MuiOutlinedInput-root': {
+                                      '& fieldset': {
+                                        borderColor: 'transparent',
+                                      },
+                                      '&:hover fieldset': {
+                                        borderColor: '#1976d2',
+                                      },
+                                      '&.Mui-focused fieldset': {
+                                        borderColor: '#1976d2',
+                                        borderWidth: '2px',
+                                      },
+                                    }
+                                  }}
+                                  InputProps={{ 
+                                    style: { 
+                                      color: isDarkMode ? '#fff' : '#000', 
+                                      fontSize: 14 
+                                    },
+                                    sx: { py: 0.7, px: 1.2 }
+                                  }}
+                                />
+                                <IconButton 
+                                  color="warning"
+                                  onClick={handleReplyEmojiClick}
+                                  sx={{ 
+                                    flexShrink: 0,
+                                    '&:hover': {
+                                      backgroundColor: 'rgba(255, 193, 7, 0.1)'
+                                    }
+                                  }}
+                                >
+                                  <EmojiEmotionsIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton 
+                                  color="primary"
+                                  onClick={() => submitReply(id)}
+                                  disabled={!replyText.trim()}
+                                  sx={{ 
+                                    flexShrink: 0,
+                                    '&:hover': {
+                                      backgroundColor: 'rgba(25, 118, 210, 0.1)'
+                                    }
+                                  }}
+                                >
+                                  <SendIcon fontSize="small" />
+                                </IconButton>
+                              </Box>
+                              
+                              <Popover
+                                open={Boolean(replyEmojiAnchorEl)}
+                                anchorEl={replyEmojiAnchorEl}
+                                onClose={handleReplyEmojiClose}
+                                anchorOrigin={{
+                                  vertical: 'top',
+                                  horizontal: 'center',
+                                }}
+                                transformOrigin={{
+                                  vertical: 'bottom',
+                                  horizontal: 'center',
+                                }}
+                              >
+                                <EmojiPicker 
+                                  onEmojiClick={onReplyEmojiSelect} 
+                                  searchDisabled={false}
+                                  width={280}
+                                  height={350}
+                                />
+                              </Popover>
+                            </Box>
+                          )}
+                          
+                          {(replies || []).length > 0 && (
+                            <>
+                              {shouldShowReplies && (
+                                <Box sx={{ mt: 1.5 }}>
+                                  {(replies || []).map(reply => (
+                                    <ReplyItem
+                                      key={reply.id}
+                                      reply={reply}
+                                      onLikeReply={toggleLikeReply}
+                                      likedReplies={likedReplies}
+                                      onReplyToReply={handleReplyToReply}
+                                      replyToReplyId={replyToReplyId}
+                                      onReplyTextChange={setReplyToReplyText}
+                                      replyToReplyText={replyToReplyText}
+                                      onSubmitReplyToReply={submitReplyToReply}
+                                      parentUsername={reply.replyingTo}
+                                    />
+                                  ))}
+                                </Box>
+                              )}
+                              
+                              <Typography
+                                variant="body2"
+                                onClick={() => toggleReplies(id)}
+                                sx={{ 
+                                  fontSize: 13,
+                                  fontWeight: 500,
+                                  color: '#65676B',
+                                  ml: 4,
+                                  mt: 1,
+                                  cursor: 'pointer',
+                                  '&:hover': { 
+                                    textDecoration: 'underline',
+                                    color: '#1976d2' 
+                                  },
+                                  display: 'inline-block'
+                                }}
+                              >
+                                {!shouldShowReplies 
+                                  ? `View ${(replies || []).length === 1 ? '1 reply' : `all ${(replies || []).length} replies`}` 
+                                  : ((replies || []).length === 1 ? 'Hide reply' : 'Hide replies')}
+                              </Typography>
+                            </>
+                          )}
+                        </Box>
+                      }
+                    />
+                  </ListItem>
+                </Box>
+              );
+            })}
+          </List>
+        )}
+      </Box>
+      
+      {/* Input section with proper alignment for expand view */}
+      <Box sx={{ 
+        display: 'flex', 
+        alignItems: 'flex-start', 
+        mt: 'auto',
+        pt: 2,
+        // Conditional padding based on expand view vs embedded vs dialog
+        px: isExpandView ? 2 : (isEmbedded ? 2 : 0), 
+        pb: isEmbedded || isExpandView ? 2 : 0,
+        borderTop: isEmbedded || isExpandView ? `1px solid ${isDarkMode ? '#3a3b3c' : '#e4e6ea'}` : 'none',
+        backgroundColor: isDarkMode ? '#242526' : '#fff'
+      }}>
+        <Avatar 
+          src={userAvatar} 
+          alt="Your Avatar" 
+          sx={{ 
+            width: 32, 
+            height: 32, 
+            mr: 1,
+            mt: 0.5,
+            flexShrink: 0
+          }} 
+        />
+        <Box sx={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          width: '100%',
+          gap: 0.5
+        }}>
+          <TextField
+            fullWidth
+            multiline
+            minRows={1}
+            maxRows={3}
+            placeholder="Write a comment..."
+            variant="outlined"
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            onKeyDown={handleKeyPress}
+            inputRef={commentInputRef}
+            sx={{ 
+              backgroundColor: isDarkMode ? '#3a3b3c' : '#f5f5f7',
+              borderRadius: 2,
+              '& .MuiOutlinedInput-root': {
+                p: '10px 12px',
+                '& fieldset': {
+                  borderColor: 'transparent',
+                },
+                '&:hover fieldset': {
+                  borderColor: '#1976d2',
+                },
+                '&.Mui-focused fieldset': {
+                  borderColor: '#1976d2',
+                  borderWidth: '2px',
+                },
+              }
+            }}
+            InputProps={{ 
+              style: { 
+                color: isDarkMode ? '#fff' : '#000',
+                fontSize: 14
+              } 
+            }}
+          />
+          <IconButton 
+            color="warning"
+            onClick={handleEmojiClick}
+            sx={{ 
+              flexShrink: 0,
+              '&:hover': {
+                backgroundColor: 'rgba(255, 193, 7, 0.1)'
+              }
+            }}
+            aria-label="Add emoji"
+          >
+            <EmojiEmotionsIcon />
+          </IconButton>
+          <IconButton 
+            color="primary"
+            onClick={submitComment}
+            disabled={!comment.trim()}
+            sx={{ 
+              flexShrink: 0,
+              '&:hover': {
+                backgroundColor: 'rgba(25, 118, 210, 0.1)'
+              }
+            }}
+            aria-label="Post comment"
+          >
+            <SendIcon />
+          </IconButton>
+        </Box>
+      </Box>
+      
+      <Popover
+        open={Boolean(emojiAnchorEl)}
+        anchorEl={emojiAnchorEl}
+        onClose={handleEmojiClose}
+        anchorOrigin={{
+          vertical: 'top',
+          horizontal: 'center',
+        }}
+        transformOrigin={{
+          vertical: 'bottom',
+          horizontal: 'center',
+        }}
+      >
+        <EmojiPicker 
+          onEmojiClick={onEmojiSelect} 
+          searchDisabled={false}
+          width={280}
+          height={350}
+        />
+      </Popover>
+    </Box>
+  );
+
+  // If embedded, return content without dialog
+  if (isEmbedded) {
+    return (
+      <Box
+        sx={{
+          height: '100%',
+          bgcolor: isDarkMode ? '#242526' : '#fff',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+        }}
+      >
+        {renderContent()}
+      </Box>
+    );
+  }
+
+  // If not embedded and not open, return null
+  if (!open) {
+    return null;
+  }
+
+  // Return dialog version
   return (
     <Dialog
       open={open}
@@ -565,283 +1016,7 @@ export default function CommentSection({
           <CloseIcon />
         </IconButton>
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', pt: 2 }}>
-          <Typography variant="h6" align="center" sx={{ mb: 2, fontWeight: 700, color: isDarkMode ? '#fff' : '#000' }}>
-            {userName}'s Comments
-          </Typography>
-          
-          <Box sx={{ 
-            flex: 1, 
-            display: 'flex', 
-            flexDirection: 'column',
-            overflowY: 'auto',
-            mb: 2,
-            backgroundColor: isDarkMode ? '#242526' : '#fff'
-          }}>
-            {comments.length === 0 ? (
-              <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic', textAlign: 'center', mt: 4 }}>
-                No comments yet. Be the first to comment!
-              </Typography>
-            ) : (
-              <List dense>
-                {comments.map(({ id, user, avatar, text, time, replies, likeCount = 0 }) => {
-                  const shouldShowReplies = expandedReplies[id] || false;
-
-                  return (
-                    <Box
-                      key={id}
-                      component="div"
-                      sx={{
-                        borderBottom: '1px solid #eee',
-                        pb: 2,
-                        mb: 1,
-                      }}
-                    >
-                      <ListItem alignItems="flex-start" sx={{ alignItems: 'flex-start', p: '4px 0' }}>
-                        <ListItemAvatar sx={{ minWidth: 40 }}>
-                          <Avatar alt={user} src={avatar} sx={{ width: 32, height: 32 }} />
-                        </ListItemAvatar>
-                        <ListItemText
-                          primary={
-                            <Box display="flex" alignItems="center">
-                              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{user}</Typography>
-                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 13, ml: 2 }}>
-                                {timeAgo(time)}
-                              </Typography>
-                            </Box>
-                          }
-                          secondary={
-                            <Box>
-                              <Typography sx={{ 
-                                whiteSpace: 'normal', 
-                                mb: 0.5,
-                                wordWrap: 'break-word',
-                                overflowWrap: 'break-word',
-                                wordBreak: 'break-word',
-                                maxWidth: '100%'
-                              }}>{text}</Typography>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                  <IconButton
-                                    size="small"
-                                    onClick={() => toggleLike(id)}
-                                    sx={{
-                                      padding: "2px",
-                                      color: likedComments[id] ? '#d32f2f' : '#65676B',
-                                      '&:hover': { color: '#d32f2f', background: 'transparent' }
-                                    }}
-                                  >
-                                    {likedComments[id] ? <FavoriteIcon fontSize="small" /> : <FavoriteBorderIcon fontSize="small" />}
-                                  </IconButton>
-                                  <Typography 
-                                    variant="caption" 
-                                    color="text.secondary" 
-                                    sx={{ fontSize: 12, ml: 0.5 }}
-                                  >
-                                    {likeCount}
-                                  </Typography>
-                                </Box>
-                                <Typography
-                                  variant="body2"
-                                  sx={{
-                                    ml: 0.5,
-                                    color: '#65676B',
-                                    fontWeight: 500,
-                                    fontSize: 15,
-                                    cursor: 'pointer',
-                                    transition: 'color 0.2s',
-                                    '&:hover': { color: '#1976d2', textDecoration: 'underline' }
-                                  }}
-                                  onClick={() => handleReply(id)}
-                                >
-                                  Reply
-                                </Typography>
-                              </Box>
-                              
-                              {replyAnchor === id && (
-                                <Box sx={{ pl: 5, pr: 2, mt: 1 }}>
-                                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                    <TextField
-                                      fullWidth
-                                      size="small"
-                                      autoFocus
-                                      placeholder="Write a reply..."
-                                      value={replyText}
-                                      onChange={e => setReplyText(e.target.value)}
-                                      onKeyDown={e => handleReplyKeyPress(e, id)}
-                                      variant="outlined"
-                                      inputRef={replyInputRef}
-                                      sx={{ backgroundColor: '#f8f8fa' }}
-                                      InputProps={{ style: { color: isDarkMode ? '#fff' : '#000', fontSize: 14 } }}
-                                    />
-                                    <IconButton 
-                                      color="warning"
-                                      onClick={handleReplyEmojiClick}
-                                      sx={{ ml: 0.5 }}
-                                    >
-                                      <EmojiEmotionsIcon fontSize="small" />
-                                    </IconButton>
-                                    <IconButton 
-                                      color="primary"
-                                      onClick={() => submitReply(id)}
-                                      disabled={!replyText.trim()}
-                                      sx={{ ml: 0.5 }}
-                                    >
-                                      <SendIcon fontSize="small" />
-                                    </IconButton>
-                                  </Box>
-                                  
-                                  <Popover
-                                    open={Boolean(replyEmojiAnchorEl)}
-                                    anchorEl={replyEmojiAnchorEl}
-                                    onClose={handleReplyEmojiClose}
-                                    anchorOrigin={{
-                                      vertical: 'top',
-                                      horizontal: 'center',
-                                    }}
-                                    transformOrigin={{
-                                      vertical: 'bottom',
-                                      horizontal: 'center',
-                                    }}
-                                  >
-                                    <EmojiPicker 
-                                      onEmojiClick={onReplyEmojiSelect} 
-                                      searchDisabled={false}
-                                      width={280}
-                                      height={350}
-                                    />
-                                  </Popover>
-                                </Box>
-                              )}
-                              
-                              {(replies || []).length > 0 && (
-                                <>
-                                  {shouldShowReplies && (
-                                    <Box sx={{ mt: 1.5 }}>
-                                      {(replies || []).map(reply => (
-                                        <ReplyItem
-                                          key={reply.id}
-                                          reply={reply}
-                                          onLikeReply={toggleLikeReply}
-                                          likedReplies={likedReplies}
-                                          onReplyToReply={handleReplyToReply}
-                                          replyToReplyId={replyToReplyId}
-                                          onReplyTextChange={setReplyToReplyText}
-                                          replyToReplyText={replyToReplyText}
-                                          onSubmitReplyToReply={submitReplyToReply}
-                                          parentUsername={reply.replyingTo}
-                                        />
-                                      ))}
-                                    </Box>
-                                  )}
-                                  
-                                  <Typography
-                                    variant="body2"
-                                    onClick={() => toggleReplies(id)}
-                                    sx={{ 
-                                      fontSize: 13,
-                                      fontWeight: 500,
-                                      color: '#65676B',
-                                      ml: 5,
-                                      mt: 1,
-                                      cursor: 'pointer',
-                                      '&:hover': { 
-                                        textDecoration: 'underline',
-                                        color: '#1976d2' 
-                                      },
-                                      display: 'inline-block'
-                                    }}
-                                  >
-                                    {!shouldShowReplies 
-                                      ? `View ${(replies || []).length === 1 ? '1 reply' : `all ${(replies || []).length} replies`}` 
-                                      : ((replies || []).length === 1 ? 'Hide reply' : 'Hide replies')}
-                                  </Typography>
-                                </>
-                              )}
-                            </Box>
-                          }
-                        />
-                      </ListItem>
-                    </Box>
-                  );
-                })}
-              </List>
-            )}
-          </Box>
-          
-          <Box sx={{ display: 'flex', alignItems: 'flex-start', mt: 'auto' }}>
-            <Avatar 
-              src={userAvatar} 
-              alt="Your Avatar" 
-              sx={{ 
-                width: 32, 
-                height: 32, 
-                mr: 1.5,
-                mt: 0.5
-              }} 
-            />
-            <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-              <TextField
-                fullWidth
-                multiline
-                minRows={1}
-                maxRows={3}
-                placeholder="Write a comment..."
-                variant="outlined"
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                onKeyDown={handleKeyPress}
-                inputRef={commentInputRef}
-                sx={{ 
-                  backgroundColor: '#f5f5f7',
-                  borderRadius: 1,
-                  '& .MuiOutlinedInput-root': {
-                    p: '8px 10px',
-                  }
-                }}
-                InputProps={{ style: { color: isDarkMode ? '#fff' : '#000' } }}
-              />
-              <IconButton 
-                color="warning"
-                onClick={handleEmojiClick}
-                sx={{ ml: 1 }}
-                aria-label="Add emoji"
-              >
-                <EmojiEmotionsIcon />
-              </IconButton>
-              <IconButton 
-                color="primary"
-                onClick={submitComment}
-                disabled={!comment.trim()}
-                sx={{ ml: 1 }}
-                aria-label="Post comment"
-              >
-                <SendIcon />
-              </IconButton>
-            </Box>
-          </Box>
-          
-          <Popover
-            open={Boolean(emojiAnchorEl)}
-            anchorEl={emojiAnchorEl}
-            onClose={handleEmojiClose}
-            anchorOrigin={{
-              vertical: 'top',
-              horizontal: 'center',
-            }}
-            transformOrigin={{
-              vertical: 'bottom',
-              horizontal: 'center',
-            }}
-          >
-            <EmojiPicker 
-              onEmojiClick={onEmojiSelect} 
-              searchDisabled={false}
-              width={280}
-              height={350}
-            />
-          </Popover>
-        </Box>
+        {renderContent()}
       </DialogContent>
     </Dialog>
   );
