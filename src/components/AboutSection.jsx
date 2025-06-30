@@ -88,7 +88,7 @@ const ALL_COUNTRIES_DATA = Object.entries({
   name            // Country name
 }));
 
-const AboutSection = ({ userData, refetchUserData }) => {
+const AboutSection = ({ userData, refetchUserData, isOwnProfile }) => {
   const theme = useTheme();
   const [openEditDialog, setOpenEditDialog] = useState(false);
   const [editedUser, setEditedUser] = useState({});
@@ -261,25 +261,28 @@ const AboutSection = ({ userData, refetchUserData }) => {
       >
         <CardContent sx={{ position: 'relative', zIndex: 1 }}>
           {/* Name + Username + Edit Icon */}
-          <Box display="flex" alignItems="center" justifyContent="space-between">
-            <Box>
-              <Typography variant="h6" fontWeight="bold">
-                {userData.name || 'No Name'}
-              </Typography>
-            </Box>
-            <Tooltip title="Edit Profile">
-              <IconButton
-                size="small"
-                onClick={handleOpenEditDialog}
-                sx={{
-                  bgcolor: 'grey.100',
-                  color: 'primary.main',
-                  '&:hover': { bgcolor: 'grey.200' }
-                }}
-              >
-                <Edit fontSize="small" />
-              </IconButton>
-            </Tooltip>
+          <Box display="flex" alignItems="center" mb={1}>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+              {userData.name}
+            </Typography>
+
+            {/* Only show Edit Profile if isOwnProfile */}
+            {isOwnProfile && (
+              <Tooltip title="Edit Profile">
+                <IconButton
+                  onClick={handleOpenEditDialog}
+                  size="small"
+                  sx={{
+                    ml: 1,
+                    color: theme.palette.primary.main,
+                    bgcolor: theme.palette.action.hover,
+                    '&:hover': { bgcolor: theme.palette.action.selected }
+                  }}
+                >
+                  <Edit fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
           </Box>
 
           {/* Bio */}

@@ -57,9 +57,7 @@ function App() {
                     {/* Routes that need PostProvider */}
                     <Route path="/feed" element={
                       <ProtectedRoute>
-                        <PostProvider>
-                          <Feed />
-                        </PostProvider>
+                        <Feed />
                       </ProtectedRoute>
                     } />
                     <Route path="/my-trips" element={
@@ -75,6 +73,11 @@ function App() {
                     <Route path="/saved-posts" element={
                       <ProtectedRoute>
                         <SavedPosts />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/profile/:id" element={
+                      <ProtectedRoute>
+                        <Profile />
                       </ProtectedRoute>
                     } />
                     <Route path="/profile" element={

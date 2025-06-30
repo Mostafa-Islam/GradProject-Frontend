@@ -28,7 +28,6 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { friendService } from '../services/networkService';
-import { useBlockedUsers } from '../context/BlockedUsersContext';
 
 const SearchInput = (props) => (
   <TextField
@@ -67,7 +66,7 @@ const EmptyState = ({ message, subtitle, icon }) => (
   </Box>
 );
 
-function FriendsList({ userId, friends: friendsProp }) {
+function FriendsList({ userId, friends: friendsProp, isOwnProfile }) {
   const theme = useTheme();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
@@ -78,7 +77,6 @@ function FriendsList({ userId, friends: friendsProp }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null); // 'remove' or 'block'
   const [selectedFriend, setSelectedFriend] = useState(null);
-  const { addBlockedUser } = useBlockedUsers();
 
   useEffect(() => {
     if (friendsProp) {
@@ -100,25 +98,19 @@ function FriendsList({ userId, friends: friendsProp }) {
     searchInputRef.current?.focus();
   };
 
-  // Only remove/block after confirmation
-  const handleRemove = (id) => {
-    setFriends(prev => prev.filter(friend => friend.id !== id));
-    // Optionally call your API to remove friend here
-    // friendService.removeFriend(id)
+  const handleRemove = async (id) => {
+    try {
+      await friendService.removeFriend(id);
+      setFriends(prev => prev.filter(friend => friend.id != id));
+    } catch (error) {
+      console.error('Error removing friend:', error);
+      // You might want to show a notification here
+    }
   };
 
-  const handleBlock = (friend) => {
-    // Add to blocked users
-    addBlockedUser(friend);
-    // Remove from friends list
-    setFriends(prev => prev.filter(f => f.id !== friend.id));
-    // Optionally call your API to block friend here
-    // friendService.blockFriend(friend.id)
-  };
-
-  const filteredFriends = friends.filter(friend =>
+  const filteredFriends = Array.isArray(friends) ? friends.filter(friend =>
     friend.name?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  ) : [];
 
   return (
     <>
@@ -206,30 +198,21 @@ function FriendsList({ userId, friends: friendsProp }) {
                     }
                   }}
                   secondaryAction={
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                      <IconButton
-                        color="error"
-                        onClick={() => {
-                          setSelectedFriend(friend);
-                          setConfirmAction('block');
-                          setConfirmOpen(true);
-                        }}
-                        title="Block"
-                      >
-                        <BlockIcon />
-                      </IconButton>
-                      <IconButton
-                        color="primary"
-                        onClick={() => {
-                          setSelectedFriend(friend);
-                          setConfirmAction('remove');
-                          setConfirmOpen(true);
-                        }}
-                        title="Remove"
-                      >
-                        <RemoveIcon />
-                      </IconButton>
-                    </Box>
+                    isOwnProfile && (
+                      <Box sx={{ display: 'flex', gap: 1 }}>
+                        <IconButton
+                          color="primary"
+                          onClick={() => {
+                            setSelectedFriend(friend);
+                            setConfirmAction('remove');
+                            setConfirmOpen(true);
+                          }}
+                          title="Remove"
+                        >
+                          <RemoveIcon />
+                        </IconButton>
+                      </Box>
+                    )
                   }
                 >
                   <ListItemAvatar>
@@ -253,11 +236,7 @@ function FriendsList({ userId, friends: friendsProp }) {
                         {friend.name}
                       </Typography>
                     }
-                    secondary={
-                      <Typography variant="body2" color="text.secondary">
-                        @{friend.username}
-                      </Typography>
-                    }
+
                   />
                 </ListItem>
               ))}
@@ -268,32 +247,29 @@ function FriendsList({ userId, friends: friendsProp }) {
       {/* Confirmation Dialog */}
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)}>
         <DialogTitle>
-          {confirmAction === 'block'
-            ? `Block ${selectedFriend?.name}?`
-            : `Remove ${selectedFriend?.name}?`}
+          {confirmAction === 'remove' && `Remove ${selectedFriend?.name}?`}
         </DialogTitle>
         <DialogContent>
           <Typography>
-            {confirmAction === 'block'
-              ? `Are you sure you want to block ${selectedFriend?.name}?`
-              : `Are you sure you want to remove ${selectedFriend?.name} from your friends?`}
+            {confirmAction === 'remove' && `Are you sure you want to remove ${selectedFriend?.name} from your friends?`}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmOpen(false)} color="inherit">
             No
           </Button>
-          <Button
-            onClick={() => {
-              if (confirmAction === 'block') handleBlock(selectedFriend);
-              if (confirmAction === 'remove') handleRemove(selectedFriend.id);
-              setConfirmOpen(false);
-            }}
-            color={confirmAction === 'block' ? 'error' : 'primary'}
-            variant="contained"
-          >
-            Yes
-          </Button>
+          {confirmAction === 'remove' && (
+            <Button
+              onClick={() => {
+                handleRemove(selectedFriend.id);
+                setConfirmOpen(false);
+              }}
+              color="primary"
+              variant="contained"
+            >
+              Yes
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
     </>

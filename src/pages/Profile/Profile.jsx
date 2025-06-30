@@ -18,8 +18,6 @@ import {
   CircularProgress,
   Alert
 } from '@mui/material';
-import postKhalid from '../../assets/images/postKhalid.jpg'
-import { usePostContext } from '../../context/PostContext';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import { useUserContext } from '../../context/UserContext';
 import LeftSider from '../../components/LeftSider';
@@ -28,6 +26,7 @@ import { profileService } from '../../services/networkService'
 import localStorageService from '../../services/localStorageService';
 import FriendsList from '../../components/FriendsList';
 import CreatePost from '../../components/CreatePost';
+import { friendService } from "../../services/networkService";
 // Map of country IDs to alpha2 codes
 const countryIdToAlpha2 = {
   1: 'AF', // Afghanistan
@@ -228,30 +227,7 @@ const countryIdToAlpha2 = {
   196: 'ZW'  // Zimbabwe
 };
 
-
-const MOCK_FRIENDS = [
-  {
-    id: 1,
-    name: "Sarah Johnson",
-    username: "sarahj",
-    profile_picture: "https://randomuser.me/api/portraits/women/44.jpg"
-  },
-  {
-    id: 2,
-    name: "Michael Chen",
-    username: "michaelc",
-    profile_picture: "https://randomuser.me/api/portraits/men/32.jpg"
-  },
-  {
-    id: 3,
-    name: "Emma Wilson",
-    username: "emmaw",
-    profile_picture: "https://randomuser.me/api/portraits/women/68.jpg"
-  }
-];
-
 function Profile() {
-  const { posts } = usePostContext();
   const { coverPhoto, updateCoverPhoto, updateProfilePhoto } = useUserContext();
   const theme = useTheme();
   const [activeTab, setActiveTab] = useState(0);
@@ -261,33 +237,48 @@ function Profile() {
   const [error, setError] = useState(null);
   const [userData, setUserData] = useState(null);
   const { id: urlId } = useParams();
-  const [friends, setFriends] = useState(MOCK_FRIENDS);
+  const loggedInId = localStorageService.getItem("id");
+  const userId = urlId || loggedInId;
+  const isOwnProfile = !urlId || urlId == loggedInId;
+  const [friends, setFriends] = useState([]);
   const [createPostOpen, setCreatePostOpen] = useState(false);
 
   useEffect(() => {
     fetchUser();
-  }, [urlId]);
+  }, [userId]);
 
   useEffect(() => {
     fetchUserPosts();
-  }, [urlId]);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    setLoading(true);
+    friendService.getFriends(userId)
+      .then(res => {
+        console.log("API response for friends:", res);
+        const friendsArr = Array.isArray(res.data?.data) ? res.data.data : [];
+        setFriends(friendsArr);
+      })
+      .catch((err) => {
+        console.error("Error fetching friends:", err);
+        setFriends([]);
+      })
+      .finally(() => setLoading(false));
+    console.log("friendsssss", friends);
+  }, [userId]);
 
   const fetchUser = async () => {
     try {
       setLoading(true);
-      // Always use URL ID if available, only fall back to logged-in user if no URL ID
-      const userId = urlId || localStorageService.getItem('id');
-
       if (!userId) {
         setError('No user ID found');
         return;
       }
-
       const response = await profileService.getProfile(userId);
       if (response.data) {
         setUserData(response.data);
         // Only update the global profile photo and cover photo if viewing own profile
-        const isOwnProfile = userId === localStorageService.getItem('id');
         if (isOwnProfile) {
           if (response.data.profile_picture) {
             updateProfilePhoto(response.data.profile_picture);
@@ -314,13 +305,11 @@ function Profile() {
       setLoading(true);
       // Use the profile ID we're viewing, not the logged-in user's ID
       const response = await visitedCountryService.getVisitedCountries(profileId);
-      
       // If no data at all, set empty array and return early
       if (!response || !response.data) {
         setVisitedCountries([]);
         return;
       }
-
       // Handle different possible response structures
       let countriesData = [];
       if (Array.isArray(response.data)) {
@@ -333,29 +322,23 @@ function Profile() {
           countriesData = [response.data];
         }
       }
-
       // If no valid countries data, set empty array and return early
       if (!countriesData || countriesData.length === 0) {
         setVisitedCountries([]);
         return;
       }
-
       // Transform the API response to get country codes
       const countryCodes = countriesData.map(country => {
         if (!country) return null;
-        
         const countryId = country.id || country.countryId;
         if (!countryId) return null;
-
         const alpha2Code = countryIdToAlpha2[countryId];
         if (!alpha2Code) {
           console.warn('No alpha2 code found for country ID:', countryId);
           return null;
         }
-
         return alpha2Code;
       }).filter(code => code !== null);
-
       setVisitedCountries(countryCodes);
       setError(null);
     } catch (err) {
@@ -369,25 +352,15 @@ function Profile() {
 
   const addVisitedCountry = async (countryCode) => {
     try {
-      // Find the country ID from the alpha2 code
-      const countryId = Object.entries(countryIdToAlpha2).find(([_, code]) => code === countryCode)?.[0];
-
+      const countryId = Object.entries(countryIdToAlpha2).find((entry) => entry[1] === countryCode)?.[0];
       if (!countryId) {
-        console.error('Invalid country code:', countryCode);
         setError('Invalid country code');
         return;
       }
-
-      const visitData = {
-        user_id: localStorageService.getItem('id'), // Convert to string as per API requirement
-        country_id: parseInt(countryId), // Keep as number
-        visitDate: new Date().toISOString().split('T')[0] // Format as YYYY-MM-DD
-      };
-
-      console.log('Adding visited country:', visitData);
-      await visitedCountryService.addVisitedCountry(visitData);
-
-      // Add the alpha2 code to the visited countries list
+      const loggedInId = localStorageService.getItem("id");
+      console.log('Adding country:', countryId, 'for user:', loggedInId);
+      const res = await visitedCountryService.addVisitedCountry(parseInt(countryId));
+      console.log('Add response:', res);
       setVisitedCountries(prev => [...prev, countryCode]);
       setError(null);
     } catch (err) {
@@ -398,16 +371,15 @@ function Profile() {
 
   const removeVisitedCountry = async (countryCode) => {
     try {
-      // Find the country ID from the alpha2 code
-      const countryId = Object.entries(countryIdToAlpha2).find(([_, code]) => code === countryCode)?.[0];
-
+      const countryId = Object.entries(countryIdToAlpha2).find((entry) => entry[1] === countryCode)?.[0];
       if (!countryId) {
-        console.error('Invalid country code:', countryCode);
         setError('Invalid country code');
         return;
       }
-
-      await visitedCountryService.deleteVisitedCountry(localStorageService.getItem('id'), parseInt(countryId));
+      const loggedInId = localStorageService.getItem("id");
+      console.log('Removing country:', countryId, 'for user:', loggedInId);
+      const res = await visitedCountryService.deleteVisitedCountry(parseInt(countryId));
+      console.log('Remove response:', res);
       setVisitedCountries(prev => prev.filter(code => code !== countryCode));
       setError(null);
     } catch (err) {
@@ -419,55 +391,40 @@ function Profile() {
   const fetchUserPosts = async () => {
     try {
       setLoading(true);
-      const userId = urlId || localStorageService.getItem('id');
-
       if (!userId) {
         console.error('No user ID found');
         setError('No user ID found');
         return;
       }
-
       const response = await postService.getUserPosts(userId);
-      console.log('Raw API Response:', response);
-
       // Correctly extract posts array from API response
       const postsData = Array.isArray(response.data.data) ? response.data.data : [];
-      console.log('Posts data:', postsData);
-
       // Create an array of transformed posts
-      const postsArray = postsData.map(post => {
-        console.log('Processing post:', post);
-        return {
-          id: post.id?.toString(),
-          user: {
-            id: post.user_id?.toString(),
-            name: post.user?.name || post.User?.name || 'User ' + post.user_id,
-            avatar: post.user?.profile_picture || post.User?.profile_picture || '/default-avatar.png'
-          },
-          time: new Date(post.created_at),
-          contentType: post.images?.length > 0 ? 'image' : 'text',
-          contentSrc: post.images?.[0]?.image_url || '',
-          text: post.description || '',
-          isFirstPost: false,
-          likes: post.number_of_likes || 0,
-          privacy: post.visibility === 'private' ? 'only_me' : (post.visibility || 'public'),
-          images: post.images?.map(img => ({
-            id: img.id,
-            url: img.image_url,
-            createdAt: new Date(img.created_at)
-          })) || [],
-          createdAt: new Date(post.created_at),
-          updatedAt: new Date(post.updated_at),
-          postSourceId: post.post_source_id
-        };
-      });
-
-      console.log('Transformed posts array:', postsArray);
-
+      const postsArray = postsData.map(post => ({
+        id: post.id?.toString(),
+        user: {
+          id: post.user_id?.toString(),
+          name: post.user?.name || post.User?.name || 'User ' + post.user_id,
+          avatar: post.user?.profile_picture || post.User?.profile_picture || '/default-avatar.png'
+        },
+        time: new Date(post.created_at),
+        contentType: post.images?.length > 0 ? 'image' : 'text',
+        contentSrc: post.images?.[0]?.image_url || '',
+        text: post.description || '',
+        isFirstPost: false,
+        likes: post.number_of_likes || 0,
+        privacy: post.visibility === 'private' ? 'only_me' : (post.visibility || 'public'),
+        images: post.images?.map(img => ({
+          id: img.id,
+          url: img.image_url,
+          createdAt: new Date(img.created_at)
+        })) || [],
+        createdAt: new Date(post.created_at),
+        updatedAt: new Date(post.updated_at),
+        postSourceId: post.post_source_id
+      }));
       // Sort posts by creation date (newest first)
       const sortedPosts = postsArray.sort((a, b) => b.createdAt - a.createdAt);
-      console.log('Final sorted posts:', sortedPosts);
-      
       setUserPosts(sortedPosts);
       setError(null);
     } catch (err) {
@@ -476,12 +433,6 @@ function Profile() {
       setUserPosts([]);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handlePostUpdate = (updatedPost, action) => {
-    if (action === 'delete' && updatedPost.id) {
-      // Implement the delete logic here
     }
   };
 
@@ -519,11 +470,10 @@ function Profile() {
 
       case 1: // Friends
         return (
-          <FriendsList friends={friends} setFriends={setFriends} />
+          <FriendsList friends={friends} setFriends={setFriends} isOwnProfile={isOwnProfile} />
         );
 
       case 2: // Visited Countries
-        console.log('Rendering VisitedCountries with data:', visitedCountries);
         return (
           <Box>
             {loading ? (
@@ -539,6 +489,7 @@ function Profile() {
                 visitedCountries={visitedCountries}
                 onAddCountry={addVisitedCountry}
                 onRemoveCountry={removeVisitedCountry}
+                isEditable={isOwnProfile}
               />
             )}
           </Box>
@@ -593,44 +544,46 @@ function Profile() {
             }}
           >
             {/* Cover Photo Edit Button */}
-            <Box
-              className="cover-photo-edit"
-              sx={{
-                position: 'absolute',
-                bottom: 16,
-                right: 16,
-                opacity: 0,
-                transition: 'opacity 0.2s',
-                backgroundColor: 'rgba(0, 0, 0, 0.6)',
-                borderRadius: '50%',
-                '&:hover': {
-                  backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                },
-              }}
-            >
-              <input
-                type="file"
-                accept="image/*"
-                id="cover-photo-input"
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (file) {
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                      updateCoverPhoto(reader.result);
-                    };
-                    reader.readAsDataURL(file);
-                  }
+            {isOwnProfile && (
+              <Box
+                className="cover-photo-edit"
+                sx={{
+                  position: 'absolute',
+                  bottom: 16,
+                  right: 16,
+                  opacity: 0,
+                  transition: 'opacity 0.2s',
+                  backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                  borderRadius: '50%',
+                  '&:hover': {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                  },
                 }}
-              />
-              <IconButton
-                onClick={() => document.getElementById('cover-photo-input').click()}
-                sx={{ color: 'white' }}
               >
-                <PhotoCameraIcon />
-              </IconButton>
-            </Box>
+                <input
+                  type="file"
+                  accept="image/*"
+                  id="cover-photo-input"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        updateCoverPhoto(reader.result);
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                />
+                <IconButton
+                  onClick={() => document.getElementById('cover-photo-input').click()}
+                  sx={{ color: 'white' }}
+                >
+                  <PhotoCameraIcon />
+                </IconButton>
+              </Box>
+            )}
 
             {/* Profile Photo with white circular frame */}
             <Box
@@ -655,7 +608,7 @@ function Profile() {
                 },
               }}
             >
-              <UserAvatar size={110} allowChange={true} />
+              <UserAvatar size={110} allowChange={isOwnProfile} />
             </Box>
           </Box>
 
@@ -674,6 +627,7 @@ function Profile() {
                 <AboutSection
                   userData={userData}
                   refetchUserData={fetchUser}
+                  isOwnProfile={isOwnProfile}
                 />
               </Paper>
             </Box>

@@ -2,8 +2,8 @@ import axios, { AxiosInstance } from 'axios';
 import authInterceptor from './authInterceptor';
 import { requestLogger, responseLogger, errorLogger } from './loggingInterceptor';
 
-//const BASE_URL = 'https://alr7la-backend-production.up.railway.app';
 const BASE_URL = 'http://localhost:3000';
+
 const api: AxiosInstance = axios.create({
     baseURL: BASE_URL,
     headers: {
@@ -83,6 +83,11 @@ export const friendService = {
 
     updateFriendRequest: (user_id: Int16Array, status: 'accepted' | 'rejected') =>
         api.put('/friends/friendRequests', { user_id, status }),
+
+    removeFriend: (friendId: string) =>
+        api.delete(`/friends/remove-friend/${friendId}`),
+
+
 };
 
 // Profile Services
@@ -104,8 +109,7 @@ export const tripService = {
 
     getTrip: (tripId: number) =>
         api.get(`/trip/${tripId}`),
-    getUserTrips: (userId: string) =>
-        api.get(`/trip/user/${userId}`),   
+
     updateTrip: (tripId: number, tripData: any) =>
         api.put(`/trip/trips/${tripId}`, tripData),
     deleteTrip: (tripId: number) =>
@@ -147,11 +151,11 @@ export const visitedCountryService = {
     getVisitedCountries: (userId: string) =>
         api.get(`/visited-countries/${userId}`),
 
-    addVisitedCountry: (visitData: any) =>
-        api.post('/visited-countries', visitData),
+    addVisitedCountry: (countryId: number, visitDate?: string) =>
+        api.post('/visited-countries', { country_id: countryId, visit_date: visitDate }),
 
-    deleteVisitedCountry: (userId: string, countryId: string) =>
-        api.delete(`/visited-countries/${userId}/${countryId}`),
+    deleteVisitedCountry: (countryId: number) =>
+        api.delete(`/visited-countries/${countryId}`),
 };
 
 // Weather Services
@@ -170,7 +174,6 @@ export const uploadService = {
 
     uploadWallpaper: (file: File) => {
         const formData = new FormData();
-        console.log("file:",file);
         formData.append('file', file);
         return api.post('/upload/wallpaper', formData);
     },
