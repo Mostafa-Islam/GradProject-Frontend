@@ -2,7 +2,7 @@ import axios, { AxiosInstance } from 'axios';
 import authInterceptor from './authInterceptor';
 import { requestLogger, responseLogger, errorLogger } from './loggingInterceptor';
 
-const BASE_URL = 'https://alr7la-backend-production.up.railway.app';
+const BASE_URL = 'http://localhost:3000';
 
 const api: AxiosInstance = axios.create({
     baseURL: BASE_URL,
@@ -36,16 +36,16 @@ export const authService = {
 
 // Comments Services
 export const commentService = {
-    createComment: (postId: string, description: string) => 
+    createComment: (postId: string, description: string) =>
         api.post(`/comments/posts/${postId}`, { description }),
-    
-    getComments: (postId: string, page?: number, limit?: number) => 
+
+    getComments: (postId: string, page?: number, limit?: number) =>
         api.get(`/comments/posts/${postId}`, { params: { page, limit } }),
-    
-    updateComment: (commentId: string, description: string) => 
+
+    updateComment: (commentId: string, description: string) =>
         api.put(`/comments/${commentId}`, { description }),
-    
-    deleteComment: (commentId: string) => 
+
+    deleteComment: (commentId: string) =>
         api.delete(`/comments/${commentId}`),
 };
 
