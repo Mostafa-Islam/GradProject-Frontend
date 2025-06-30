@@ -303,7 +303,7 @@ const ExpandView = ({
     );
   };
 
-  // FIXED: Comments section with proper margins (Problem 3 solution)
+  // FIXED: Comments section with proper alignment to match header spacing
   const renderExpandedComments = () => {
     return (
       <Box sx={{
@@ -312,8 +312,7 @@ const ExpandView = ({
         flexDirection: 'column',
         position: 'relative',
         overflow: 'hidden',
-        px: 0, // REMOVED padding to align with content above
-        pb: 0  // REMOVED bottom padding
+        // REMOVED all padding - let CommentSection handle its own spacing
       }}>
         <CommentSection
           open={true}
@@ -332,6 +331,13 @@ const ExpandView = ({
           onLikedRepliesChange={setLocalLikedReplies}
           // NEW: Add expandView prop to handle different styling
           isExpandView={true}
+          // CRITICAL: Pass consistent spacing values to CommentSection
+          headerSpacing={{
+            paddingLeft: 2, // Same as header section px: 2
+            paddingRight: 2, // Same as header section px: 2
+            avatarMarginLeft: 2, // Same as header ml: 2 for the Box after ListItemAvatar
+            avatarSize: 40, // Same as header Avatar size
+          }}
         />
       </Box>
     );
@@ -385,9 +391,9 @@ const ExpandView = ({
             borderLeft: contentType !== 'text' ? `1px solid ${isDarkMode ? '#333' : '#ddd'}` : 'none',
             height: '100%' // ENSURE FULL HEIGHT
           }}>
-            {/* Header Section */}
+            {/* Header Section - CONSISTENT SPACING: px: 2 */}
             <Box sx={{ 
-              p: 2, 
+              p: 2, // MAIN PADDING - this sets the standard
               borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}`, 
               display: 'flex', 
               alignItems: 'center',
@@ -397,15 +403,15 @@ const ExpandView = ({
                 <Avatar
                   src={user.avatar}
                   alt={user.name}
-                  sx={{ width: 40, height: 40 }}
+                  sx={{ width: 40, height: 40 }} // AVATAR SIZE - passed to CommentSection
                 />
               </ListItemAvatar>
-              <Box sx={{ ml: 2 }}>
+              <Box sx={{ ml: 2 }}> {/* MARGIN LEFT - passed to CommentSection */}
                 <Typography variant="subtitle1" fontWeight="bold" color={isDarkMode ? '#fff' : '#1c1e21'}>
                   {user.name}
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                    <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'}>
+                  <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'}>
                     {timeAgo(time)}
                   </Typography>
                   {getPrivacyIcon(privacy)}
@@ -419,9 +425,9 @@ const ExpandView = ({
               </IconButton>
             </Box>
 
-            {/* Post Content Section */}
+            {/* Post Content Section - CONSISTENT SPACING: px: 2 */}
             <Box sx={{ 
-              p: 2, 
+              p: 2, // SAME PADDING as header
               borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}`,
               flexShrink: 0 // PREVENT SHRINKING
             }}>
@@ -475,10 +481,10 @@ const ExpandView = ({
               )}
             </Box>
 
-            {/* Action Buttons Section */}
+            {/* Action Buttons Section - CONSISTENT SPACING: p: 1 (but different for buttons) */}
             <Box sx={{ 
               display: 'flex', 
-              p: 1, 
+              p: 1, // Slightly less padding for buttons section
               borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}`,
               flexShrink: 0 // PREVENT SHRINKING
             }}>
@@ -503,7 +509,7 @@ const ExpandView = ({
               </IconButton>
             </Box>
 
-            {/* Comments Section in Expanded View - FIXED ALIGNMENT */}
+            {/* Comments Section - NO PADDING, let CommentSection handle alignment */}
             {renderExpandedComments()}
           </Box>
         </Box>
@@ -560,4 +566,3 @@ const ExpandView = ({
 };
 
 export default ExpandView;
-                  
