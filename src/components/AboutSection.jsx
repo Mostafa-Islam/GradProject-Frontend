@@ -39,6 +39,7 @@ import {
 } from '@mui/icons-material';
 import { profileService } from '../services/networkService';
 import { useTheme } from '@mui/material/styles';
+import FriendButton from './FriendButton';
 
 // Update country data structure to include numeric IDs
 const ALL_COUNTRIES_DATA = Object.entries({
@@ -266,8 +267,8 @@ const AboutSection = ({ userData, refetchUserData, isOwnProfile }) => {
               {userData.name}
             </Typography>
 
-            {/* Only show Edit Profile if isOwnProfile */}
-            {isOwnProfile && (
+            {/* Show Edit Profile if own profile, else show FriendButton */}
+            {isOwnProfile ? (
               <Tooltip title="Edit Profile">
                 <IconButton
                   onClick={handleOpenEditDialog}
@@ -282,6 +283,10 @@ const AboutSection = ({ userData, refetchUserData, isOwnProfile }) => {
                   <Edit fontSize="small" />
                 </IconButton>
               </Tooltip>
+            ) : (
+              <Box ml={2}>
+                <FriendButton targetUserId={userData.id} isOwnProfile={isOwnProfile} />
+              </Box>
             )}
           </Box>
 

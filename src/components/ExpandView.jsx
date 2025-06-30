@@ -68,34 +68,18 @@ const ExpandView = ({
   const [shareSnackbar, setShareSnackbar] = useState(false);
   const [shareMessage, setShareMessage] = useState('');
 
-  // NEW: Local like states that sync with parent
-  const [localLikedComments, setLocalLikedComments] = useState(likedComments || {});
-  const [localLikedReplies, setLocalLikedReplies] = useState(likedReplies || {});
-
-  // NEW: Sync like states with parent component
-  useEffect(() => {
-    if (likedComments) {
-      setLocalLikedComments(likedComments);
-    }
-  }, [likedComments]);
-
-  useEffect(() => {
-    if (likedReplies) {
-      setLocalLikedReplies(likedReplies);
-    }
-  }, [likedReplies]);
-
-  useEffect(() => {
+  // FIXED: Simplified like state management - use parent states directly
+  const handleLikedCommentsChange = (newLikedComments) => {
     if (onLikedCommentsChange) {
-      onLikedCommentsChange(localLikedComments);
+      onLikedCommentsChange(newLikedComments);
     }
-  }, [localLikedComments, onLikedCommentsChange]);
+  };
 
-  useEffect(() => {
+  const handleLikedRepliesChange = (newLikedReplies) => {
     if (onLikedRepliesChange) {
-      onLikedRepliesChange(localLikedReplies);
+      onLikedRepliesChange(newLikedReplies);
     }
-  }, [localLikedReplies, onLikedRepliesChange]);
+  };
 
   const getCurrentMedia = () => {
     if (!hasMedia) return null;
@@ -312,7 +296,8 @@ const ExpandView = ({
         flexDirection: 'column',
         position: 'relative',
         overflow: 'hidden',
-        // REMOVED all padding - let CommentSection handle its own spacing
+        px: 3, // ADDED padding to align comments with content above
+        pb: 0  // REMOVED bottom padding
       }}>
         <CommentSection
           open={true}
@@ -324,11 +309,11 @@ const ExpandView = ({
           comments={comments}
           onCommentsChange={onCommentsChange}
           isEmbedded={true}
-          // NEW: Like synchronization props (Problem 1 solution)
-          likedComments={localLikedComments}
-          onLikedCommentsChange={setLocalLikedComments}
-          likedReplies={localLikedReplies}
-          onLikedRepliesChange={setLocalLikedReplies}
+          // FIXED: Use parent states directly to avoid circular updates
+          likedComments={likedComments}
+          onLikedCommentsChange={handleLikedCommentsChange}
+          likedReplies={likedReplies}
+          onLikedRepliesChange={handleLikedRepliesChange}
           // NEW: Add expandView prop to handle different styling
           isExpandView={true}
           // CRITICAL: Pass consistent spacing values to CommentSection
