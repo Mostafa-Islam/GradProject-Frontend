@@ -36,16 +36,16 @@ export const authService = {
 
 // Comments Services
 export const commentService = {
-    createComment: (postId: string, description: string) => 
+    createComment: (postId: string, description: string) =>
         api.post(`/comments/posts/${postId}`, { description }),
-    
-    getComments: (postId: string, page?: number, limit?: number) => 
+
+    getComments: (postId: string, page?: number, limit?: number) =>
         api.get(`/comments/posts/${postId}`, { params: { page, limit } }),
-    
-    updateComment: (commentId: string, description: string) => 
+
+    updateComment: (commentId: string, description: string) =>
         api.put(`/comments/${commentId}`, { description }),
-    
-    deleteComment: (commentId: string) => 
+
+    deleteComment: (commentId: string) =>
         api.delete(`/comments/${commentId}`),
 };
 
@@ -108,7 +108,7 @@ export const tripService = {
         api.get(`/trip/user/${userId}`),   
     updateTrip: (tripId: number, tripData: any) =>
         api.put(`/trip/trips/${tripId}`, tripData),
-    deleteTrip:(tripId:number) =>
+    deleteTrip: (tripId: number) =>
         api.delete(`/trip/user/${tripId}`),
 };
 

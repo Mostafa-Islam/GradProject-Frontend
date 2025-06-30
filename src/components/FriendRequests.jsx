@@ -301,24 +301,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                           border: `2px solid ${alpha(theme.palette.primary.main, 0.10)}`,
                         }}
                       />
-                      <Box sx={{
-                        position: 'absolute',
-                        bottom: -4,
-                        right: -4,
-                        width: 24,
-                        height: 24,
-                        borderRadius: '50%',
-                        backgroundColor: theme.palette.background.paper,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                        border: '2px solid',
-                        borderColor: theme.palette.background.paper,
-                        zIndex: 2
-                      }}>
-                        <PersonAdd fontSize="small" sx={{ color: theme.palette.primary.main }} />
-                      </Box>
+
                     </Box>
                   </ListItemAvatar>
                   <ListItemText
@@ -327,12 +310,8 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                           {request.User.name}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          {request.User.mutual_friends || 0} mutual friends
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {new Date(request.created_at).toLocaleDateString()}
-                        </Typography>
+
+
                       </Box>
                     }
                   />

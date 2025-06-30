@@ -67,7 +67,7 @@ function LocationMarker({ onLocationSelect, position, setPosition }) {
     click: async (e) => {
       const { lat, lng } = e.latlng;
       setPosition([lat, lng]);
-      
+
       try {
         // Reverse geocoding using OpenStreetMap's Nominatim
         const response = await fetch(
@@ -75,7 +75,7 @@ function LocationMarker({ onLocationSelect, position, setPosition }) {
           { headers: { 'Accept-Language': 'en' } }
         );
         const data = await response.json();
-        
+
         if (data && data.display_name) {
           onLocationSelect({
             lat,
@@ -124,22 +124,22 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
   const [markerPosition, setMarkerPosition] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isMapLoading, setIsMapLoading] = useState(false);
-  
+
   // Privacy settings
   const [privacyLevel, setPrivacyLevel] = useState('public');
   const [privacyMenuAnchor, setPrivacyMenuAnchor] = useState(null);
-  
+
   const fileInputRef = useRef(null);
   const textFieldRef = useRef(null);
-  
+
   // Handle media file selection
   const handleFileSelect = (event) => {
     const files = Array.from(event.target.files);
     if (!files.length) return;
-    
+
     // Add new files to existing selection
     setSelectedMedia(prevMedia => [...prevMedia, ...files]);
-    
+
     // Create preview URLs for all new files
     files.forEach(file => {
       const fileReader = new FileReader();
@@ -154,27 +154,27 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
   const handleSubmitPost = async () => {
     console.log('=== handleSubmitPost START ===');
     console.log('Button clicked - handleSubmitPost called');
-    console.log('Current state:', { 
-      postText, 
-      selectedMedia, 
+    console.log('Current state:', {
+      postText,
+      selectedMedia,
       privacyLevel,
-      isPosting 
+      isPosting
     });
-    
+
     // Validate content
     if (!postText.trim() && selectedMedia.length === 0) {
       console.log('No content to post, returning early');
       return;
     }
-    
+
     try {
       setIsPosting(true);
       console.log('Set isPosting to true');
-      
+
       // Create FormData object
       const formData = new FormData();
       formData.append('description', postText);
-      
+
       // Map UI value to backend value
       const privacyMap = {
         public: 'public',
@@ -183,24 +183,24 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
       };
       const backendVisibility = privacyMap[privacyLevel] || 'public';
       formData.append('visibility', backendVisibility);
-      
+
       // Append each image file
       selectedMedia.forEach((file, index) => {
         console.log(`Appending file ${index}:`, file.name, file.type, file.size);
         formData.append('images', file);
       });
-      
+
       // Log the FormData contents
       console.log('FormData contents:');
       for (let pair of formData.entries()) {
         console.log(pair[0] + ': ' + (pair[1] instanceof File ? pair[1].name : pair[1]));
       }
-      
+
       // Create post using the service
       console.log('About to call postService.createPost');
       const response = await postService.createPost(formData);
       console.log('postService.createPost response:', response);
-      
+
       if (!response || !response.data) {
         console.error('Invalid response from server:', response);
         throw new Error('Invalid response from server');
@@ -209,7 +209,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
       // Extract the post data from the response
       const postData = response.data.data || response.data;
       console.log('Post data from response:', postData);
-      
+
       // Create a post object that matches the UI format
       const newPost = {
         id: postData.id?.toString(),
@@ -243,9 +243,9 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
         postSourceId: postData.post_source_id?.toString() || '0',
         post_source_id: postData.post_source_id?.toString() || '0'
       };
-      
+
       console.log('Transformed post object:', newPost);
-      
+
       // Call the callback with the new post
       if (onPostCreated) {
         console.log('Calling onPostCreated callback with:', newPost);
@@ -253,7 +253,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
       } else {
         console.warn('No onPostCreated callback provided');
       }
-      
+
       console.log('Resetting form and closing dialog');
       resetForm();
       onClose();
@@ -296,10 +296,10 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
 
   // Remove a specific media item by index
   const handleRemoveMedia = (index) => {
-    setSelectedMedia(prevMedia => 
+    setSelectedMedia(prevMedia =>
       prevMedia.filter((_, i) => i !== index)
     );
-    setMediaPreview(prevPreviews => 
+    setMediaPreview(prevPreviews =>
       prevPreviews.filter((_, i) => i !== index)
     );
   };
@@ -335,13 +335,13 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
   const handlePrivacyClick = (event) => {
     setPrivacyMenuAnchor(event.currentTarget);
   };
-  
+
   // Handle privacy level selection
   const handlePrivacySelect = (level) => {
     setPrivacyLevel(level);
     setPrivacyMenuAnchor(null);
   };
-  
+
   // Get privacy icon based on selected level
   const getPrivacyIcon = () => {
     switch (privacyLevel) {
@@ -355,7 +355,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
         return <PublicIcon fontSize="small" />;
     }
   };
-  
+
   // Get privacy text based on selected level
   const getPrivacyText = () => {
     switch (privacyLevel) {
@@ -378,7 +378,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
   // Handle location search
   const handleLocationSearch = async () => {
     if (!searchQuery.trim()) return;
-    
+
     setIsMapLoading(true);
     try {
       // Forward geocoding using Nominatim
@@ -387,16 +387,16 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
         { headers: { 'Accept-Language': 'en' } }
       );
       const data = await response.json();
-      
+
       if (data && data.length > 0) {
         const location = data[0];
         const lat = parseFloat(location.lat);
         const lng = parseFloat(location.lon);
-        
+
         setMapCenter([lat, lng]);
         setMapZoom(15);
         setMarkerPosition([lat, lng]);
-        
+
         setSelectedLocation({
           lat,
           lng,
@@ -419,11 +419,11 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
         async (position) => {
           const lat = position.coords.latitude;
           const lng = position.coords.longitude;
-          
+
           setMapCenter([lat, lng]);
           setMapZoom(15);
           setMarkerPosition([lat, lng]);
-          
+
           try {
             // Reverse geocode to get current location name
             const response = await fetch(
@@ -431,7 +431,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
               { headers: { 'Accept-Language': 'en' } }
             );
             const data = await response.json();
-            
+
             if (data && data.display_name) {
               setSelectedLocation({
                 lat,
@@ -476,13 +476,13 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
     // Insert emoji at current cursor position or at end
     const emoji = emojiObject.emoji;
     const textField = textFieldRef.current;
-    
+
     if (textField) {
       const start = textField.selectionStart || postText.length;
       const end = textField.selectionEnd || postText.length;
       const newText = postText.substring(0, start) + emoji + postText.substring(end);
       setPostText(newText);
-      
+
       // Set cursor position after the inserted emoji
       setTimeout(() => {
         textField.selectionStart = textField.selectionEnd = start + emoji.length;
@@ -511,7 +511,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
           backgroundColor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
           color: theme.palette.mode === 'dark' ? '#fff' : '#000',
           margin: '60px auto',
-          boxShadow: theme.palette.mode === 'dark' 
+          boxShadow: theme.palette.mode === 'dark'
             ? '0px 8px 30px rgba(0, 0, 0, 0.3)'
             : '0px 8px 30px rgba(0, 0, 0, 0.12)',
           overflow: 'hidden',
@@ -521,15 +521,15 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
       BackdropProps={{
         sx: {
           backdropFilter: 'blur(8px)',
-          backgroundColor: theme.palette.mode === 'dark' 
+          backgroundColor: theme.palette.mode === 'dark'
             ? 'rgba(0, 0, 0, 0.7)'
             : 'rgba(200, 200, 200, 0.25)',
         },
       }}
     >
-      <Box sx={{ 
-        display: 'flex', 
-        alignItems: 'center', 
+      <Box sx={{
+        display: 'flex',
+        alignItems: 'center',
         justifyContent: 'space-between',
         p: 3,
         borderBottom: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#eee'}`,
@@ -549,7 +549,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
             color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : theme.palette.grey[500],
             '&:hover': {
               color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.grey[700],
-              backgroundColor: theme.palette.mode === 'dark' 
+              backgroundColor: theme.palette.mode === 'dark'
                 ? 'rgba(255, 255, 255, 0.08)'
                 : 'rgba(0, 0, 0, 0.04)',
             },
@@ -559,10 +559,10 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
         </IconButton>
       </Box>
 
-      <DialogContent sx={{ 
-        p: 3, 
-        height: '100%', 
-        display: 'flex', 
+      <DialogContent sx={{
+        p: 3,
+        height: '100%',
+        display: 'flex',
         flexDirection: 'column',
         bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
         color: theme.palette.mode === 'dark' ? '#fff' : '#000',
@@ -594,16 +594,16 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
             >
               {getPrivacyText()}
             </Button>
-            
+
             {/* Privacy menu */}
             <Menu
               anchorEl={privacyMenuAnchor}
               open={isPrivacyMenuOpen}
               onClose={() => setPrivacyMenuAnchor(null)}
               PaperProps={{
-                sx: { 
-                  width: 200, 
-                  maxWidth: '100%', 
+                sx: {
+                  width: 200,
+                  maxWidth: '100%',
                   borderRadius: '8px',
                   bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
                   '& .MuiMenuItem-root': {
@@ -618,8 +618,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                 }
               }}
             >
-              <MenuItem 
-                selected={privacyLevel === 'public'} 
+              <MenuItem
+                selected={privacyLevel === 'public'}
                 onClick={() => handlePrivacySelect('public')}
               >
                 <ListItemIcon>
@@ -627,8 +627,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                 </ListItemIcon>
                 <ListItemText>Public</ListItemText>
               </MenuItem>
-              <MenuItem 
-                selected={privacyLevel === 'friends'} 
+              <MenuItem
+                selected={privacyLevel === 'friends'}
                 onClick={() => handlePrivacySelect('friends')}
               >
                 <ListItemIcon>
@@ -636,8 +636,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                 </ListItemIcon>
                 <ListItemText>Friends</ListItemText>
               </MenuItem>
-              <MenuItem 
-                selected={privacyLevel === 'only_me'} 
+              <MenuItem
+                selected={privacyLevel === 'only_me'}
                 onClick={() => handlePrivacySelect('only_me')}
               >
                 <ListItemIcon>
@@ -678,8 +678,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
           {/* Multiple Media preview */}
           {mediaPreview.length > 0 && (
             <Box sx={{ mb: 2 }}>
-              <Box sx={{ 
-                display: 'flex', 
+              <Box sx={{
+                display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 mb: 1
@@ -687,11 +687,11 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                 <Typography variant="subtitle2" sx={{ color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : 'text.secondary' }}>
                   {mediaPreview.length} {mediaPreview.length === 1 ? 'photo' : 'photos'} selected
                 </Typography>
-                <Button 
-                  size="small" 
+                <Button
+                  size="small"
                   onClick={handleRemoveAllMedia}
                   disabled={isPosting}
-                  sx={{ 
+                  sx={{
                     textTransform: 'none',
                     color: theme.palette.mode === 'dark' ? 'primary.main' : 'inherit',
                     '&:hover': {
@@ -702,19 +702,19 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                   Remove all
                 </Button>
               </Box>
-              
-              <Box sx={{ 
+
+              <Box sx={{
                 display: 'grid',
-                gridTemplateColumns: mediaPreview.length === 1 ? '1fr' : 
-                                     mediaPreview.length === 2 ? '1fr 1fr' : 
-                                     'repeat(3, 1fr)',
+                gridTemplateColumns: mediaPreview.length === 1 ? '1fr' :
+                  mediaPreview.length === 2 ? '1fr 1fr' :
+                    'repeat(3, 1fr)',
                 gap: 1,
                 borderRadius: '16px',
                 overflow: 'hidden',
                 border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#eee'}`
               }}>
                 {mediaPreview.map((preview, index) => (
-                  <Box 
+                  <Box
                     key={index}
                     sx={{
                       position: 'relative',
@@ -760,8 +760,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
 
           {/* Location display */}
           {selectedLocation && (
-            <Box 
-              sx={{ 
+            <Box
+              sx={{
                 display: 'flex',
                 alignItems: 'center',
                 mb: 2,
@@ -776,8 +776,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                   {selectedLocation.name}
                 </Typography>
               </Box>
-              <IconButton 
-                size="small" 
+              <IconButton
+                size="small"
                 onClick={handleRemoveLocation}
                 disabled={isPosting}
               >
@@ -789,7 +789,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
 
         {/* Action buttons */}
         <Box sx={{ mt: 'auto' }}>
-          <Box 
+          <Box
             sx={{
               border: '1px solid #ddd',
               borderRadius: '16px',
@@ -804,8 +804,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
               Add to your post
             </Typography>
             <Box sx={{ display: 'flex' }}>
-              <IconButton 
-                color="success" 
+              <IconButton
+                color="success"
                 onClick={handleImageButtonClick}
                 disabled={isPosting}
               >
@@ -815,8 +815,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                 <PersonAddIcon />
               </IconButton>
               <Tooltip title="Emoji">
-                <IconButton 
-                  color="warning" 
+                <IconButton
+                  color="warning"
                   onClick={(e) => setEmojiAnchorEl(e.currentTarget)}
                   disabled={isPosting}
                 >
@@ -824,8 +824,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                 </IconButton>
               </Tooltip>
               <Tooltip title="Location">
-                <IconButton 
-                  color="error" 
+                <IconButton
+                  color="error"
                   onClick={(e) => setLocationAnchorEl(e.currentTarget)}
                   disabled={isPosting}
                 >

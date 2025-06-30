@@ -53,10 +53,18 @@ function App() {
                         <TripPlanner />
                       </ProtectedRoute>
                     } />
-                    
+
+                    {/* Routes that need PostProvider */}
                     <Route path="/feed" element={
                       <ProtectedRoute>
-                        <Feed />
+                        <PostProvider>
+                          <Feed />
+                        </PostProvider>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/my-trips" element={
+                      <ProtectedRoute>
+                        <MyTrips />
                       </ProtectedRoute>
                     } />
                     <Route path="/my-trips" element={
@@ -77,6 +85,11 @@ function App() {
                     <Route path="/search" element={
                       <ProtectedRoute>
                         <SearchPage />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/my-trips" element={
+                      <ProtectedRoute>
+                        <MyTrips />
                       </ProtectedRoute>
                     } />
                   </Routes>

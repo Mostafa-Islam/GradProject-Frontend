@@ -47,7 +47,7 @@ const MyTrips = () => {
     const handleDeleteTrip = async (tripId) => {
         try {
             await tripService.deleteTrip(tripId);
-            setTrips((prevTrips) => prevTrips.filter((userTrip) => userTrip.trip_id !== tripId));
+            setTrips((prevTrips) => prevTrips.filter((userTrip) => userTrip.Trip.id !== tripId));
         } catch (error) {
             setError(error.message || 'Failed to delete trip');
         }
@@ -132,7 +132,7 @@ const MyTrips = () => {
                             <Grid item xs={12} sm={6} md={4} key={userTrip.trip_id}>
                                 <TripCard
                                     trip={userTrip.Trip}
-                                    onDelete={() => handleDeleteTrip(userTrip.trip_id)}
+                                    onDelete={handleDeleteTrip}
                                 />
                             </Grid>
                         ))}
