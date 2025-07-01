@@ -448,7 +448,7 @@ const TripPlannerForm = () => {
                           <SelectValue placeholder="Select source country" />
                         </SelectTrigger>
                         <SelectContent className="bg-white max-h-60 overflow-y-auto">
-                          {countries.map(country => (
+                          {countries.filter(country => country.name.toLowerCase() !== 'israel').map(country => (
                             <SelectItem key={country.code} value={country.code}>
                               {country.flag && (
                                 <img src={country.flag} alt={country.name + ' flag'} style={{ width: 20, display: 'inline', verticalAlign: 'middle', marginRight: 8 }} />
@@ -475,17 +475,22 @@ const TripPlannerForm = () => {
                         <span className="ml-2 text-gray-500">Loading cities...</span>
                       </div>
                     ) : (
-                      <select
+                      <Select
                         value={formData.sourceCity}
-                        onChange={(e) => handleInputChange('sourceCity', e.target.value)}
+                        onValueChange={val => handleInputChange('sourceCity', val)}
                         disabled={!formData.sourceCountry}
-                        className={`w-full h-9 p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${errors.sourceCity ? 'border-red-500' : 'border-gray-300'} ${!formData.sourceCountry ? 'bg-gray-100 cursor-not-allowed' : ''}`}
                       >
-                        <option value="">Select your city</option>
-                        {sourceCities.map(city => (
-                          <option key={city} value={city}>{city}</option>
-                        ))}
-                      </select>
+                        <SelectTrigger className={`w-full h-11 p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white ${!formData.sourceCountry ? 'bg-gray-100 cursor-not-allowed' : ''}`}>
+                          <SelectValue placeholder="Select your city" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                          {sourceCities.map(city => (
+                            <SelectItem key={city} value={city}>
+                              {city}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     )}
                     {errors.sourceCity && <p className="text-red-500 text-sm mt-1">{errors.sourceCity}</p>}
                   </div>
@@ -511,7 +516,7 @@ const TripPlannerForm = () => {
                           <SelectValue placeholder="Select destination country" />
                         </SelectTrigger>
                         <SelectContent className="bg-white max-h-60 overflow-y-auto">
-                          {countries.filter(country => DESTINATION_CODES.includes(country.code)).map(country => (
+                          {countries.filter(country => DESTINATION_CODES.includes(country.code) && country.name.toLowerCase() !== 'israel').map(country => (
                             <SelectItem key={country.code} value={country.code}>
                               {country.flag && (
                                 <img src={country.flag} alt={country.name + ' flag'} style={{ width: 20, display: 'inline', verticalAlign: 'middle', marginRight: 8 }} />
@@ -538,17 +543,22 @@ const TripPlannerForm = () => {
                         <span className="ml-2 text-gray-500">Loading cities...</span>
                       </div>
                     ) : (
-                      <select
+                      <Select
                         value={formData.destinationCity}
-                        onChange={(e) => handleInputChange('destinationCity', e.target.value)}
+                        onValueChange={val => handleInputChange('destinationCity', val)}
                         disabled={!formData.destinationCountry}
-                        className={`w-full h-9 p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${errors.destinationCity ? 'border-red-500' : 'border-gray-300'} ${!formData.destinationCountry ? 'bg-gray-100 cursor-not-allowed' : ''}`}
                       >
-                        <option value="">Select destination city</option>
-                        {destinationCities.map(city => (
-                          <option key={city} value={city}>{city}</option>
-                        ))}
-                      </select>
+                        <SelectTrigger className={`w-full h-11 p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white ${!formData.destinationCountry ? 'bg-gray-100 cursor-not-allowed' : ''}`}>
+                          <SelectValue placeholder="Select destination city" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                          {destinationCities.map(city => (
+                            <SelectItem key={city} value={city}>
+                              {city}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     )}
                     {errors.destinationCity && <p className="text-red-500 text-sm mt-1">{errors.destinationCity}</p>}
                   </div>
