@@ -225,7 +225,8 @@ const countryIdToAlpha2 = {
   193: 'VN', // Vietnam
   194: 'YE', // Yemen
   195: 'ZM', // Zambia
-  196: 'ZW'  // Zimbabwe
+  196: 'ZW', // Zimbabwe
+  197: 'CI', // Côte d'Ivoire
 };
 
 function Profile() {
