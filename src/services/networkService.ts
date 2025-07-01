@@ -95,6 +95,8 @@ export const friendService = {
 
     checkFriendshipStatus: (friendId: string) =>
         api.get(`/friends/check-status/${friendId}`),
+    getFriendSuggestions: () =>
+        api.get('/friends/friend-suggestions'),
 };
 
 // Profile Services
