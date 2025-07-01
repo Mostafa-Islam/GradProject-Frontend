@@ -146,7 +146,7 @@ function PostCard({ post, onPostUpdated }) {
     switch (privacyLevel) {
       case 'public':
         return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
-      case 'friends':
+      case 'private':
         return <PeopleIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
       case 'only_me':
         return <LockIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
@@ -310,7 +310,7 @@ function PostCard({ post, onPostUpdated }) {
     if (!location) return null;
 
     return (
-      <Box 
+      <Box
         sx={{
           display: 'flex',
           alignItems: 'center',
@@ -318,15 +318,15 @@ function PostCard({ post, onPostUpdated }) {
         }}
       >
         <Chip
-          icon={<LocationOnIcon sx={{ color: '#e57373 !important' }}/>}
+          icon={<LocationOnIcon sx={{ color: '#e57373 !important' }} />}
           label={location.name || `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}`}
           size="small"
           sx={{
-            maxWidth: '100%', 
-            height: 'auto', 
-            py: 0.5, 
+            maxWidth: '100%',
+            height: 'auto',
+            py: 0.5,
             borderRadius: '4px',
-            '& .MuiChip-label': { 
+            '& .MuiChip-label': {
               whiteSpace: 'normal',
               display: 'block',
               fontSize: '0.75rem',
@@ -334,8 +334,8 @@ function PostCard({ post, onPostUpdated }) {
           }}
         />
         <Tooltip title="View on map">
-          <IconButton 
-            size="small" 
+          <IconButton
+            size="small"
             color="primary"
             onClick={handleOpenLocationMap}
             sx={{ ml: 1 }}
@@ -355,10 +355,10 @@ function PostCard({ post, onPostUpdated }) {
     const zoom = size === 'small' ? 13 : 14;
 
     return (
-      <Box 
-        sx={{ 
-          mt: 2, 
-          borderRadius: '8px', 
+      <Box
+        sx={{
+          mt: 2,
+          borderRadius: '8px',
           overflow: 'hidden',
           border: '1px solid #ddd',
           height: mapHeight,
@@ -382,7 +382,7 @@ function PostCard({ post, onPostUpdated }) {
             />
             <Marker position={position} />
           </MapContainer>
-          
+
           <Box
             sx={{
               position: 'absolute',
@@ -406,7 +406,7 @@ function PostCard({ post, onPostUpdated }) {
     );
   };
 
-    const renderMediaCarousel = () => {
+  const renderMediaCarousel = () => {
     const currentSrc = processMediaSrc(getCurrentMedia());
 
     return (
@@ -414,7 +414,7 @@ function PostCard({ post, onPostUpdated }) {
         position="relative"
         onClick={handleExpandClick}
         ref={carouselRef}
-        sx={{ 
+        sx={{
           overflow: 'hidden',
           width: '100%',
           height: '450px',
@@ -432,7 +432,7 @@ function PostCard({ post, onPostUpdated }) {
                   opacity: 0
                 };
               }}
-              animate={{ 
+              animate={{
                 x: 0,
                 opacity: 1
               }}
@@ -448,7 +448,7 @@ function PostCard({ post, onPostUpdated }) {
               }}
               style={{
                 width: '100%',
-                height: '100%', 
+                height: '100%',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -458,8 +458,8 @@ function PostCard({ post, onPostUpdated }) {
                 component="img"
                 src={currentSrc}
                 alt={`post content ${currentImageIndex + 1}`}
-                sx={{ 
-                  width: '100%', 
+                sx={{
+                  width: '100%',
                   height: '100%',
                   objectFit: 'cover',
                 }}
@@ -472,7 +472,7 @@ function PostCard({ post, onPostUpdated }) {
             controls
             src={currentSrc}
             alt="post video"
-            sx={{ 
+            sx={{
               width: '100%',
               height: '100%',
               objectFit: 'contain'
@@ -542,7 +542,7 @@ function PostCard({ post, onPostUpdated }) {
 
         <CardActions disableSpacing>
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
-            <IconButton onClick={handleLike} sx={{ 
+            <IconButton onClick={handleLike} sx={{
               color: liked ? '#e41e3f' : (isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'),
               '&:hover': {
                 color: '#e41e3f'
@@ -550,10 +550,10 @@ function PostCard({ post, onPostUpdated }) {
             }}>
               {liked ? <FavoriteIcon sx={{ color: '#e41e3f' }} /> : <FavoriteBorderIcon />}
             </IconButton>
-            <Typography 
-              variant="body2" 
-              sx={{ 
-                fontSize: 14, 
+            <Typography
+              variant="body2"
+              sx={{
+                fontSize: 14,
                 mr: 1,
                 color: liked ? '#e41e3f' : (isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b')
               }}
@@ -561,7 +561,7 @@ function PostCard({ post, onPostUpdated }) {
               {likeCount}
             </Typography>
           </Box>
-          
+
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
             <IconButton onClick={() => setCommentsOpen(true)} sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}>
               <ChatBubbleOutlineIcon />
@@ -576,13 +576,13 @@ function PostCard({ post, onPostUpdated }) {
               <ShareIcon />
             </IconButton>
           </Box>
-          
-          <IconButton sx={{ marginLeft: 'auto', color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }} 
+
+          <IconButton sx={{ marginLeft: 'auto', color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}
             onClick={handleSavePost}
           >
             {isSaved ? <BookmarkIcon /> : <BookmarkBorderIcon />}
           </IconButton>
-          
+
           {contentType !== 'text' && (
             <IconButton onClick={handleExpandClick} sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}>
               <OpenInFullIcon />
@@ -659,9 +659,9 @@ function PostCard({ post, onPostUpdated }) {
         onClose={() => setShareSnackbar(false)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Alert 
-          onClose={() => setShareSnackbar(false)} 
-          severity="success" 
+        <Alert
+          onClose={() => setShareSnackbar(false)}
+          severity="success"
           sx={{ width: '100%' }}
         >
           {shareMessage}

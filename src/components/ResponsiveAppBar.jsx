@@ -53,7 +53,6 @@ function ResponsiveAppBar() {
   const isDarkMode = theme.palette.mode === 'dark';
   const isSmall = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
-
   const [anchorElNav, setAnchorElNav] = React.useState(null);
   const [anchorElUser, setAnchorElUser] = React.useState(null);
   const [anchorElMore, setAnchorElMore] = React.useState(null);
@@ -72,7 +71,7 @@ function ResponsiveAppBar() {
         setIsAuthenticated(currentAuth);
       }
     };
-    
+
     checkAuth();
     window.addEventListener('storage', checkAuth);
     return () => window.removeEventListener('storage', checkAuth);
@@ -120,8 +119,9 @@ function ResponsiveAppBar() {
       localStorageService.removeItem('token');
       localStorageService.removeItem('refreshToken');
       localStorageService.removeItem('profile_picture');
-      localStorageService.removeItem('userId');
+      localStorageService.removeItem('id');
       setIsAuthenticated(false);
+      navigate('/');
     } else if (setting.path) navigate(setting.path);
     handleCloseUserMenu();
     handleCloseNavMenu();
@@ -167,11 +167,11 @@ function ResponsiveAppBar() {
         >
 
           {/* --- Left: Nav/Menu (mobile & desktop) --- */}
-          <Box sx={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            minWidth: 0, 
-            flexBasis: 'auto', 
+          <Box sx={{
+            display: 'flex',
+            alignItems: 'center',
+            minWidth: 0,
+            flexBasis: 'auto',
             flexGrow: 0,
             position: { xs: 'static', lg: 'fixed' },
             left: { xs: 'auto', lg: 24 },

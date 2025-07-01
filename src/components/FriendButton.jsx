@@ -3,7 +3,8 @@ import {
     Button,
     CircularProgress,
     useTheme,
-    alpha
+    alpha,
+    Tooltip
 } from '@mui/material';
 import {
     PersonAdd as AddIcon,
@@ -13,7 +14,7 @@ import {
 } from '@mui/icons-material';
 import { friendService } from '../services/networkService';
 
-const FriendButton = ({ targetUserId, isOwnProfile, onStatusChange }) => {
+const FriendButton = ({ targetUserId, isOwnProfile, onStatusChange, size = 'medium' }) => {
     const theme = useTheme();
     const [friendshipData, setFriendshipData] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -128,12 +129,18 @@ const FriendButton = ({ targetUserId, isOwnProfile, onStatusChange }) => {
 
     // Compact button style
     const compactSx = {
-        borderRadius: 1.5,
-        px: 1.5,
-        py: 0.5,
-        minWidth: 80,
-        fontSize: '0.85rem',
-        fontWeight: 500
+        borderRadius: 999,
+        px: size === 'small' ? 0.5 : 2,
+        py: size === 'small' ? 0.5 : 1,
+        minWidth: size === 'small' ? 32 : 40,
+        fontSize: size === 'small' ? '1rem' : '0.95rem',
+        fontWeight: 600,
+        boxShadow: '0 2px 8px 0 rgba(60,60,60,0.08)',
+        transition: 'all 0.2s',
+        textTransform: 'none',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
     };
 
     // Show loading state while checking friendship status
@@ -177,108 +184,96 @@ const FriendButton = ({ targetUserId, isOwnProfile, onStatusChange }) => {
     // Render button based on status and permissions
     if (status === 'accepted') {
         return (
-            <Button
-                variant="outlined"
-                startIcon={actionLoading ? <CircularProgress size={14} /> : <FriendsIcon fontSize="small" />}
-                onClick={handleRemoveFriend}
-                disabled={actionLoading}
-                sx={{
-                    ...compactSx,
-                    borderColor: theme.palette.success.main,
-                    color: theme.palette.success.main,
-                    '&:hover': {
-                        borderColor: theme.palette.error.main,
-                        color: theme.palette.error.main,
-                        backgroundColor: alpha(theme.palette.error.main, 0.1)
-                    }
-                }}
-            >
-                {actionLoading ? 'Removing...' : 'Friends'}
-            </Button>
+            <Tooltip title="Remove Friend">
+                <span>
+                    <Button
+                        variant="outlined"
+                        size={size}
+                        startIcon={null}
+                        onClick={handleRemoveFriend}
+                        disabled={actionLoading}
+                        sx={compactSx}
+                    >
+                        {actionLoading ? <CircularProgress size={16} /> : <FriendsIcon fontSize="small" />}
+                    </Button>
+                </span>
+            </Tooltip>
         );
     }
 
     if (canSendRequest) {
         return (
-            <Button
-                variant="contained"
-                startIcon={actionLoading ? <CircularProgress size={14} /> : <AddIcon fontSize="small" />}
-                onClick={handleAddFriend}
-                disabled={actionLoading}
-                sx={{
-                    ...compactSx,
-                    backgroundColor: theme.palette.primary.main,
-                    '&:hover': {
-                        backgroundColor: theme.palette.primary.dark
-                    }
-                }}
-            >
-                {actionLoading ? 'Adding...' : 'Add Friend'}
-            </Button>
+            <Tooltip title="Add Friend">
+                <span>
+                    <Button
+                        variant="contained"
+                        size={size}
+                        startIcon={null}
+                        onClick={handleAddFriend}
+                        disabled={actionLoading}
+                        sx={compactSx}
+                    >
+                        {actionLoading ? <CircularProgress size={16} /> : <AddIcon fontSize="small" />}
+                    </Button>
+                </span>
+            </Tooltip>
         );
     }
 
     if (canCancelRequest) {
         return (
-            <Button
-                variant="outlined"
-                startIcon={actionLoading ? <CircularProgress size={14} /> : <PendingIcon fontSize="small" />}
-                onClick={handleCancelRequest}
-                disabled={actionLoading}
-                sx={{
-                    ...compactSx,
-                    borderColor: theme.palette.warning.main,
-                    color: theme.palette.warning.main,
-                    '&:hover': {
-                        borderColor: theme.palette.warning.dark,
-                        backgroundColor: alpha(theme.palette.warning.main, 0.1)
-                    }
-                }}
-            >
-                {actionLoading ? 'Cancelling...' : 'Cancel Request'}
-            </Button>
+            <Tooltip title="Cancel Friend Request">
+                <span>
+                    <Button
+                        variant="outlined"
+                        size={size}
+                        startIcon={null}
+                        onClick={handleCancelRequest}
+                        disabled={actionLoading}
+                        sx={compactSx}
+                    >
+                        {actionLoading ? <CircularProgress size={16} /> : <PendingIcon fontSize="small" />}
+                    </Button>
+                </span>
+            </Tooltip>
         );
     }
 
     if (canAcceptRequest) {
         return (
-            <Button
-                variant="outlined"
-                startIcon={actionLoading ? <CircularProgress size={14} /> : <PendingIcon fontSize="small" />}
-                onClick={handleAcceptRequest}
-                disabled={actionLoading}
-                sx={{
-                    ...compactSx,
-                    borderColor: theme.palette.info.main,
-                    color: theme.palette.info.main,
-                    '&:hover': {
-                        borderColor: theme.palette.info.dark,
-                        backgroundColor: alpha(theme.palette.info.main, 0.1)
-                    }
-                }}
-            >
-                {actionLoading ? 'Accepting...' : 'Accept Request'}
-            </Button>
+            <Tooltip title="Accept Friend Request">
+                <span>
+                    <Button
+                        variant="outlined"
+                        size={size}
+                        startIcon={null}
+                        onClick={handleAcceptRequest}
+                        disabled={actionLoading}
+                        sx={compactSx}
+                    >
+                        {actionLoading ? <CircularProgress size={16} /> : <PendingIcon fontSize="small" />}
+                    </Button>
+                </span>
+            </Tooltip>
         );
     }
 
     // Default fallback
     return (
-        <Button
-            variant="contained"
-            startIcon={actionLoading ? <CircularProgress size={14} /> : <AddIcon fontSize="small" />}
-            onClick={handleAddFriend}
-            disabled={actionLoading}
-            sx={{
-                ...compactSx,
-                backgroundColor: theme.palette.primary.main,
-                '&:hover': {
-                    backgroundColor: theme.palette.primary.dark
-                }
-            }}
-        >
-            {actionLoading ? 'Adding...' : 'Add Friend'}
-        </Button>
+        <Tooltip title="Add Friend">
+            <span>
+                <Button
+                    variant="contained"
+                    size={size}
+                    startIcon={null}
+                    onClick={handleAddFriend}
+                    disabled={actionLoading}
+                    sx={compactSx}
+                >
+                    {actionLoading ? <CircularProgress size={16} /> : <AddIcon fontSize="small" />}
+                </Button>
+            </span>
+        </Tooltip>
     );
 };
 

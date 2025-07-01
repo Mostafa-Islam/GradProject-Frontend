@@ -97,7 +97,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
       // Map UI value to backend value
       const privacyMap = {
         public: 'public',
-        friends: 'friends', // if supported
+        private: 'private', // if supported
         only_me: 'only me'
       };
       const backendVisibility = privacyMap[privacyLevel] || 'public';
@@ -255,7 +255,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
     switch (privacyLevel) {
       case 'public':
         return <PublicIcon fontSize="small" />;
-      case 'friends':
+      case 'private':
         return <PeopleIcon fontSize="small" />;
       case 'only_me':
         return <LockIcon fontSize="small" />;
@@ -269,8 +269,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
     switch (privacyLevel) {
       case 'public':
         return 'Public';
-      case 'friends':
-        return 'Friends';
+      case 'private':
+        return 'private';
       case 'only_me':
         return 'Only me';
       default:
@@ -401,7 +401,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
               >
                 {getPrivacyText()}
               </Button>
-                            {/* Privacy menu */}
+              {/* Privacy menu */}
               <Menu
                 anchorEl={privacyMenuAnchor}
                 open={isPrivacyMenuOpen}
@@ -434,8 +434,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                   <ListItemText>Public</ListItemText>
                 </MenuItem>
                 <MenuItem
-                  selected={privacyLevel === 'friends'}
-                  onClick={() => handlePrivacySelect('friends')}
+                  selected={privacyLevel === 'private'}
+                  onClick={() => handlePrivacySelect('private')}
                 >
                   <ListItemIcon>
                     <PeopleIcon fontSize="small" />
