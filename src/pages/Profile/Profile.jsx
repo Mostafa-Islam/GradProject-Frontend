@@ -26,6 +26,7 @@ import { profileService } from '../../services/networkService'
 import localStorageService from '../../services/localStorageService';
 import FriendsList from '../../components/FriendsList';
 import CreatePost from '../../components/CreatePost';
+import FriendButton from '../../components/FriendButton';
 import { friendService } from "../../services/networkService";
 // Map of country IDs to alpha2 codes
 const countryIdToAlpha2 = {
@@ -629,6 +630,8 @@ function Profile() {
                   refetchUserData={fetchUser}
                   isOwnProfile={isOwnProfile}
                 />
+
+
               </Paper>
             </Box>
 

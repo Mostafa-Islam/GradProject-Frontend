@@ -87,7 +87,14 @@ export const friendService = {
     removeFriend: (friendId: string) =>
         api.delete(`/friends/remove-friend/${friendId}`),
 
+    addFriend: (friendId: string) =>
+        api.post('/friends/add-friend', { friendId }),
 
+    cancelFriendRequest: (friendId: string) =>
+        api.delete(`/friends/cancel-friend-request/${friendId}`),
+
+    checkFriendshipStatus: (friendId: string) =>
+        api.get(`/friends/check-status/${friendId}`),
 };
 
 // Profile Services
