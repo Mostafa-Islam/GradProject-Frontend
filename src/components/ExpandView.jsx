@@ -1,5 +1,5 @@
 /** @jsxImportSource @emotion/react */
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Avatar,
   Box,
@@ -7,9 +7,6 @@ import {
   Typography,
   IconButton,
   ListItemAvatar,
-  TextField,
-  CircularProgress,
-  Popover,
   Chip,
   Tooltip,
   CardMedia,
@@ -31,12 +28,10 @@ import MapIcon from '@mui/icons-material/Map';
 import PublicIcon from '@mui/icons-material/Public';
 import PeopleIcon from '@mui/icons-material/People';
 import LockIcon from '@mui/icons-material/Lock';
-import SendIcon from '@mui/icons-material/Send';
-import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
 import LinkIcon from '@mui/icons-material/Link';
 import { motion, AnimatePresence } from 'framer-motion';
-import EmojiPicker from 'emoji-picker-react';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
+import CommentSection from './Comment';
 
 const ExpandView = ({
   open,
@@ -56,6 +51,15 @@ const ExpandView = ({
   timeAgo,
   onCommentCountChange,
   onLocationMap,
+  comments,
+  onCommentsChange,
+  commentsOpen,
+  onCommentsOpen,
+  // NEW: Like synchronization props
+  likedComments,
+  onLikedCommentsChange,
+  likedReplies,
+  onLikedRepliesChange
 }) => {
   const { user, time, contentType, contentSrc, text, privacy, location } = post;
   
@@ -64,12 +68,18 @@ const ExpandView = ({
   const [shareSnackbar, setShareSnackbar] = useState(false);
   const [shareMessage, setShareMessage] = useState('');
 
-  // Comment states for expanded view
-  const [expandedComment, setExpandedComment] = useState('');
-  const [expandedCommentEmojiAnchor, setExpandedCommentEmojiAnchor] = useState(null);
-  const expandedCommentRef = useRef(null);
-  const [comments, setComments] = useState([]);
-  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  // FIXED: Simplified like state management - use parent states directly
+  const handleLikedCommentsChange = (newLikedComments) => {
+    if (onLikedCommentsChange) {
+      onLikedCommentsChange(newLikedComments);
+    }
+  };
+
+  const handleLikedRepliesChange = (newLikedReplies) => {
+    if (onLikedRepliesChange) {
+      onLikedRepliesChange(newLikedReplies);
+    }
+  };
 
   const getCurrentMedia = () => {
     if (!hasMedia) return null;
@@ -138,57 +148,6 @@ const ExpandView = ({
     handleShareClose();
   };
 
-  const handleExpandedCommentSubmit = () => {
-    if (expandedComment.trim() && !isSubmittingComment) {
-      setIsSubmittingComment(true);
-
-      const newComment = {
-        id: Date.now(),
-        text: expandedComment,
-        user: {
-          name: 'You',
-          avatar: '/default-avatar.png'
-        },
-        time: new Date(),
-        likes: 0
-      };
-      
-      setTimeout(() => {
-        setComments(prev => [newComment, ...prev]);
-        setExpandedComment('');
-        onCommentCountChange(prev => prev + 1);
-        setIsSubmittingComment(false);
-      }, 500);
-    }
-  };
-
-  const handleExpandedCommentEmojiClick = (event) => {
-    setExpandedCommentEmojiAnchor(event.currentTarget);
-  };
-
-  const handleExpandedCommentEmojiClose = () => {
-    setExpandedCommentEmojiAnchor(null);
-  };
-
-  const onExpandedCommentEmojiClick = (emojiObject) => {
-    const emoji = emojiObject.emoji;
-    const textField = expandedCommentRef.current;
-
-    if (textField) {
-      const start = textField.selectionStart || expandedComment.length;
-      const end = textField.selectionEnd || expandedComment.length;
-      const newText = expandedComment.substring(0, start) + emoji + expandedComment.substring(end);
-      setExpandedComment(newText);
-      
-      setTimeout(() => {
-        textField.selectionStart = textField.selectionEnd = start + emoji.length;
-        textField.focus();
-      }, 0);
-    } else {
-      setExpandedComment(prevText => prevText + emoji);
-    }
-  };
-
   const renderLocationMap = (size = 'large') => {
     if (!location || !location.lat || !location.lng) return null;
 
@@ -248,6 +207,7 @@ const ExpandView = ({
     );
   };
 
+  // FIXED: Media carousel with FULL SIZE image (Problem 2 solution)
   const renderMediaCarousel = () => {
     const currentSrc = processMediaSrc(getCurrentMedia());
 
@@ -257,8 +217,11 @@ const ExpandView = ({
         sx={{ 
           overflow: 'hidden',
           width: '100%', 
-          height: 'calc(90vh - 64px)',
+          height: '100%', // CHANGED from calc(90vh - 64px) to 100%
           backgroundColor: '#000',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
         }}
       >
         {contentType === 'image' ? (
@@ -299,24 +262,24 @@ const ExpandView = ({
                 src={currentSrc}
                 alt={`post content ${currentImageIndex + 1}`}
                 sx={{ 
-                  width: '100%', 
-                  height: '100%',
-                  objectFit: 'cover',
-                  backgroundColor: '#000'
+                  width: '100%', // CHANGED back to 100% for full size
+                  height: '100%', // CHANGED back to 100% for full size
+                  objectFit: 'cover', // CHANGED back to 'cover' for full size
+                  backgroundColor: 'transparent'
                 }}
               />
             </motion.div>
           </AnimatePresence>
         ) : (
           <CardMedia
-            component="video"
+            component="video"  
             controls
             src={currentSrc}
             alt="post video"
             sx={{ 
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain'
+              width: '100%', // CHANGED back to 100%
+              height: '100%', // CHANGED back to 100%
+              objectFit: 'cover' // CHANGED to 'cover' for full size
             }}
           />
         )}
@@ -324,151 +287,36 @@ const ExpandView = ({
     );
   };
 
+  // FIXED: Comments section with proper margins (Problem 3 solution)
   const renderExpandedComments = () => {
     return (
       <Box sx={{
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        overflowY: 'auto',
+        position: 'relative',
+        overflow: 'hidden',
+        px: 3, // ADDED padding to align comments with content above
+        pb: 0  // REMOVED bottom padding
       }}>
-        <Box sx={{ flex: 1, p: 2, overflowY: 'auto' }}>
-          {comments.length === 0 ? (
-            <Typography
-              variant="body2"
-              color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'}
-              sx={{ textAlign: 'center', p: 2 }}
-            >
-              No comments yet. Be the first to comment!
-            </Typography>
-          ) : (
-            <Box sx={{ space: 2 }}>
-                            {comments.map((comment) => (
-                <Box key={comment.id} sx={{ mb: 2, display: 'flex', alignItems: 'flex-start' }}>
-                  <Avatar
-                    src={comment.user.avatar}
-                    alt={comment.user.name}
-                    sx={{ width: 32, height: 32, mr: 1 }}
-                  />
-                  <Box sx={{ flex: 1 }}>
-                    <Box sx={{
-                      bgcolor: isDarkMode ? '#3a3b3c' : '#f0f2f5',
-                      borderRadius: '16px',
-                      p: 1.5,
-                      maxWidth: 'fit-content'
-                    }}>
-                      <Typography variant="subtitle2" fontWeight="bold" color={isDarkMode ? '#fff' : '#1c1e21'}>
-                        {comment.user.name}
-                      </Typography>
-                      <Typography variant="body2" color={isDarkMode ? '#fff' : '#1c1e21'}>
-                        {comment.text}
-                      </Typography>
-                    </Box>
-                    <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'} sx={{ ml: 1, mt: 0.5 }}>
-                      {timeAgo(comment.time)}
-                    </Typography>
-                  </Box>
-                </Box>
-              ))}
-            </Box>
-          )}
-        </Box>
-
-        {/* Comment Input */}
-        <Box sx={{ 
-          p: 2, 
-          borderTop: `1px solid ${isDarkMode ? '#333' : '#ddd'}`,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1
-        }}>
-          <Avatar
-            src="/default-avatar.png"
-            alt="You"
-            sx={{ width: 32, height: 32 }}
-          />
-          <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-            <TextField
-              ref={expandedCommentRef}
-              fullWidth
-              multiline
-              maxRows={3}
-              placeholder="Write a comment..."
-              value={expandedComment}
-              onChange={(e) => setExpandedComment(e.target.value)}
-              disabled={isSubmittingComment}
-              variant="outlined"
-              size="small"
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: '20px',
-                  bgcolor: isDarkMode ? '#3a3b3c' : '#f0f2f5',
-                  '& fieldset': {
-                    border: 'none',
-                  },
-                  '&:hover fieldset': {
-                    border: 'none',
-                  },
-                  '&.Mui-focused fieldset': {
-                    border: 'none',
-                  },
-                },
-                '& .MuiInputBase-input': {
-                  color: isDarkMode ? '#fff' : '#1c1e21',
-                  fontSize: '0.875rem',
-                }
-              }}
-            />
-            <IconButton
-              size="small"
-              onClick={handleExpandedCommentEmojiClick}
-              disabled={isSubmittingComment}
-              sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}
-            >
-              <EmojiEmotionsIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              size="small"
-              onClick={handleExpandedCommentSubmit}
-              disabled={!expandedComment.trim() || isSubmittingComment}
-              sx={{ 
-                color: expandedComment.trim() ? '#1877f2' : (isDarkMode ? 'rgba(255, 255, 255, 0.3)' : '#bcc0c4'),
-                '&:hover': {
-                  bgcolor: expandedComment.trim() ? 'rgba(24, 119, 242, 0.1)' : 'transparent'
-                }
-              }}
-            >
-              {isSubmittingComment ? (
-                <CircularProgress size={16} color="inherit" />
-              ) : (
-                <SendIcon fontSize="small" />
-              )}
-            </IconButton>
-          </Box>
-        </Box>
-
-        {/* Emoji Picker for Comments */}
-        <Popover
-          open={Boolean(expandedCommentEmojiAnchor)}
-          anchorEl={expandedCommentEmojiAnchor}
-          onClose={handleExpandedCommentEmojiClose}
-          anchorOrigin={{
-            vertical: 'top',
-            horizontal: 'center',
-          }}
-          transformOrigin={{
-            vertical: 'bottom',
-            horizontal: 'center',
-          }}
-        >
-          <EmojiPicker 
-            onEmojiClick={onExpandedCommentEmojiClick} 
-            searchDisabled={false}
-            skinTonesDisabled={true}
-            width={300}
-            height={350}
-          />
-        </Popover>
+        <CommentSection
+          open={true}
+          onClose={() => {}}
+          postId={post.id}
+          userName={user.name}
+          isDarkMode={isDarkMode}
+          onCommentCountChange={onCommentCountChange}
+          comments={comments}
+          onCommentsChange={onCommentsChange}
+          isEmbedded={true}
+          // FIXED: Use parent states directly to avoid circular updates
+          likedComments={likedComments}
+          onLikedCommentsChange={handleLikedCommentsChange}
+          likedReplies={likedReplies}
+          onLikedRepliesChange={handleLikedRepliesChange}
+          // NEW: Add expandView prop to handle different styling
+          isExpandView={true}
+        />
       </Box>
     );
   };
@@ -499,29 +347,35 @@ const ExpandView = ({
         }} 
       >
         <Box sx={{ display: 'flex', width: '100%', height: '100%' }}>
+          {/* Media Section - FULL HEIGHT */}
           <Box sx={{ 
             flex: contentType === 'text' ? '0 0 0%' : '1 1 65%', 
             display: 'flex', 
             alignItems: 'center', 
             justifyContent: 'center', 
             backgroundColor: '#000', 
-            position: 'relative' 
+            position: 'relative',
+            height: '100%' // ENSURE FULL HEIGHT
           }}>
             {contentType !== 'text' && renderMediaCarousel()}
           </Box>
 
+          {/* Comments and Info Section */}
           <Box sx={{ 
             flex: contentType === 'text' ? '1 1 100%' : '1 1 35%',  
             display: 'flex', 
             flexDirection: 'column',
             bgcolor: isDarkMode ? '#242526' : '#fff',
             borderLeft: contentType !== 'text' ? `1px solid ${isDarkMode ? '#333' : '#ddd'}` : 'none',
+            height: '100%' // ENSURE FULL HEIGHT
           }}>
+            {/* Header Section */}
             <Box sx={{ 
               p: 2, 
               borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}`, 
               display: 'flex', 
-              alignItems: 'center' 
+              alignItems: 'center',
+              flexShrink: 0 // PREVENT SHRINKING
             }}>
               <ListItemAvatar>
                 <Avatar
@@ -534,22 +388,27 @@ const ExpandView = ({
                 <Typography variant="subtitle1" fontWeight="bold" color={isDarkMode ? '#fff' : '#1c1e21'}>
                   {user.name}
                 </Typography>
-                <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'}>
-                  {timeAgo(time)}
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'}>
+                    {timeAgo(time)}
+                  </Typography>
+                  {getPrivacyIcon(privacy)}
+                </Box>
               </Box>
-              <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center' }}>
-                {getPrivacyIcon(privacy)}
-                <IconButton 
-                  sx={{ ml: 1, color: isDarkMode ? '#fff' : '#65676b' }}
-                  onClick={onClose}
-                >
-                  <CloseIcon />
-                </IconButton>
-              </Box>
+              <IconButton 
+                sx={{ ml: 'auto', color: isDarkMode ? '#fff' : '#65676b' }}
+                onClick={onClose}
+              >
+                <CloseIcon />
+              </IconButton>
             </Box>
 
-            <Box sx={{ p: 2, borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}` }}>
+            {/* Post Content Section */}
+            <Box sx={{ 
+              p: 2, 
+              borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}`,
+              flexShrink: 0 // PREVENT SHRINKING
+            }}>
               <Typography variant="body1" color={isDarkMode ? '#fff' : '#1c1e21'}>
                 {text}
               </Typography>
@@ -600,10 +459,12 @@ const ExpandView = ({
               )}
             </Box>
 
+            {/* Action Buttons Section */}
             <Box sx={{ 
               display: 'flex', 
               p: 1, 
-              borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}` 
+              borderBottom: `1px solid ${isDarkMode ? '#333' : '#ddd'}`,
+              flexShrink: 0 // PREVENT SHRINKING
             }}>
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
                 <IconButton onClick={onLike} sx={{ color: liked ? '#e41e3f' : (isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b') }}>
@@ -626,7 +487,7 @@ const ExpandView = ({
               </IconButton>
             </Box>
 
-            {/* Comments Section in Expanded View */}
+            {/* Comments Section in Expanded View - FIXED ALIGNMENT */}
             {renderExpandedComments()}
           </Box>
         </Box>
@@ -683,3 +544,4 @@ const ExpandView = ({
 };
 
 export default ExpandView;
+                  
