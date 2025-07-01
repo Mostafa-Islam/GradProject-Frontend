@@ -4,6 +4,13 @@ import { CalendarDays, MapPin, DollarSign, Zap, Globe, Search, PlaneTakeoff,
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { tripService } from '../../services/networkService';
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue
+} from '../../components/ui/select';
 
 const tripPreferences = [
   "Adventure", "Art", "Café", "Children Activity", "Historic Landmark",
@@ -16,16 +23,42 @@ const paces = ["slow-pace", "moderate", "fast-pace"];
 
 // Fallback data in case API fails
 const fallbackDestinations = [
-  { country: "Egypt", code: "EG", cities: ["Cairo", "Alexandria", "Luxor", "Aswan"] },
-  { country: "Switzerland", code: "CH", cities: ["Zurich", "Geneva", "Bern", "Basel"] },
-  { country: "Greece", code: "GR", cities: ["Athens", "Thessaloniki", "Patras", "Heraklion"] },
-  { country: "Turkey", code: "TR", cities: ["Istanbul", "Ankara", "Izmir", "Antalya"] },
+  { country: "Egypt", code: "EG", cities: [
+    "Cairo", "Luxor", "Aswan", "Alexandria", "Sharm El Sheikh", "Hurghada", "Dahab", "Abydos", "Siwa Oasis", "El Gouna"
+  ] },
+  { country: "Switzerland", code: "CH", cities: [
+    "Zurich", "Geneva", "Lucerne", "Interlaken", "Zermatt", "Bern", "Lausanne", "Montreux", "Lugano", "Grindelwald"
+  ] },
+  { country: "Greece", code: "GR", cities: [
+    "Athens", "Thessaloniki", "Santorini", "Mykonos", "Delphi", "Nafplio", "Meteora", "Zakynthos", "Chania", "Corfu"
+  ] },
+  { country: "Turkey", code: "TR", cities: [
+    "Istanbul", "Cappadocia", "Ephesus", "Pamukkale", "Göreme", "Antalya", "Bodrum", "Troy", "Fethiye", "Ankara"
+  ] },
   { country: "France", code: "FR", cities: ["Paris", "Nice", "Lyon", "Marseille", "Bordeaux"] },
   { country: "Italy", code: "IT", cities: ["Rome", "Milan", "Venice", "Florence", "Naples"] },
   { country: "Japan", code: "JP", cities: ["Tokyo", "Osaka", "Kyoto", "Sapporo", "Hiroshima"] },
   { country: "Brazil", code: "BR", cities: ["Rio de Janeiro", "São Paulo", "Brasília", "Salvador"] },
   { country: "United States", code: "US", cities: ["New York", "Los Angeles", "Chicago", "Miami", "San Francisco"] },
 ];
+
+// For the destination country dropdown, filter to only these codes
+const DESTINATION_CODES = ["EG", "CH", "GR", "TR"];
+
+// Emoji flag mapping for country codes
+const COUNTRY_EMOJIS = {
+  EG: "🇪🇬",
+  CH: "🇨🇭",
+  GR: "🇬🇷",
+  TR: "🇹🇷",
+  FR: "🇫🇷",
+  IT: "🇮🇹",
+  JP: "🇯🇵",
+  BR: "🇧🇷",
+  US: "🇺🇸"
+};
+
+const MAIN_DEST_CODES = ["EG", "CH", "GR", "TR"];
 
 const TripPlannerForm = () => {
   const navigate = useNavigate();
@@ -105,18 +138,30 @@ const TripPlannerForm = () => {
       }));
       
       try {
-        // In a production app, you would use a real cities API
-        // Simulating API response with fallback data
-        const fallbackCountry = fallbackDestinations.find(dest => 
-          dest.code === countryCode.toUpperCase()
-        );
-        
-        // Add some delay to simulate network request
-        await new Promise(resolve => setTimeout(resolve, 800));
-        
-        const cityList = fallbackCountry?.cities || 
-          ["Capital City", "Major City 1", "Major City 2", "Tourist City", "Business Hub"];
-        
+        let cityList = [];
+        const fallbackCountry = fallbackDestinations.find(dest => dest.code === countryCode.toUpperCase());
+        const countryName = fallbackCountry?.country || (countries.find(c => c.code === countryCode)?.name);
+        if (type === 'source') {
+          // Always fetch from API for source country
+          if (countryName) {
+            const res = await fetch('https://countriesnow.space/api/v0.1/countries/cities', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ country: countryName })
+            });
+            const data = await res.json();
+            if (data && data.data && Array.isArray(data.data) && data.data.length > 0) {
+              cityList = data.data; // Use all cities
+            }
+          }
+        } else if (MAIN_DEST_CODES.includes(countryCode.toUpperCase())) {
+          // Use static list for destination country if it's one of the 4
+          cityList = fallbackCountry?.cities || [];
+        }
+        // Fallback if no cities found
+        if (!cityList || cityList.length === 0) {
+          cityList = ["Capital City", "Major City 1", "Major City 2", "Tourist City", "Business Hub"];
+        }
         if (type === 'source') {
           setSourceCities(cityList);
         } else {
@@ -124,7 +169,6 @@ const TripPlannerForm = () => {
         }
       } catch (error) {
         console.error(`Failed to fetch ${type} cities:`, error);
-        // Set some default cities as fallback
         const defaultCities = ["Capital City", "Major City", "Tourist Destination"];
         if (type === 'source') {
           setSourceCities(defaultCities);
@@ -399,18 +443,21 @@ const TripPlannerForm = () => {
                         <span className="ml-2 text-gray-500">Loading countries...</span>
                       </div>
                     ) : (
-                      <select
-                        value={formData.sourceCountry}
-                        onChange={(e) => handleInputChange('sourceCountry', e.target.value)}
-                        className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${errors.sourceCountry ? 'border-red-500' : 'border-gray-300'}`}
-                      >
-                                        <option value="">Select source country</option>
-                        {countries.map(country => (
-                          <option key={country.code} value={country.code}>
-                            {country.flag && '🏴 '}{country.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Select value={formData.sourceCountry} onValueChange={val => handleInputChange('sourceCountry', val)}>
+                        <SelectTrigger className="w-full h-11 p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                          <SelectValue placeholder="Select source country" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                          {countries.map(country => (
+                            <SelectItem key={country.code} value={country.code}>
+                              {country.flag && (
+                                <img src={country.flag} alt={country.name + ' flag'} style={{ width: 20, display: 'inline', verticalAlign: 'middle', marginRight: 8 }} />
+                              )}
+                              {country.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     )}
                     {errors.sourceCountry && <p className="text-red-500 text-sm mt-1">{errors.sourceCountry}</p>}
                   </div>
@@ -432,7 +479,7 @@ const TripPlannerForm = () => {
                         value={formData.sourceCity}
                         onChange={(e) => handleInputChange('sourceCity', e.target.value)}
                         disabled={!formData.sourceCountry}
-                        className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${errors.sourceCity ? 'border-red-500' : 'border-gray-300'} ${!formData.sourceCountry ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                        className={`w-full h-9 p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${errors.sourceCity ? 'border-red-500' : 'border-gray-300'} ${!formData.sourceCountry ? 'bg-gray-100 cursor-not-allowed' : ''}`}
                       >
                         <option value="">Select your city</option>
                         {sourceCities.map(city => (
@@ -459,18 +506,21 @@ const TripPlannerForm = () => {
                         <span className="ml-2 text-gray-500">Loading countries...</span>
                       </div>
                     ) : (
-                      <select
-                        value={formData.destinationCountry}
-                        onChange={(e) => handleInputChange('destinationCountry', e.target.value)}
-                        className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${errors.destinationCountry ? 'border-red-500' : 'border-gray-300'}`}
-                      >
-                        <option value="">Select destination country</option>
-                        {countries.map(country => (
-                          <option key={country.code} value={country.code}>
-                            {country.flag && '🏴'}{country.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Select value={formData.destinationCountry} onValueChange={val => handleInputChange('destinationCountry', val)}>
+                        <SelectTrigger className="w-full h-11 p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                          <SelectValue placeholder="Select destination country" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                          {countries.filter(country => DESTINATION_CODES.includes(country.code)).map(country => (
+                            <SelectItem key={country.code} value={country.code}>
+                              {country.flag && (
+                                <img src={country.flag} alt={country.name + ' flag'} style={{ width: 20, display: 'inline', verticalAlign: 'middle', marginRight: 8 }} />
+                              )}
+                              {country.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     )}
                     {errors.destinationCountry && <p className="text-red-500 text-sm mt-1">{errors.destinationCountry}</p>}
                   </div>
@@ -492,7 +542,7 @@ const TripPlannerForm = () => {
                         value={formData.destinationCity}
                         onChange={(e) => handleInputChange('destinationCity', e.target.value)}
                         disabled={!formData.destinationCountry}
-                        className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${errors.destinationCity ? 'border-red-500' : 'border-gray-300'} ${!formData.destinationCountry ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                        className={`w-full h-9 p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${errors.destinationCity ? 'border-red-500' : 'border-gray-300'} ${!formData.destinationCountry ? 'bg-gray-100 cursor-not-allowed' : ''}`}
                       >
                         <option value="">Select destination city</option>
                         {destinationCities.map(city => (
