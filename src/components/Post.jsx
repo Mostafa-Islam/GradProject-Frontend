@@ -146,7 +146,7 @@ function PostCard({ post, onPostUpdated }) {
     switch (privacyLevel) {
       case 'public':
         return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
-      case 'friends':
+      case '*':
         return <PeopleIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
       case 'only_me':
         return <LockIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
