@@ -97,6 +97,10 @@ export const friendService = {
         api.get(`/friends/check-status/${friendId}`),
     getFriendSuggestions: () =>
         api.get('/friends/friend-suggestions'),
+    getMutualFriendsCount: (userId: string) =>
+        api.get(`/friends/mutual-friends-count/${userId}`),
+
+
 };
 
 // Profile Services
