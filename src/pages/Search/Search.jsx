@@ -31,6 +31,7 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import localStorageService from '../../services/localStorageService';
+import { api } from '../../services/networkService';
 
 // Styled search input
 const SearchInput = styled(TextField)(({ theme }) => ({
@@ -70,83 +71,29 @@ function Search() {
   const searchInputRef = useRef(null);
   const resultsRef = useRef(null);
   
-  // Get saved searches from localStorage or use defaults
+  // Get saved searches from localStorage
   const getSavedSearches = () => {
     const savedSearches = localStorage.getItem('recentSearches');
-    return savedSearches ? JSON.parse(savedSearches) : ['Omar Ahmed', 'Ahmed Abdelmoneim', 'Mohamed Ramdan'];
+    const searches = savedSearches ? JSON.parse(savedSearches) : [];
+    
+    // Filter out unwanted terms (case-insensitive)
+    const unwantedTerms = ['omar ahmed', 'Omar Ahmed'];
+    const filteredSearches = searches.filter(term => 
+      !unwantedTerms.some(unwanted => 
+        term.toLowerCase() === unwanted.toLowerCase()
+      )
+    );
+    
+    // Update localStorage with filtered results
+    if (filteredSearches.length !== searches.length) {
+      localStorage.setItem('recentSearches', JSON.stringify(filteredSearches));
+    }
+    
+    return filteredSearches;
   };
   
   const [recentSearches, setRecentSearches] = useState(getSavedSearches);
   
-  // Mock data with improved structure - focused only on people
-  const mockUsers = [
-    { 
-      id: 1, 
-      name: 'Omar Ahmed', 
-      username: '@omar', 
-      avatar: './hany.jpg', 
-      followers: 1240, 
-      following: 345, 
-      mutualFriends: 3,
-      bio: 'Software Developer | React Enthusiast | Photography Lover',
-      location: 'Cairo, Egypt'
-    },
-    { 
-      id: 2, 
-      name: 'Ahmed Abdelmoneim', 
-      username: '@ahmed', 
-      avatar: './hazem.jpg', 
-      followers: 890, 
-      following: 211, 
-      mutualFriends: 5,
-      bio: 'UX Designer | Coffee Addict',
-      location: 'Alexandria, Egypt'
-    },
-    { 
-      id: 3, 
-      name: 'Mohamed Ramdan', 
-      username: '@mohamed', 
-      avatar: './jinzo.jpg', 
-      followers: 2300, 
-      following: 178, 
-      mutualFriends: 1,
-      bio: 'Frontend Developer | UI/UX Designer',
-      location: 'Giza, Egypt'
-    },
-    { 
-      id: 4, 
-      name: 'Ahmed Moghazy', 
-      username: '@moghazy', 
-      avatar: './hazem.jpg', 
-      followers: 756, 
-      following: 290,
-      bio: 'Backend Developer | Node.js Expert',
-      location: 'Cairo, Egypt'
-    },
-    { 
-      id: 5, 
-      name: 'Mostafa Islam', 
-      username: '@mostafa', 
-      avatar: './postKhalid.jpg', 
-      followers: 1820, 
-      following: 432, 
-      mutualFriends: 7,
-      bio: 'Full Stack Developer | Tech Enthusiast',
-      location: 'Mansoura, Egypt'
-    },
-    { 
-      id: 6, 
-      name: 'Khalid Osama', 
-      username: '@khalid', 
-      avatar: './khalid.jpg', 
-      followers: 3450, 
-      following: 501, 
-      verified: true,
-      bio: 'Senior Software Engineer | React & Node.js',
-      location: 'Cairo, Egypt'
-    },
-  ];
-
   // Support keyboard navigation and shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -194,47 +141,36 @@ function Search() {
   }, []);
 
 useEffect(() => {
-  const cancelTokenSource = axios.CancelToken.source();
+  const cancelTokenSource = api.CancelToken ? api.CancelToken.source() : undefined;
   const token = localStorageService.getItem('token'); 
   if (searchQuery.trim() !== '') {
     setIsLoading(true);
     setSelectedResultIndex(-1);
-    console.log("search query is: ", searchQuery.trim())
     const timer = setTimeout(async () => {
       try {
-        const response = await axios.get(
-          `https://alr7la-backend-production.up.railway.app/users/users/`,
+        const response = await api.get(
+          '/users/users',
           {
             params: { name: searchQuery },
-            cancelToken: cancelTokenSource.token,
+            cancelToken: cancelTokenSource ? cancelTokenSource.token : undefined,
             headers: {
               'Authorization': `Bearer ${token}`,
               'Content-Type': 'application/json'
             }
           }
         );
-        
-        console.log('Search response data:', response.data);
-        console.log('Users data structure:', response.data.users ? response.data.users[0] : 'No users found');
-        setSearchResults(response.data.users);
-
+        setSearchResults(response.data.users || []);
       } catch (error) {
-        if (!axios.isCancel(error)) {
-          console.error('Search failed:', error);
+        if (!(api.isCancel ? api.isCancel(error) : false)) {
           setSearchResults([]);
-          // Handle unauthorized (401) errors:
-          if (error.response?.status === 401) {
-            // Redirect to login or refresh token
-          }
         }
       } finally {
         setIsLoading(false);
       }
     }, 400);
-
     return () => {
       clearTimeout(timer);
-      cancelTokenSource.cancel('Operation canceled due to new request');
+      if (cancelTokenSource) cancelTokenSource.cancel('Operation canceled due to new request');
     };
   } else {
     setSearchResults([]);
@@ -289,8 +225,8 @@ useEffect(() => {
   };
 
   const handleProfileClick = (userId) => {
-    // Find the user and save their full name to recent searches
-    const user = mockUsers.find(user => user.id === userId);
+    // Find the user from search results and save their name to recent searches
+    const user = searchResults.find(user => user.id === userId);
     if (user) {
       saveToRecentSearches(user.name);
     }
@@ -310,6 +246,17 @@ useEffect(() => {
   const handleClearAllRecentSearches = () => {
     setRecentSearches([]);
     localStorage.setItem('recentSearches', JSON.stringify([]));
+  };
+
+  // Utility function to remove specific terms from recent searches
+  const removeSpecificTerms = (termsToRemove) => {
+    const updatedSearches = recentSearches.filter(term => 
+      !termsToRemove.some(unwanted => 
+        term.toLowerCase() === unwanted.toLowerCase()
+      )
+    );
+    setRecentSearches(updatedSearches);
+    localStorage.setItem('recentSearches', JSON.stringify(updatedSearches));
   };
 
   return (

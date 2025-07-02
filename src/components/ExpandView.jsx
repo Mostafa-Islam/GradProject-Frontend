@@ -95,7 +95,7 @@ const ExpandView = ({
         return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
       case 'friends':
         return <PeopleIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
-      case 'only_me':
+      case 'only me':
         return <LockIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
       default:
         return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;

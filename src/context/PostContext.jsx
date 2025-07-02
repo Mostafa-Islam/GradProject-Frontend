@@ -6,12 +6,15 @@ import avatarHazem from '../assets/images/hazem.jpg';
 import postKhalid from '../assets/images/postKhalid.jpg';
 import postJinzo from '../assets/images/jinzo.jpg';
 import { feedService } from '../services/networkService';
+import { useUserContext } from './UserContext';
+import localStorageService from '../services/localStorageService';
 
-// Initial posts data
-const initialPosts = [
+// Initial posts data - will be updated with current user's profile picture
+const getInitialPosts = (currentUserAvatar) => [
   {
     id: '1',
     user: {
+      id: '1',
       name: 'Khalid Osama',
       avatar: avatarKhalid, 
     },
@@ -24,6 +27,7 @@ const initialPosts = [
   {
     id: '2',
     user: {
+      id: '2',
       name: 'Ahmed Hany',
       avatar: avatarHany,
     },
@@ -35,6 +39,7 @@ const initialPosts = [
   {
     id: '3',
     user: {
+      id: '3',
       name: 'Omar Ahmed',
       avatar: avatarHazem,
     },
@@ -46,6 +51,7 @@ const initialPosts = [
   {
     id: '4',
     user: {
+      id: '4',
       name: 'Mostafa Islam',
       avatar: avatarHany,
     },
@@ -57,8 +63,9 @@ const initialPosts = [
   {
     id: '5',
     user: {
+      id: localStorageService.getItem('id') || '5',
       name: 'Mohamed Hazem',
-      avatar: avatarHazem,
+      avatar: currentUserAvatar || avatarHazem,
     },
     time: new Date('2025-05-05T14:30:00'),
     contentType: 'text',
@@ -82,6 +89,7 @@ export const usePostContext = () => {
 
 // Provider component
 export const PostProvider = ({ children }) => {
+  const { profilePhoto } = useUserContext();
   const [allPosts, setAllPosts] = useState([]); // Store all fetched posts
   const [displayedPosts, setDisplayedPosts] = useState([]); // Store currently displayed posts
   const [loading, setLoading] = useState(true);
@@ -94,6 +102,15 @@ export const PostProvider = ({ children }) => {
     fetchPosts();
   }, []);
 
+  // Refresh posts when profile photo changes to update current user's posts
+  useEffect(() => {
+    if (profilePhoto) {
+      updateCurrentUserPostsAvatar(profilePhoto);
+      // Also refresh the feed to get updated posts from backend
+      fetchPosts();
+    }
+  }, [profilePhoto]);
+
   // Update displayed posts when current page changes
   useEffect(() => {
     const start = currentPage * POSTS_PER_PAGE;
@@ -104,39 +121,56 @@ export const PostProvider = ({ children }) => {
   const fetchPosts = async () => {
     try {
       setLoading(true);
-      const response = await feedService.getFeed();
-      console.log('Raw Feed API Response:', response);
-
-      if (!response.data?.data?.posts || !Array.isArray(response.data.data.posts)) {
-        console.error('Invalid response format:', response);
+      const userId = localStorageService.getItem('id');
+      const profilePhoto = localStorageService.getItem('profile_picture');
+      
+      console.log('Fetching posts for user:', userId);
+      console.log('Current user profile photo:', profilePhoto);
+      
+      // Use the enhanced feed endpoint that includes like status
+      const response = await feedService.getFeed(userId);
+      const data = response.data;
+      
+      if (!data.success || !data.data?.posts || !Array.isArray(data.data.posts)) {
+        console.error('Invalid response format:', data);
         // Fallback to initial posts if API response is invalid
         console.log('Falling back to initial posts');
-        setAllPosts(initialPosts);
-        setHasMore(initialPosts.length > POSTS_PER_PAGE);
+        const fallbackPosts = getInitialPosts(profilePhoto);
+        setAllPosts(fallbackPosts);
+        setHasMore(fallbackPosts.length > POSTS_PER_PAGE);
         setError('Using cached posts due to server error');
         return;
       }
 
       // Transform the API response to match the PostCard component's expected format
-      const transformedPosts = response.data.data.posts.map(post => {
-        // console.log('Processing post:', post);
+      const transformedPosts = data.data.posts.map(post => {
+        // Check if this post belongs to the current user
+        const isCurrentUserPost = post.user_id?.toString() === userId?.toString();
+        
         return {
           id: post.id.toString(),
+          user_id: post.user_id.toString(),
           user: {
             id: post.user_id.toString(),
-            name: post.user?.name || post.User?.name || 'User ' + post.user_id,
-            avatar: post.user?.profile_picture || post.User?.profile_picture || '/default-avatar.png'
+            name: post.User?.name || post.user?.name || 'User ' + post.user_id,
+            avatar: isCurrentUserPost ? (profilePhoto || '/default-avatar.png') : (post.User?.profile_picture || post.user?.profile_picture || '/default-avatar.png')
           },
           time: new Date(post.created_at),
-          contentType: post.images?.length > 0 ? 'image' : 'text',
-          contentSrc: post.images?.[0]?.image_url || '',
+          contentType: post.PostsImages?.length > 0 ? 'image' : 'text',
+          contentSrc: post.PostsImages?.map(img => img.img_url) || [],
           text: post.description || '',
+          description: post.description || '',
           isFirstPost: false,
           likes: post.number_of_likes || 0,
-          privacy: post.visibility === 'private' ? 'only_me' : (post.visibility || 'public'),
-          images: post.images?.map(img => ({
+          number_of_likes: post.number_of_likes || 0,
+          isLiked: post.isLiked || false,
+          commentCount: post.Comments?.length || 0,
+          privacy: post.visibility === 'private' ? 'only me' : (post.visibility || 'public'),
+          visibility: post.visibility,
+          images: (post.PostsImages || []).map(img => ({
             id: img.id,
-            url: img.image_url,
+            url: img.img_url,
+            image_url: img.img_url,
             createdAt: new Date(img.created_at)
           })) || [],
           createdAt: new Date(post.created_at),
@@ -153,8 +187,9 @@ export const PostProvider = ({ children }) => {
       console.error('Error fetching posts:', err);
       // Fallback to initial posts on error
       console.log('Falling back to initial posts due to error');
-      setAllPosts(initialPosts);
-      setHasMore(initialPosts.length > POSTS_PER_PAGE);
+      const fallbackPosts = getInitialPosts(profilePhoto);
+      setAllPosts(fallbackPosts);
+      setHasMore(fallbackPosts.length > POSTS_PER_PAGE);
       setError('Using cached posts due to server error');
     } finally {
       setLoading(false);
@@ -188,7 +223,7 @@ export const PostProvider = ({ children }) => {
         user: {
           id: newPost.user_id?.toString() || newPost.user?.id?.toString(),
           name: newPost.user?.name || 'Mohamed Hazem',
-          avatar: newPost.user?.avatar || '/default-avatar.png'
+          avatar: newPost.user?.avatar || profilePhoto || '/default-avatar.png'
         },
         time: new Date(newPost.created_at),
         contentType: newPost.images?.length > 0 ? 'image' : 'text',
@@ -198,6 +233,8 @@ export const PostProvider = ({ children }) => {
         isFirstPost: false,
         likes: newPost.number_of_likes || 0,
         number_of_likes: newPost.number_of_likes || 0,
+        isLiked: newPost.isLiked || false,
+        commentCount: newPost.Comments?.length || 0,
         privacy: newPost.visibility,
         visibility: newPost.visibility,
         images: (newPost.images || []).map(img => ({
@@ -284,6 +321,28 @@ export const PostProvider = ({ children }) => {
     setAllPosts(updatedPosts);
   };
 
+  // Update current user's posts avatar when profile photo changes
+  const updateCurrentUserPostsAvatar = (newProfilePhoto) => {
+    const currentUserId = localStorageService.getItem('id');
+    if (!currentUserId) return;
+
+    setAllPosts(prevPosts => 
+      prevPosts.map(post => {
+        // Check if this post belongs to the current user
+        if (post.user?.id === currentUserId || post.user_id === currentUserId) {
+          return {
+            ...post,
+            user: {
+              ...post.user,
+              avatar: newProfilePhoto
+            }
+          };
+        }
+        return post;
+      })
+    );
+  };
+
   // Value to be provided to consumers
   const value = {
     posts: displayedPosts,
@@ -310,4 +369,3 @@ export const PostProvider = ({ children }) => {
 };
 
 export default PostProvider;
-export {initialPosts};

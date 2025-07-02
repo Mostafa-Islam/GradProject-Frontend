@@ -415,7 +415,7 @@ function Profile() {
         text: post.description || '',
         isFirstPost: false,
         likes: post.number_of_likes || 0,
-        privacy: post.visibility === 'private' ? 'only_me' : (post.visibility || 'public'),
+        privacy: post.visibility === 'private' ? 'only me' : (post.visibility || 'public'),
         images: post.images?.map(img => ({
           id: img.id,
           url: img.image_url,

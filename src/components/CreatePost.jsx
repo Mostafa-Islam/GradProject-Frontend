@@ -98,7 +98,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
       const privacyMap = {
         public: 'public',
         private: 'private', // if supported
-        only_me: 'only me'
+        'only me': 'only me'
       };
       const backendVisibility = privacyMap[privacyLevel] || 'public';
       formData.append('visibility', backendVisibility);
@@ -257,7 +257,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
         return <PublicIcon fontSize="small" />;
       case 'private':
         return <PeopleIcon fontSize="small" />;
-      case 'only_me':
+      case 'only me':
         return <LockIcon fontSize="small" />;
       default:
         return <PublicIcon fontSize="small" />;
@@ -271,7 +271,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
         return 'Public';
       case 'private':
         return 'private';
-      case 'only_me':
+      case 'only me':
         return 'Only me';
       default:
         return 'Public';
@@ -443,8 +443,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                   <ListItemText>Friends</ListItemText>
                 </MenuItem>
                 <MenuItem
-                  selected={privacyLevel === 'only_me'}
-                  onClick={() => handlePrivacySelect('only_me')}
+                  selected={privacyLevel === 'only me'}
+                  onClick={() => handlePrivacySelect('only me')}
                 >
                   <ListItemIcon>
                     <LockIcon fontSize="small" />

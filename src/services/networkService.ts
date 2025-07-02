@@ -54,8 +54,8 @@ export const postService = {
     createPost: (formData: FormData) =>
         api.post('/posts/create-post', formData),
 
-    updatePost: (postId: string, content: string, visibility: string) =>
-        api.put(`/posts/update-post/${postId}`, { content, visibility }),
+    updatePost: (postId: string, description: string, visibility: string) =>
+        api.put(`/posts/update-post/${postId}`, { description, visibility }),
 
     deletePost: (postId: string) =>
         api.delete(`/posts/delete-post/${postId}`),
@@ -127,8 +127,8 @@ export const tripService = {
 
 // Feed Services
 export const feedService = {
-    getFeed: () =>
-        api.get('/feed'),
+    getFeed: (userId: string) =>
+        api.get(`/feed/${userId}`),
 
     recordInteraction: (postId: string, interactionType: string) =>
         api.post('/feed/interactions', { postId, interactionType }),
@@ -193,3 +193,5 @@ export const visaService = {
     getVisaRequirements: (source: string, destination: string) =>
         api.get(`/visa/${source}/${destination}`),
 };
+
+export { api };

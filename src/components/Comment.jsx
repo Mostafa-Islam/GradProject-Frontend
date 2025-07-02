@@ -9,9 +9,11 @@ import FavoriteIcon from '@mui/icons-material/Favorite';
 import SendIcon from '@mui/icons-material/Send';
 import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
 import CloseIcon from '@mui/icons-material/Close';
-import userAvatar from '../assets/images/khalid.jpg';
 import EmojiPicker from 'emoji-picker-react';
 import { useTheme } from '@mui/material/styles';
+import { useNavigate } from 'react-router-dom';
+import { useUserContext } from '../context/UserContext';
+import localStorageService from '../services/localStorageService';
 
 // Helper
 function timeAgo(date) {
@@ -42,6 +44,7 @@ function ReplyItem({
 }) {
   const [emojiAnchorEl, setEmojiAnchorEl] = useState(null);
   const replyInputRef = useRef(null);
+  const navigate = useNavigate();
 
   const handleEmojiClick = (event) => setEmojiAnchorEl(event.currentTarget);
   const handleEmojiClose = () => setEmojiAnchorEl(null);
@@ -74,13 +77,27 @@ function ReplyItem({
     }}>
       <ListItem alignItems="flex-start" sx={{ p: 0, mb: 1 }}>
         <ListItemAvatar sx={{ minWidth: 36 }}>
-          <Avatar alt={reply.user} src={reply.avatar} sx={{ width: 28, height: 28 }} />
+          <Avatar 
+            alt={reply.user} 
+            src={reply.avatar} 
+            sx={{ width: 28, height: 28, cursor: 'pointer' }}
+            onClick={() => navigate(`/profile/${reply.userId || reply.user}`)}
+          />
         </ListItemAvatar>
         <ListItemText
           primary={
             <Box display="flex" justifyContent="space-between" alignItems="center">
               <Box display="flex" alignItems="center">
-                <Typography variant="subtitle2" sx={{ fontSize: 13, fontWeight: 600 }}>
+                <Typography 
+                  variant="subtitle2" 
+                  sx={{ 
+                    fontSize: 13, 
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    '&:hover': { textDecoration: 'underline' }
+                  }}
+                  onClick={() => navigate(`/profile/${reply.userId || reply.user}`)}
+                >
                   {reply.user}
                 </Typography>
                 {parentUsername && (
@@ -246,9 +263,12 @@ export default function CommentSection({
   likedComments: externalLikedComments,
   onLikedCommentsChange,
   likedReplies: externalLikedReplies,
-  onLikedRepliesChange
+  onLikedRepliesChange,
+  onSubmitComment
 }) {
   const theme = useTheme();
+  const navigate = useNavigate();
+  const { profilePhoto } = useUserContext();
 
   // Comments control
   const [localComments, setLocalComments] = useState([]);
@@ -297,10 +317,17 @@ export default function CommentSection({
 
   const submitComment = () => {
     if (comment.trim() === '') return;
+    if (onSubmitComment) {
+      onSubmitComment(comment.trim());
+      setComment('');
+      return;
+    }
+    const currentUserId = localStorageService.getItem('id');
     const newComment = {
       id: Date.now(),
       user: 'You',
-      avatar: userAvatar,
+      userId: currentUserId,
+      avatar: profilePhoto,
       text: comment.trim(),
       time: new Date().toISOString(),
       replies: [],
@@ -452,10 +479,12 @@ export default function CommentSection({
 
   const submitReply = (parentId) => {
     if (replyText.trim() === '') return;
+    const currentUserId = localStorageService.getItem('id');
     const newReply = {
       id: Date.now(),
       user: 'You',
-      avatar: userAvatar,
+      userId: currentUserId,
+      avatar: profilePhoto,
       text: replyText.trim(),
       time: new Date().toISOString(),
       parentId: parentId,
@@ -484,10 +513,12 @@ export default function CommentSection({
       }
     }
     if (!parentCommentId) return;
+    const currentUserId = localStorageService.getItem('id');
     const newReply = {
       id: Date.now(),
       user: 'You',
-      avatar: userAvatar,
+      userId: currentUserId,
+      avatar: profilePhoto,
       text: replyToReplyText.trim(),
       time: new Date().toISOString(),
       parentId: parentReplyId,
@@ -529,7 +560,8 @@ export default function CommentSection({
           </Typography>
         ) : (
           <List dense sx={{ py: 0 }}>
-            {comments.map(({ id, user, avatar, text, time, replies, likeCount = 0 }) => {
+            {comments.map((comment) => {
+              const { id, user, userId, avatar, text, time, replies, likeCount = 0 } = comment;
               const shouldShowReplies = expandedReplies[id] || false;
               return (
                 <Box key={id} component="div" sx={{
@@ -539,12 +571,31 @@ export default function CommentSection({
                 }}>
                   <ListItem alignItems="flex-start" sx={{ alignItems: 'flex-start', p: '4px 0' }}>
                     <ListItemAvatar sx={{ minWidth: 40 }}>
-                      <Avatar alt={user} src={avatar} sx={{ width: 32, height: 32 }} />
+                      <Avatar 
+                        alt={user} 
+                        src={avatar} 
+                        sx={{ 
+                          width: 32, 
+                          height: 32, 
+                          cursor: 'pointer',
+                          '&:hover': { opacity: 0.8 }
+                        }}
+                        onClick={() => navigate(`/profile/${userId || user}`)}
+                      />
                     </ListItemAvatar>
                     <ListItemText
                       primary={
                         <Box display="flex" alignItems="center">
-                          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: isDarkMode ? '#fff' : '#1c1e21' }}>
+                          <Typography 
+                            variant="subtitle2" 
+                            sx={{ 
+                              fontWeight: 700, 
+                              color: isDarkMode ? '#fff' : '#1c1e21',
+                              cursor: 'pointer',
+                              '&:hover': { textDecoration: 'underline' }
+                            }}
+                            onClick={() => navigate(`/profile/${userId || user}`)}
+                          >
                             {user}
                           </Typography>
                           <Typography variant="caption" color="text.secondary" sx={{ fontSize: 13, ml: 2 }}>
@@ -724,7 +775,7 @@ export default function CommentSection({
         backgroundColor: isDarkMode ? '#242526' : '#fff'
       }}>
         <Avatar
-          src={userAvatar}
+          src={profilePhoto}
           alt="Your Avatar"
           sx={{
             width: 32,

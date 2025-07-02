@@ -18,6 +18,15 @@ import {
   MenuItem,
   ListItemIcon,
   ListItemText,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  FormControl,
+  InputLabel,
+  Select,
+  Button,
 } from '@mui/material';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import FavoriteIcon from '@mui/icons-material/Favorite';
@@ -32,6 +41,9 @@ import PublicIcon from '@mui/icons-material/Public';
 import PeopleIcon from '@mui/icons-material/People';
 import LockIcon from '@mui/icons-material/Lock';
 import LinkIcon from '@mui/icons-material/Link';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '@mui/material/styles';
 import { usePostContext } from '../context/PostContext';
@@ -41,6 +53,9 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import CommentSection from './Comment';
 import ExpandView from './ExpandView';
+import { commentService, postService } from '../services/networkService';
+import { useNavigate } from 'react-router-dom';
+import localStorageService from '../services/localStorageService';
 
 // Leaflet icon configuration
 delete L.Icon.Default.prototype._getIconUrl;
@@ -58,13 +73,14 @@ function PostCard({ post, onPostUpdated }) {
   const { user, time, contentType, contentSrc, isFirstPost } = post;
   const { updatePost } = usePostContext();
   const { savedPosts, addSavedPost, removeSavedPost } = useSavedPostContext();
+  const navigate = useNavigate();
 
   const [text, setText] = useState(post.text || '');
   const [privacy, setPrivacy] = useState(post.privacy || 'public');
   const [location, setLocation] = useState(post.location);
 
-  const [liked, setLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(post.likes || 0);
+  const [liked, setLiked] = useState(!!post.isLiked);
+  const [likeCount, setLikeCount] = useState(post.number_of_likes || post.likes || 0);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentCount, setCommentCount] = useState(post.commentCount || 0);
   const [expandedView, setExpandedView] = useState(false);
@@ -87,10 +103,38 @@ function PostCard({ post, onPostUpdated }) {
   const [shareSnackbar, setShareSnackbar] = useState(false);
   const [shareMessage, setShareMessage] = useState('');
 
+  // Edit/Delete functionality states
+  const [moreMenuAnchor, setMoreMenuAnchor] = useState(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editText, setEditText] = useState('');
+  const [editPrivacy, setEditPrivacy] = useState('public');
+  const [isEditing, setIsEditing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
   const carouselRef = useRef(null);
 
   const hasMedia = contentType === 'image' || contentType === 'video';
   const hasMultipleMedia = hasMedia && Array.isArray(contentSrc) && contentSrc.length > 1;
+
+  // Get current user from localStorage
+  const currentUserId = localStorageService.getItem('id');
+  
+  // Convert both IDs to strings for comparison to handle different data types
+  const currentUserIdStr = currentUserId?.toString();
+  const postUserIdStr = user?.id?.toString();
+  const isCurrentUserPost = currentUserIdStr && postUserIdStr && currentUserIdStr === postUserIdStr;
+  
+  // Debug logging
+  console.log('Post Debug Info:', {
+    currentUserId,
+    currentUserIdStr,
+    postUserId: user?.id,
+    postUserIdStr,
+    isCurrentUserPost,
+    user: user,
+    post: post
+  });
 
   const getCurrentMedia = () => {
     if (!hasMedia) return null;
@@ -113,7 +157,9 @@ function PostCard({ post, onPostUpdated }) {
     setPrivacy(post.privacy || 'public');
     setLocation(post.location);
     setCommentCount(post.commentCount || 0);
-  }, [post]);
+    setLiked(!!post.isLiked);
+    setLikeCount(post.number_of_likes || post.likes || 0);
+  }, [post, post.isLiked, post.number_of_likes, post.likes]);
 
   useEffect(() => {
     if (savedPosts) {
@@ -124,6 +170,32 @@ function PostCard({ post, onPostUpdated }) {
       setIsSaved(isPostSaved);
     }
   }, [savedPosts, postWithId.id, postWithId.contentSrc, postWithId.time]);
+
+  useEffect(() => {
+    // Fetch comments from backend when post loads
+    async function fetchComments() {
+      setIsLoadingComments(true);
+      try {
+        const res = await commentService.getComments(postWithId.id);
+        const backendComments = res.data?.data?.comments || [];
+        setComments(backendComments.map(c => ({
+          id: c.id,
+          user: c.User?.name || c.user?.name || 'User',
+          userId: c.User?.id || c.user?.id || c.user_id,
+          avatar: c.User?.profile_picture || c.user?.profile_picture || '',
+          text: c.description,
+          time: c.created_at,
+          replies: [], // If you have replies, map them here
+          likeCount: 0 // If you have likes, map them here
+        })));
+      } catch (err) {
+        setComments([]);
+      } finally {
+        setIsLoadingComments(false);
+      }
+    }
+    fetchComments();
+  }, [postWithId.id]);
 
   // Handle comment changes
   const handleCommentsChange = (newComments) => {
@@ -148,7 +220,7 @@ function PostCard({ post, onPostUpdated }) {
         return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
       case 'private':
         return <PeopleIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
-      case 'only_me':
+      case 'only me':
         return <LockIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
       default:
         return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
@@ -202,10 +274,16 @@ function PostCard({ post, onPostUpdated }) {
     return 'just now';
   }
 
-  const handleLike = () => {
-    const newLiked = !liked;
-    setLiked(newLiked);
-    setLikeCount(prevCount => newLiked ? prevCount + 1 : Math.max(0, prevCount - 1));
+  const handleLike = async () => {
+    try {
+      const res = await postService.toggleLike(postWithId.id);
+      if (typeof res.data.liked === 'boolean') {
+        setLiked(res.data.liked);
+        setLikeCount(prevCount => res.data.liked ? prevCount + 1 : Math.max(0, prevCount - 1));
+      }
+    } catch (err) {
+      // Optionally show an error message
+    }
   };
 
   const handleExpandClick = () => {
@@ -273,6 +351,77 @@ function PostCard({ post, onPostUpdated }) {
 
     window.open(shareUrl, '_blank', 'width=600,height=400');
     handleShareClose();
+  };
+
+  // Edit/Delete handlers
+  const handleMoreMenuClick = (event) => {
+    setMoreMenuAnchor(event.currentTarget);
+  };
+
+  const handleMoreMenuClose = () => {
+    setMoreMenuAnchor(null);
+  };
+
+  const handleEditClick = () => {
+    setEditText(text);
+    setEditPrivacy(privacy);
+    setEditDialogOpen(true);
+    setMoreMenuAnchor(null);
+  };
+
+  const handleDeleteClick = () => {
+    setDeleteConfirmOpen(true);
+    setMoreMenuAnchor(null);
+  };
+
+  const handleEditSubmit = async () => {
+    if (!editText.trim()) return;
+    
+    setIsEditing(true);
+    try {
+      await postService.updatePost(postWithId.id, editText.trim(), editPrivacy);
+      setText(editText.trim());
+      setPrivacy(editPrivacy);
+      setEditDialogOpen(false);
+      
+      // Show success message
+      setShareSnackbar(true);
+      setShareMessage('Post updated successfully!');
+      
+      // Call the callback if provided
+      if (onPostUpdated) {
+        onPostUpdated();
+      }
+    } catch (error) {
+      console.error('Error updating post:', error);
+      setShareSnackbar(true);
+      setShareMessage('Failed to update post. Please try again.');
+    } finally {
+      setIsEditing(false);
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    setIsDeleting(true);
+    try {
+      await postService.deletePost(postWithId.id);
+      setDeleteConfirmOpen(false);
+      
+      // Show success message
+      setShareSnackbar(true);
+      setShareMessage('Post deleted successfully!');
+      
+      // Call the callback if provided
+      if (onPostUpdated) {
+        onPostUpdated();
+      }
+    } catch (error) {
+      console.error('Error deleting post:', error);
+      setShareSnackbar(true);
+      setShareMessage('Failed to delete post. Please try again.');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const renderText = (fullText) => {
@@ -483,6 +632,27 @@ function PostCard({ post, onPostUpdated }) {
     );
   };
 
+  // Pass a submit handler to CommentSection that posts to backend
+  const handleSubmitComment = async (commentText) => {
+    if (!commentText.trim()) return;
+    try {
+      const res = await commentService.createComment(postWithId.id, commentText.trim());
+      const c = res.data?.data;
+      const newComment = {
+        id: c.id,
+        user: c.User?.name || c.user?.name || 'User',
+        avatar: c.User?.profile_picture || c.user?.profile_picture || '',
+        text: c.description,
+        time: c.created_at,
+        replies: [],
+        likeCount: 0
+      };
+      setComments(prev => [newComment, ...prev]);
+    } catch (err) {
+      // Optionally show error
+    }
+  };
+
   return (
     <>
       <Card sx={{
@@ -504,14 +674,22 @@ function PostCard({ post, onPostUpdated }) {
       }}>
         <Box display="flex" alignItems="center" justifyContent="space-between" px={2} pt={2}>
           <Box display="flex" alignItems="center">
-            <ListItemAvatar>
+            <ListItemAvatar sx={{ minWidth: 0 }}>
               <Avatar
                 src={user.avatar}
                 alt={user.name}
-                sx={{ width: 40, height: 40 }}
+                sx={{ width: 40, height: 40, cursor: 'pointer' }}
+                onClick={() => user?.id && navigate(`/profile/${user.id}`)}
               />
             </ListItemAvatar>
-            <Typography fontWeight="bold" variant="subtitle1" ml={2} color={isDarkMode ? '#fff' : '#1c1e21'}>
+            <Typography
+              fontWeight="bold"
+              variant="subtitle1"
+              ml={1}
+              color={isDarkMode ? '#fff' : '#1c1e21'}
+              sx={{ cursor: 'pointer' }}
+              onClick={() => user?.id && navigate(`/profile/${user.id}`)}
+            >
               {user.name}
             </Typography>
           </Box>
@@ -520,6 +698,21 @@ function PostCard({ post, onPostUpdated }) {
             <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'} ml={1}>
               {timeAgo(time)}
             </Typography>
+            {isCurrentUserPost && (
+              <IconButton
+                size="small"
+                onClick={handleMoreMenuClick}
+                sx={{
+                  ml: 1,
+                  color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b',
+                  '&:hover': {
+                    bgcolor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)'
+                  }
+                }}
+              >
+                <MoreVertIcon fontSize="small" />
+              </IconButton>
+            )}
           </Box>
         </Box>
 
@@ -652,6 +845,122 @@ function PostCard({ post, onPostUpdated }) {
         </MenuItem>
       </Menu>
 
+      {/* More Options Menu */}
+      <Menu
+        anchorEl={moreMenuAnchor}
+        open={Boolean(moreMenuAnchor)}
+        onClose={handleMoreMenuClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+      >
+        <MenuItem onClick={handleEditClick}>
+          <ListItemIcon>
+            <EditIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>Edit Post</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={handleDeleteClick} sx={{ color: '#e41e3f' }}>
+          <ListItemIcon>
+            <DeleteIcon fontSize="small" sx={{ color: '#e41e3f' }} />
+          </ListItemIcon>
+          <ListItemText>Delete Post</ListItemText>
+        </MenuItem>
+      </Menu>
+
+      {/* Edit Post Dialog */}
+      <Dialog
+        open={editDialogOpen}
+        onClose={() => setEditDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Edit Post</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            margin="dense"
+            label="Post content"
+            type="text"
+            fullWidth
+            multiline
+            rows={4}
+            variant="outlined"
+            value={editText}
+            onChange={(e) => setEditText(e.target.value)}
+            sx={{ mb: 2 }}
+          />
+          <FormControl fullWidth>
+            <InputLabel>Privacy</InputLabel>
+            <Select
+              value={editPrivacy}
+              label="Privacy"
+              onChange={(e) => setEditPrivacy(e.target.value)}
+            >
+              <MenuItem value="public">
+                <Box display="flex" alignItems="center">
+                  <PublicIcon fontSize="small" sx={{ mr: 1 }} />
+                  Public
+                </Box>
+              </MenuItem>
+              <MenuItem value="private">
+                <Box display="flex" alignItems="center">
+                  <PeopleIcon fontSize="small" sx={{ mr: 1 }} />
+                  Friends
+                </Box>
+              </MenuItem>
+              <MenuItem value="only me">
+                <Box display="flex" alignItems="center">
+                  <LockIcon fontSize="small" sx={{ mr: 1 }} />
+                  Only me
+                </Box>
+              </MenuItem>
+            </Select>
+          </FormControl>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEditDialogOpen(false)}>Cancel</Button>
+          <Button 
+            onClick={handleEditSubmit} 
+            variant="contained" 
+            disabled={isEditing || !editText.trim()}
+          >
+            {isEditing ? 'Updating...' : 'Update Post'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Delete Post</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete this post? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteConfirmOpen(false)}>Cancel</Button>
+          <Button 
+            onClick={handleDeleteConfirm} 
+            variant="contained" 
+            color="error"
+            disabled={isDeleting}
+          >
+            {isDeleting ? 'Deleting...' : 'Delete Post'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       {/* Share Snackbar */}
       <Snackbar
         open={shareSnackbar}
@@ -678,6 +987,7 @@ function PostCard({ post, onPostUpdated }) {
         onCommentCountChange={setCommentCount}
         comments={comments}
         onCommentsChange={handleCommentsChange}
+        onSubmitComment={handleSubmitComment}
         // NEW: Like synchronization props
         likedComments={likedComments}
         onLikedCommentsChange={handleLikedCommentsChange}

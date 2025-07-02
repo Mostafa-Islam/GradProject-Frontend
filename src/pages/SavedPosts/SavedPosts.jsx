@@ -52,7 +52,7 @@ function SavedPosts() {
         return <PublicIcon fontSize="small" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.6)' : 'text.secondary' }} />;
       case 'friends':
         return <PeopleIcon fontSize="small" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.6)' : 'text.secondary' }} />;
-      case 'only_me':
+      case 'only me':
         return <LockIcon fontSize="small" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.6)' : 'text.secondary' }} />;
       default:
         return <PublicIcon fontSize="small" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.6)' : 'text.secondary' }} />;
@@ -609,7 +609,7 @@ function SavedPosts() {
                   >
                     {selectedPost.privacy === 'public' ? 'Public' : 
                      selectedPost.privacy === 'friends' ? 'Friends only' : 
-                     selectedPost.privacy === 'only_me' ? 'Only me' : 'Public'}
+                     selectedPost.privacy === 'only me' ? 'Only me' : 'Public'}
                   </Typography>
                 </Box>
               </Box>

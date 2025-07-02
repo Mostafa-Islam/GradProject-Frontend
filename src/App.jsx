@@ -21,11 +21,11 @@ import MyTrips from './pages/MyTrips/MyTrips.jsx';
 
 function App() {
   return (
-    <PostProvider>
-      <BlockedUsersProvider>
-        <ThemeProvider>
-          <NotificationProvider>
-            <UserProvider>
+    <UserProvider>
+      <PostProvider>
+        <BlockedUsersProvider>
+          <ThemeProvider>
+            <NotificationProvider>
               <SavedPostProvider>
                 <Router>
                   <ResponsiveAppBar />
@@ -98,11 +98,11 @@ function App() {
                   </Routes>
                 </Router>
               </SavedPostProvider>
-            </UserProvider>
-          </NotificationProvider>
-        </ThemeProvider>
-      </BlockedUsersProvider>
-    </PostProvider>
+            </NotificationProvider>
+          </ThemeProvider>
+        </BlockedUsersProvider>
+      </PostProvider>
+    </UserProvider>
   );
 }
 
