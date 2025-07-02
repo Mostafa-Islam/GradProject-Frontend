@@ -70,7 +70,7 @@ function Feed() {
               bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
             }}
           >
-            <Box sx={{ mt: 8 }}>
+            <Box sx={{ mt: 2 }}>
               {visiblePosts.map((post, idx) => (
                 <PostCard key={post.id} post={post} />
               ))}

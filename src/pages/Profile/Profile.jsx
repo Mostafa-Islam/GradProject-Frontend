@@ -477,7 +477,7 @@ function Profile() {
 
       case 2: // Visited Countries
         return (
-          <Box>
+          <Box sx={{ maxWidth: 600, margin: 'auto', width: '100%' }}>
             {loading ? (
               <Box display="flex" justifyContent="center" alignItems="center" minHeight="200px">
                 <CircularProgress />
@@ -642,6 +642,9 @@ function Profile() {
               <Paper
                 elevation={1}
                 sx={{
+                  maxWidth: 600,
+                  margin: 'auto',
+                  width: '100%',
                   px: { xs: 1, sm: 1.5 },
                   py: 0.75,
                   mb: 2,
@@ -649,8 +652,7 @@ function Profile() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  background: '#fff',
-                  bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
+                  bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff'
                 }}
               >
                 <Box sx={{
