@@ -435,7 +435,7 @@ function Profile() {
         setError('No user ID found');
         return;
       }
-      const response = await postService.getUserPosts(userId);
+      const response = await postService.getUserPosts(userId, { limit: 1000 });
       // Correctly extract posts array from API response
       const postsData = Array.isArray(response.data.data) ? response.data.data : [];
       // Create an array of transformed posts
@@ -444,8 +444,9 @@ function Profile() {
         const imagesArr = post.images || post.PostsImages || [];
         return {
           id: post.id?.toString(),
+          user_id: post.user_id,
           user: {
-            id: post.user_id?.toString(),
+            id: (post.user?.id || post.User?.id || post.user_id)?.toString(),
             name: post.user?.name || post.User?.name || 'User ' + post.user_id,
             avatar: post.user?.profile_picture || post.User?.profile_picture || '/default-avatar.png'
           },

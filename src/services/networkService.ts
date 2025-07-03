@@ -60,7 +60,7 @@ export const commentService = {
 // Posts Services
 export const postService = {
     createPost: (formData: FormData) =>
-        api.post('/posts/create-post', formData),
+        uploadApi.post('/posts/create-post', formData),
 
     updatePost: (postId: string, description: string, visibility: string) =>
         api.put(`/posts/update-post/${postId}`, { description, visibility }),

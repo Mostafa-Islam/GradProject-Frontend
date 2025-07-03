@@ -131,15 +131,12 @@ function PostCard({ post, onPostUpdated }) {
   
   // More robust comparison that handles different data types
   const isCurrentUserPost = currentUserId && (
-    // String comparisons
     (postUserIdStr && currentUserIdStr === postUserIdStr) ||
     (postUserIdFromPostStr && currentUserIdStr === postUserIdFromPostStr) ||
     (post.user_id && currentUserIdStr === post.user_id.toString()) ||
     (post.user?.id && currentUserIdStr === post.user.id.toString()) ||
-    // Number comparisons
     (post.user_id && currentUserId === post.user_id) ||
     (post.user?.id && currentUserId === post.user.id) ||
-    // Direct comparisons
     (post.user_id && currentUserId == post.user_id) ||
     (post.user?.id && currentUserId == post.user.id)
   );
@@ -449,18 +446,15 @@ function PostCard({ post, onPostUpdated }) {
     });
     setIsDeleting(true);
     try {
-      // Try with the original post ID first
-      const postIdToDelete = post.id || postWithId.id;
-      console.log('Using post ID for deletion:', postIdToDelete);
-      
+      // Always send post ID as a number
+      const postIdToDelete = Number(post.id || postWithId.id);
+      console.log('Using post ID for deletion:', postIdToDelete, typeof postIdToDelete);
       const response = await postService.deletePost(postIdToDelete);
       console.log('Delete success:', response);
       setDeleteConfirmOpen(false);
-      
       // Show success message
       setShareSnackbar(true);
       setShareMessage('Post deleted successfully!');
-      
       // Call the callback if provided
       if (onPostUpdated) {
         onPostUpdated();

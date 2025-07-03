@@ -22,6 +22,10 @@ export const UserProvider = ({ children }) => {
     const savedCoverPhoto = localStorageService.getItem('cover_photo');
     return savedCoverPhoto || postKhalid;
   });
+  const [userName, setUserName] = useState(() => {
+    const userData = localStorageService.getItem('userData');
+    return userData?.name || localStorageService.getItem('name') || 'User';
+  });
 
   // Persist profile photo changes to localStorage
   useEffect(() => {
@@ -55,6 +59,13 @@ export const UserProvider = ({ children }) => {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [profilePhoto, coverPhoto]);
 
+  useEffect(() => {
+    const userData = localStorageService.getItem('userData');
+    if (userData?.name && userData.name !== userName) {
+      setUserName(userData.name);
+    }
+  }, []);
+
   const updateProfilePhoto = (newPhoto) => {
     setProfilePhoto(newPhoto);
   };
@@ -67,8 +78,10 @@ export const UserProvider = ({ children }) => {
     profilePhoto,
     coverPhoto,
     updateProfilePhoto,
-    updateCoverPhoto
-  }), [profilePhoto, coverPhoto]);
+    updateCoverPhoto,
+    userName,
+    setUserName
+  }), [profilePhoto, coverPhoto, userName]);
 
   return (
     <UserContext.Provider value={value}>

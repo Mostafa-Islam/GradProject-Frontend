@@ -33,11 +33,9 @@ import localStorageService from '../services/localStorageService';
 
 const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
   const theme = useTheme();
-  const { profilePhoto } = useUserContext();
+  const { profilePhoto, userName } = useUserContext();
   // For debugging
   console.log('userData in CreatePost:', userData);
-  const userName = "Ahmed Hany";
-  //const userName = userData?.name || userData?.username || userData?.fullName || localStorageService.getItem('username') || localStorageService.getItem('name') || 'User';
   const [postText, setPostText] = useState('');
   const [selectedMedia, setSelectedMedia] = useState([]);
   const [mediaPreview, setMediaPreview] = useState([]);
