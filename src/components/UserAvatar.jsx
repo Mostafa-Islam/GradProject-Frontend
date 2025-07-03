@@ -1,21 +1,52 @@
-import React, { useRef } from 'react';
-import { Avatar, IconButton, Box } from '@mui/material';
+import React, { useRef, useState } from 'react';
+import { Avatar, IconButton, Box, Backdrop, Dialog, DialogContent, Typography, CircularProgress } from '@mui/material';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import { useUserContext } from '../context/UserContext';
+import { uploadService } from '../services/networkService';
+import localStorageService from '../services/localStorageService';
 
-const UserAvatar = ({ size = 32, sx = {}, allowChange = false }) => {
+const UserAvatar = ({ size = 32, sx = {}, allowChange = false, onUploadStart, onUploadSuccess, onUploadEnd }) => {
   const { profilePhoto, updateProfilePhoto } = useUserContext();
   const fileInputRef = useRef(null);
 
-  const handleFileChange = (event) => {
+  const handleFileChange = async (event) => {
     const file = event.target.files[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const newAvatar = reader.result;
-        updateProfilePhoto(newAvatar);
-      };
-      reader.readAsDataURL(file);
+      onUploadStart?.('Uploading profile picture...');
+      
+      try {
+        // Upload the file to the backend
+        const response = await uploadService.uploadProfilePicture(file);
+        
+        if (response.data.success) {
+          // Update the profile photo with the URL from the backend
+          const profilePictureUrl = response.data.data?.profile_picture;
+          if (profilePictureUrl) {
+            updateProfilePhoto(profilePictureUrl);
+            
+            // Also update user data in localStorage if it exists
+            const currentUserData = localStorageService.getItem('userData');
+            if (currentUserData) {
+              const updatedUserData = {
+                ...currentUserData,
+                profile_picture: profilePictureUrl
+              };
+              localStorageService.setItem('userData', updatedUserData);
+            }
+            
+            // Show success message
+            onUploadSuccess?.('Profile picture updated successfully!');
+          } else {
+            console.error('Failed to upload profile picture: No URL in response');
+          }
+        } else {
+          console.error('Failed to upload profile picture:', response.data.message);
+        }
+      } catch (error) {
+        console.error('Error uploading profile picture:', error);
+      } finally {
+        onUploadEnd?.();
+      }
     }
   };
 

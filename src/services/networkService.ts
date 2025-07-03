@@ -11,10 +11,18 @@ const api: AxiosInstance = axios.create({
     },
 });
 
-// Add interceptors
+// Create a separate instance for file uploads
+const uploadApi: AxiosInstance = axios.create({
+    baseURL: BASE_URL,
+});
+
+// Add interceptors to main api
 api.interceptors.request.use(authInterceptor);
 api.interceptors.request.use(requestLogger);
 api.interceptors.response.use(responseLogger, errorLogger);
+
+// Add auth interceptor to upload api
+uploadApi.interceptors.request.use(authInterceptor);
 
 // Auth Services
 export const authService = {
@@ -178,13 +186,17 @@ export const uploadService = {
     uploadProfilePicture: (file: File) => {
         const formData = new FormData();
         formData.append('file', file);
-        return api.post('/upload/profilePicture', formData);
+        console.log('Uploading profile picture:', file.name, file.size, file.type);
+        console.log('FormData entries:', Array.from(formData.entries()));
+        return uploadApi.post('/upload/profilePicture', formData);
     },
 
     uploadWallpaper: (file: File) => {
         const formData = new FormData();
         formData.append('file', file);
-        return api.post('/upload/wallpaper', formData);
+        console.log('Uploading wallpaper:', file.name, file.size, file.type);
+        console.log('FormData entries:', Array.from(formData.entries()));
+        return uploadApi.post('/upload/wallpaper', formData);
     },
 };
 

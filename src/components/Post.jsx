@@ -44,6 +44,8 @@ import LinkIcon from '@mui/icons-material/Link';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
+import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '@mui/material/styles';
 import { usePostContext } from '../context/PostContext';
@@ -114,8 +116,10 @@ function PostCard({ post, onPostUpdated }) {
 
   const carouselRef = useRef(null);
 
-  const hasMedia = contentType === 'image' || contentType === 'video';
-  const hasMultipleMedia = hasMedia && Array.isArray(contentSrc) && contentSrc.length > 1;
+  // Handle both old format (contentSrc) and new format (images array)
+  const images = post.images || [];
+  const hasMedia = contentType === 'image' || contentType === 'video' || images.length > 0;
+  const hasMultipleMedia = hasMedia && (Array.isArray(contentSrc) ? contentSrc.length > 1 : images.length > 1);
 
   // Get current user from localStorage
   const currentUserId = localStorageService.getItem('id');
@@ -123,21 +127,50 @@ function PostCard({ post, onPostUpdated }) {
   // Convert both IDs to strings for comparison to handle different data types
   const currentUserIdStr = currentUserId?.toString();
   const postUserIdStr = user?.id?.toString();
-  const isCurrentUserPost = currentUserIdStr && postUserIdStr && currentUserIdStr === postUserIdStr;
+  const postUserIdFromPostStr = post.user?.id?.toString();
   
-  // Debug logging
-  console.log('Post Debug Info:', {
-    currentUserId,
-    currentUserIdStr,
-    postUserId: user?.id,
-    postUserIdStr,
-    isCurrentUserPost,
-    user: user,
-    post: post
-  });
+  // More robust comparison that handles different data types
+  const isCurrentUserPost = currentUserId && (
+    // String comparisons
+    (postUserIdStr && currentUserIdStr === postUserIdStr) ||
+    (postUserIdFromPostStr && currentUserIdStr === postUserIdFromPostStr) ||
+    (post.user_id && currentUserIdStr === post.user_id.toString()) ||
+    (post.user?.id && currentUserIdStr === post.user.id.toString()) ||
+    // Number comparisons
+    (post.user_id && currentUserId === post.user_id) ||
+    (post.user?.id && currentUserId === post.user.id) ||
+    // Direct comparisons
+    (post.user_id && currentUserId == post.user_id) ||
+    (post.user?.id && currentUserId == post.user.id)
+  );
+  
+  // Debug only for the first post to avoid spam
+  if (post.id && !window.debugLogged) {
+    console.log('User ID Debug for post', post.id, ':', {
+      currentUserId,
+      currentUserIdStr,
+      postUserId: user?.id,
+      postUserIdStr,
+      postUserIdFromPost: post.user?.id,
+      postUserIdFromPostStr,
+      postUserIdDirect: post.user_id,
+      isCurrentUserPost,
+      post: { id: post.id, user: post.user, user_id: post.user_id }
+    });
+    window.debugLogged = true;
+  }
+  
+
 
   const getCurrentMedia = () => {
     if (!hasMedia) return null;
+    
+    // Handle new format with images array
+    if (images.length > 0) {
+      return images[currentImageIndex]?.image_url || images[currentImageIndex]?.url;
+    }
+    
+    // Handle old format with contentSrc
     if (Array.isArray(contentSrc)) {
       return contentSrc[currentImageIndex];
     }
@@ -151,6 +184,8 @@ function PostCard({ post, onPostUpdated }) {
     privacy: privacy,
     location: location
   }), [post, text, privacy, location]);
+  
+
 
   useEffect(() => {
     setText(post.text || '');
@@ -197,6 +232,8 @@ function PostCard({ post, onPostUpdated }) {
     fetchComments();
   }, [postWithId.id]);
 
+
+
   // Handle comment changes
   const handleCommentsChange = (newComments) => {
     setComments(newComments);
@@ -231,13 +268,14 @@ function PostCard({ post, onPostUpdated }) {
     if (!hasMultipleMedia) return;
     setSlideDirection(direction);
     setTimeout(() => {
+      const totalImages = images.length > 0 ? images.length : (Array.isArray(contentSrc) ? contentSrc.length : 1);
       if (direction === 'next') {
         setCurrentImageIndex(prev =>
-          prev === contentSrc.length - 1 ? 0 : prev + 1
+          prev === totalImages - 1 ? 0 : prev + 1
         );
       } else {
         setCurrentImageIndex(prev =>
-          prev === 0 ? contentSrc.length - 1 : prev - 1
+          prev === 0 ? totalImages - 1 : prev - 1
         );
       }
     }, 10);
@@ -402,9 +440,21 @@ function PostCard({ post, onPostUpdated }) {
   };
 
   const handleDeleteConfirm = async () => {
+    console.log('Delete attempt:', { 
+      postId: postWithId.id, 
+      postIdType: typeof postWithId.id,
+      post: postWithId,
+      originalPostId: post.id,
+      originalPostIdType: typeof post.id
+    });
     setIsDeleting(true);
     try {
-      await postService.deletePost(postWithId.id);
+      // Try with the original post ID first
+      const postIdToDelete = post.id || postWithId.id;
+      console.log('Using post ID for deletion:', postIdToDelete);
+      
+      const response = await postService.deletePost(postIdToDelete);
+      console.log('Delete success:', response);
       setDeleteConfirmOpen(false);
       
       // Show success message
@@ -416,7 +466,13 @@ function PostCard({ post, onPostUpdated }) {
         onPostUpdated();
       }
     } catch (error) {
-      console.error('Error deleting post:', error);
+      console.error('Delete error:', error);
+      console.error('Error details:', {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+        url: error.config?.url
+      });
       setShareSnackbar(true);
       setShareMessage('Failed to delete post. Please try again.');
     } finally {
@@ -557,6 +613,7 @@ function PostCard({ post, onPostUpdated }) {
 
   const renderMediaCarousel = () => {
     const currentSrc = processMediaSrc(getCurrentMedia());
+    const totalImages = images.length > 0 ? images.length : (Array.isArray(contentSrc) ? contentSrc.length : 1);
 
     return (
       <Box
@@ -570,7 +627,7 @@ function PostCard({ post, onPostUpdated }) {
           cursor: 'pointer',
         }}
       >
-        {contentType === 'image' ? (
+        {contentType === 'image' || images.length > 0 ? (
           <AnimatePresence mode="wait" custom={slideDirection}>
             <motion.div
               key={currentImageIndex}
@@ -627,6 +684,69 @@ function PostCard({ post, onPostUpdated }) {
               objectFit: 'contain'
             }}
           />
+        )}
+
+        {/* Navigation arrows for multiple images */}
+        {hasMultipleMedia && (
+          <>
+            <IconButton
+              onClick={(e) => {
+                e.stopPropagation();
+                handleImageNavigation('prev');
+              }}
+              sx={{
+                position: 'absolute',
+                left: 8,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                bgcolor: 'rgba(0, 0, 0, 0.5)',
+                color: '#fff',
+                '&:hover': {
+                  bgcolor: 'rgba(0, 0, 0, 0.7)',
+                },
+              }}
+            >
+              <KeyboardArrowLeftIcon />
+            </IconButton>
+            <IconButton
+              onClick={(e) => {
+                e.stopPropagation();
+                handleImageNavigation('next');
+              }}
+              sx={{
+                position: 'absolute',
+                right: 8,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                bgcolor: 'rgba(0, 0, 0, 0.5)',
+                color: '#fff',
+                '&:hover': {
+                  bgcolor: 'rgba(0, 0, 0, 0.7)',
+                },
+              }}
+            >
+              <KeyboardArrowRightIcon />
+            </IconButton>
+          </>
+        )}
+
+        {/* Image counter */}
+        {hasMultipleMedia && (
+          <Box
+            sx={{
+              position: 'absolute',
+              bottom: 16,
+              right: 16,
+              bgcolor: 'rgba(0, 0, 0, 0.7)',
+              color: '#fff',
+              px: 1.5,
+              py: 0.5,
+              borderRadius: 1,
+              fontSize: '0.875rem',
+            }}
+          >
+            {currentImageIndex + 1} / {totalImages}
+          </Box>
         )}
       </Box>
     );
@@ -716,7 +836,7 @@ function PostCard({ post, onPostUpdated }) {
           </Box>
         </Box>
 
-        {(contentType === 'image' || contentType === 'video') && (
+        {(contentType === 'image' || contentType === 'video' || images.length > 0) && (
           <>
             <CardContent sx={{ textAlign: 'left', color: isDarkMode ? '#fff' : '#1c1e21' }}>
               {renderText(text)}
@@ -726,7 +846,7 @@ function PostCard({ post, onPostUpdated }) {
           </>
         )}
 
-        {contentType === 'text' && (
+        {contentType === 'text' && images.length === 0 && (
           <CardContent sx={{ textAlign: 'left', color: isDarkMode ? '#fff' : '#1c1e21' }}>
             {renderText(text)}
             {location && renderLocationMap('small')}
@@ -858,6 +978,7 @@ function PostCard({ post, onPostUpdated }) {
           vertical: 'top',
           horizontal: 'right',
         }}
+        sx={{ zIndex: 9999 }}
       >
         <MenuItem onClick={handleEditClick}>
           <ListItemIcon>

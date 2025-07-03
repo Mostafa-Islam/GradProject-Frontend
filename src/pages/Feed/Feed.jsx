@@ -8,6 +8,7 @@ import { usePostContext } from '../../context/PostContext';
 import LeftSider from '../../components/LeftSider';
 import { AnimatePresence, motion } from 'framer-motion';
 
+
 function Feed() {
   // Use allPosts from context for pagination
   const { allPosts, loading, error } = usePostContext();

@@ -139,8 +139,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
           avatar: profilePhoto
         },
         time: new Date(postData.created_at),
-        contentType: postData.images?.length > 0 ? 'image' : 'text',
-        contentSrc: postData.images?.[0]?.image_url || '',
+        contentType: postData.PostsImages?.length > 0 ? 'image' : 'text',
+        contentSrc: postData.PostsImages?.[0]?.img_url || '',
         text: postData.description,
         description: postData.description,
         isFirstPost: false,
@@ -148,10 +148,10 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
         number_of_likes: postData.number_of_likes || 0,
         privacy: postData.visibility,
         visibility: postData.visibility,
-        images: postData.images?.map(img => ({
+        images: postData.PostsImages?.map(img => ({
           id: img.id,
-          url: img.image_url,
-          image_url: img.image_url,
+          url: img.img_url,
+          image_url: img.img_url,
           createdAt: new Date(img.created_at),
           created_at: img.created_at
         })) || [],

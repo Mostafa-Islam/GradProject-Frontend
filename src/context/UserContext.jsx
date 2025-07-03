@@ -18,7 +18,10 @@ export const UserProvider = ({ children }) => {
     const savedPhoto = localStorageService.getItem('profile_picture');
     return savedPhoto || userAvatar;
   });
-  const [coverPhoto, setCoverPhoto] = useState(postKhalid);
+  const [coverPhoto, setCoverPhoto] = useState(() => {
+    const savedCoverPhoto = localStorageService.getItem('cover_photo');
+    return savedCoverPhoto || postKhalid;
+  });
 
   // Persist profile photo changes to localStorage
   useEffect(() => {
@@ -27,6 +30,13 @@ export const UserProvider = ({ children }) => {
     }
   }, [profilePhoto]);
 
+  // Persist cover photo changes to localStorage
+  useEffect(() => {
+    if (coverPhoto && coverPhoto !== postKhalid) {
+      localStorageService.setItem('cover_photo', coverPhoto);
+    }
+  }, [coverPhoto]);
+
   // Listen for storage changes (in case profile photo is updated from another tab/component)
   useEffect(() => {
     const handleStorageChange = () => {
@@ -34,11 +44,16 @@ export const UserProvider = ({ children }) => {
       if (savedPhoto && savedPhoto !== profilePhoto) {
         setProfilePhoto(savedPhoto);
       }
+      
+      const savedCoverPhoto = localStorageService.getItem('cover_photo');
+      if (savedCoverPhoto && savedCoverPhoto !== coverPhoto) {
+        setCoverPhoto(savedCoverPhoto);
+      }
     };
 
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [profilePhoto]);
+  }, [profilePhoto, coverPhoto]);
 
   const updateProfilePhoto = (newPhoto) => {
     setProfilePhoto(newPhoto);

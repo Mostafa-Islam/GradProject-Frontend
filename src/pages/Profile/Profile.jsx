@@ -16,12 +16,16 @@ import {
   IconButton,
   useTheme,
   CircularProgress,
-  Alert
+  Alert,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Backdrop
 } from '@mui/material';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import { useUserContext } from '../../context/UserContext';
 import LeftSider from '../../components/LeftSider';
-import { visitedCountryService, postService } from '../../services/networkService'
+import { visitedCountryService, postService, uploadService } from '../../services/networkService'
 import { profileService } from '../../services/networkService'
 import localStorageService from '../../services/localStorageService';
 import FriendsList from '../../components/FriendsList';
@@ -232,18 +236,48 @@ const countryIdToAlpha2 = {
 function Profile() {
   const { coverPhoto, updateCoverPhoto, updateProfilePhoto } = useUserContext();
   const theme = useTheme();
+  const { id: urlId } = useParams();
+  const loggedInId = localStorageService.getItem("id");
+  const userId = urlId || loggedInId;
+  const isOwnProfile = !urlId || urlId == loggedInId;
+  
   const [activeTab, setActiveTab] = useState(0);
   const [visitedCountries, setVisitedCountries] = useState([]);
   const [userPosts, setUserPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [userData, setUserData] = useState(null);
-  const { id: urlId } = useParams();
-  const loggedInId = localStorageService.getItem("id");
-  const userId = urlId || loggedInId;
-  const isOwnProfile = !urlId || urlId == loggedInId;
+  const [userData, setUserData] = useState(() => {
+    // Initialize with localStorage data if available and viewing own profile
+    const savedUserData = localStorageService.getItem('userData');
+    if (savedUserData && (!urlId || urlId == loggedInId)) {
+      return savedUserData;
+    }
+    return null;
+  });
   const [friends, setFriends] = useState([]);
   const [createPostOpen, setCreatePostOpen] = useState(false);
+  const [isUploadingWallpaper, setIsUploadingWallpaper] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [isUploadingProfile, setIsUploadingProfile] = useState(false);
+  const [profileUploadMessage, setProfileUploadMessage] = useState('');
+  const [showProfileSuccess, setShowProfileSuccess] = useState(false);
+
+  // Profile picture upload handlers
+  const handleProfileUploadStart = (message) => {
+    setIsUploadingProfile(true);
+    setProfileUploadMessage(message);
+  };
+
+  const handleProfileUploadSuccess = (message) => {
+    setShowProfileSuccess(true);
+    setTimeout(() => setShowProfileSuccess(false), 2000);
+  };
+
+  const handleProfileUploadEnd = () => {
+    setIsUploadingProfile(false);
+    setProfileUploadMessage('');
+  };
 
   useEffect(() => {
     fetchUser();
@@ -288,6 +322,8 @@ function Profile() {
           if (response.data.wallpaper) {
             updateCoverPhoto(response.data.wallpaper);
           }
+          // Store user data in localStorage for global access
+          localStorageService.setItem('userData', response.data);
         }
         // Fetch visited countries for the profile we're viewing
         fetchVisitedCountries(userId);
@@ -567,14 +603,47 @@ function Profile() {
                   accept="image/*"
                   id="cover-photo-input"
                   style={{ display: 'none' }}
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const file = e.target.files[0];
                     if (file) {
-                      const reader = new FileReader();
-                      reader.onloadend = () => {
-                        updateCoverPhoto(reader.result);
-                      };
-                      reader.readAsDataURL(file);
+                      setIsUploadingWallpaper(true);
+                      setUploadMessage('Uploading wallpaper...');
+                      
+                      try {
+                        // Upload the file to the backend
+                        const response = await uploadService.uploadWallpaper(file);
+                        
+                        if (response.data.success) {
+                          // Update the cover photo with the URL from the backend
+                          const wallpaperUrl = response.data.data?.wallpaper;
+                          if (wallpaperUrl) {
+                            updateCoverPhoto(wallpaperUrl);
+                            // Also update the user data to reflect the new wallpaper
+                            if (userData) {
+                              const updatedUserData = {
+                                ...userData,
+                                wallpaper: wallpaperUrl
+                              };
+                              setUserData(updatedUserData);
+                              // Update localStorage for global access
+                              localStorageService.setItem('userData', updatedUserData);
+                              
+                              // Show success message briefly
+                              setShowSuccess(true);
+                              setTimeout(() => setShowSuccess(false), 2000);
+                            }
+                          } else {
+                            console.error('Failed to upload wallpaper: No URL in response');
+                          }
+                        } else {
+                          console.error('Failed to upload wallpaper:', response.data.message);
+                        }
+                      } catch (error) {
+                        console.error('Error uploading wallpaper:', error);
+                      } finally {
+                        setIsUploadingWallpaper(false);
+                        setUploadMessage('');
+                      }
                     }
                   }}
                 />
@@ -610,7 +679,13 @@ function Profile() {
                 },
               }}
             >
-              <UserAvatar size={110} allowChange={isOwnProfile} />
+              <UserAvatar 
+                size={110} 
+                allowChange={isOwnProfile} 
+                onUploadStart={handleProfileUploadStart}
+                onUploadSuccess={handleProfileUploadSuccess}
+                onUploadEnd={handleProfileUploadEnd}
+              />
             </Box>
           </Box>
 
@@ -731,6 +806,174 @@ function Profile() {
           }}
           userData={userData}
         />
+      )}
+
+      {/* Upload Loading Dialog */}
+      {isUploadingWallpaper && (
+        <>
+          {/* Full screen backdrop */}
+          <Box
+            sx={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.5)',
+              zIndex: (theme) => theme.zIndex.drawer + 1,
+            }}
+          />
+          {/* Centered popup */}
+          <Box
+            sx={{
+              position: 'fixed',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              zIndex: (theme) => theme.zIndex.drawer + 2,
+              backgroundColor: 'rgba(0, 0, 0, 0.9)',
+              color: 'white',
+              padding: 3,
+              borderRadius: 2,
+              boxShadow: 3,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              minWidth: 200,
+              maxWidth: 300,
+            }}
+          >
+            <CircularProgress size={40} sx={{ color: 'white', mb: 2 }} />
+            <Typography variant="h6" sx={{ color: 'white', mb: 1, textAlign: 'center' }}>
+              Please Wait
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'white', textAlign: 'center' }}>
+              {uploadMessage}
+            </Typography>
+          </Box>
+        </>
+      )}
+
+      {/* Success Message */}
+      {showSuccess && (
+        <>
+          {/* Full screen backdrop */}
+          <Box
+            sx={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.5)',
+              zIndex: (theme) => theme.zIndex.drawer + 1,
+            }}
+          />
+          {/* Centered popup */}
+          <Box
+            sx={{
+              position: 'fixed',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              zIndex: (theme) => theme.zIndex.drawer + 2,
+              backgroundColor: 'success.main',
+              color: 'white',
+              padding: 2,
+              borderRadius: 2,
+              boxShadow: 3,
+              animation: 'slideIn 0.3s ease-out'
+            }}
+          >
+            <Typography variant="body1">
+              Wallpaper updated successfully!
+            </Typography>
+          </Box>
+        </>
+      )}
+
+      {/* Profile Picture Upload Loading Dialog */}
+      {isUploadingProfile && (
+        <>
+          {/* Full screen backdrop */}
+          <Box
+            sx={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.5)',
+              zIndex: (theme) => theme.zIndex.drawer + 1,
+            }}
+          />
+          {/* Centered popup */}
+          <Box
+            sx={{
+              position: 'fixed',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              zIndex: (theme) => theme.zIndex.drawer + 2,
+              backgroundColor: 'rgba(0, 0, 0, 0.9)',
+              color: 'white',
+              padding: 3,
+              borderRadius: 2,
+              boxShadow: 3,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              minWidth: 200,
+              maxWidth: 300,
+            }}
+          >
+            <CircularProgress size={40} sx={{ color: 'white', mb: 2 }} />
+            <Typography variant="h6" sx={{ color: 'white', mb: 1, textAlign: 'center' }}>
+              Please Wait
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'white', textAlign: 'center' }}>
+              {profileUploadMessage}
+            </Typography>
+          </Box>
+        </>
+      )}
+
+      {/* Profile Picture Success Message */}
+      {showProfileSuccess && (
+        <>
+          {/* Full screen backdrop */}
+          <Box
+            sx={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.5)',
+              zIndex: (theme) => theme.zIndex.drawer + 1,
+            }}
+          />
+          {/* Centered popup */}
+          <Box
+            sx={{
+              position: 'fixed',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              zIndex: (theme) => theme.zIndex.drawer + 2,
+              backgroundColor: 'success.main',
+              color: 'white',
+              padding: 2,
+              borderRadius: 2,
+              boxShadow: 3,
+              animation: 'slideIn 0.3s ease-out'
+            }}
+          >
+            <Typography variant="body1">
+              Profile picture updated successfully!
+            </Typography>
+          </Box>
+        </>
       )}
     </>
   );
