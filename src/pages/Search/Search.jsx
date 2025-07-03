@@ -1,11 +1,10 @@
-import axios from 'axios';
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Box, 
-  TextField, 
-  InputAdornment, 
-  Avatar, 
-  Typography, 
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  Box,
+  TextField,
+  InputAdornment,
+  Avatar,
+  Typography,
   IconButton,
   Fade,
   CircularProgress,
@@ -18,9 +17,9 @@ import {
   alpha,
   Button
 } from '@mui/material';
-import { 
-  Search as SearchIcon, 
-  Person, 
+import {
+  Search as SearchIcon,
+  Person,
   TravelExplore,
   Clear,
   History,
@@ -31,13 +30,13 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import localStorageService from '../../services/localStorageService';
-import { api } from '../../services/networkService';
+import { api, friendService } from '../../services/networkService';
 
 // Styled search input
 const SearchInput = styled(TextField)(({ theme }) => ({
   '& .MuiInputBase-root': {
     borderRadius: 50,
-    backgroundColor: theme.palette.mode === 'dark' 
+    backgroundColor: theme.palette.mode === 'dark'
       ? alpha(theme.palette.common.white, 0.08)
       : alpha(theme.palette.common.black, 0.04),
     transition: theme.transitions.create([
@@ -45,12 +44,12 @@ const SearchInput = styled(TextField)(({ theme }) => ({
       'box-shadow',
     ]),
     '&:hover': {
-      backgroundColor: theme.palette.mode === 'dark' 
+      backgroundColor: theme.palette.mode === 'dark'
         ? alpha(theme.palette.common.white, 0.12)
         : alpha(theme.palette.common.black, 0.06),
     },
     '&.Mui-focused': {
-      backgroundColor: theme.palette.mode === 'dark' 
+      backgroundColor: theme.palette.mode === 'dark'
         ? alpha(theme.palette.common.white, 0.12)
         : alpha(theme.palette.common.black, 0.06),
       boxShadow: `0 0 0 1px ${theme.palette.primary.main}`,
@@ -68,51 +67,53 @@ function Search() {
   const [searchResults, setSearchResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedResultIndex, setSelectedResultIndex] = useState(-1);
+  const [mutualFriendsData, setMutualFriendsData] = useState({});
+  const [loadingMutualFriends, setLoadingMutualFriends] = useState({});
   const searchInputRef = useRef(null);
   const resultsRef = useRef(null);
-  
+
   // Get saved searches from localStorage
   const getSavedSearches = () => {
     const savedSearches = localStorage.getItem('recentSearches');
     const searches = savedSearches ? JSON.parse(savedSearches) : [];
-    
+
     // Filter out unwanted terms (case-insensitive)
     const unwantedTerms = ['omar ahmed', 'Omar Ahmed'];
-    const filteredSearches = searches.filter(term => 
-      !unwantedTerms.some(unwanted => 
+    const filteredSearches = searches.filter(term =>
+      !unwantedTerms.some(unwanted =>
         term.toLowerCase() === unwanted.toLowerCase()
       )
     );
-    
+
     // Update localStorage with filtered results
     if (filteredSearches.length !== searches.length) {
       localStorage.setItem('recentSearches', JSON.stringify(filteredSearches));
     }
-    
+
     return filteredSearches;
   };
-  
+
   const [recentSearches, setRecentSearches] = useState(getSavedSearches);
-  
+
   // Support keyboard navigation and shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
       // Arrow navigation for search results
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        
+
         if (searchResults.length === 0) return;
-        
+
         if (e.key === 'ArrowDown') {
-          setSelectedResultIndex(prev => 
+          setSelectedResultIndex(prev =>
             prev < searchResults.length - 1 ? prev + 1 : 0
           );
         } else {
-          setSelectedResultIndex(prev => 
+          setSelectedResultIndex(prev =>
             prev > 0 ? prev - 1 : searchResults.length - 1
           );
         }
-        
+
         // Scroll the result into view if needed
         if (resultsRef.current) {
           const selectedElement = resultsRef.current.querySelector(`[data-selected="true"]`);
@@ -121,13 +122,13 @@ function Search() {
           }
         }
       }
-      
+
       // Enter selects the highlighted result
       if (e.key === 'Enter' && selectedResultIndex >= 0) {
         handleProfileClick(searchResults[selectedResultIndex].id);
       }
     };
-    
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [searchResults, selectedResultIndex]);
@@ -140,42 +141,124 @@ function Search() {
     return () => clearTimeout(timer);
   }, []);
 
-useEffect(() => {
-  const cancelTokenSource = api.CancelToken ? api.CancelToken.source() : undefined;
-  const token = localStorageService.getItem('token'); 
-  if (searchQuery.trim() !== '') {
-    setIsLoading(true);
-    setSelectedResultIndex(-1);
-    const timer = setTimeout(async () => {
-      try {
-        const response = await api.get(
-          '/users/users',
-          {
-            params: { name: searchQuery },
-            cancelToken: cancelTokenSource ? cancelTokenSource.token : undefined,
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json'
+  useEffect(() => {
+    const cancelTokenSource = api.CancelToken ? api.CancelToken.source() : undefined;
+    const token = localStorageService.getItem('token');
+    if (searchQuery.trim() !== '') {
+      setIsLoading(true);
+      setSelectedResultIndex(-1);
+      const timer = setTimeout(async () => {
+        try {
+          const response = await api.get(
+            '/users/users',
+            {
+              params: { name: searchQuery },
+              cancelToken: cancelTokenSource ? cancelTokenSource.token : undefined,
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+              }
             }
+          );
+          setSearchResults(response.data.users || []);
+        } catch (error) {
+          if (!(api.isCancel ? api.isCancel(error) : false)) {
+            setSearchResults([]);
           }
-        );
-        setSearchResults(response.data.users || []);
-      } catch (error) {
-        if (!(api.isCancel ? api.isCancel(error) : false)) {
-          setSearchResults([]);
+        } finally {
+          setIsLoading(false);
         }
-      } finally {
-        setIsLoading(false);
-      }
-    }, 400);
-    return () => {
-      clearTimeout(timer);
-      if (cancelTokenSource) cancelTokenSource.cancel('Operation canceled due to new request');
-    };
-  } else {
-    setSearchResults([]);
-  }
-}, [searchQuery]);
+      }, 400);
+      return () => {
+        clearTimeout(timer);
+        if (cancelTokenSource) cancelTokenSource.cancel('Operation canceled due to new request');
+      };
+    } else {
+      setSearchResults([]);
+    }
+  }, [searchQuery]);
+
+  // Optimized mutual friends fetching with caching and batch processing
+  const fetchMutualFriendsCount = useCallback(async (userIds) => {
+    // Filter out users we already have data for or are currently loading
+    const usersToFetch = userIds.filter(userId =>
+      mutualFriendsData[userId] === undefined && !loadingMutualFriends[userId]
+    );
+
+    if (usersToFetch.length === 0) {
+      return;
+    }
+
+    console.log('Fetching mutual friends for users:', usersToFetch);
+
+    // Mark these users as loading
+    setLoadingMutualFriends(prev => {
+      const newLoading = { ...prev };
+      usersToFetch.forEach(userId => {
+        newLoading[userId] = true;
+      });
+      return newLoading;
+    });
+
+    try {
+      // Make batch request for all users
+      const promises = usersToFetch.map(userId =>
+        friendService.getMutualFriendsCount(userId)
+          .then(response => {
+            console.log(`Raw response for user ${userId}:`, response);
+            console.log(`Response data for user ${userId}:`, response.data);
+            return { userId, data: response.data };
+          })
+          .catch(error => ({ userId, error }))
+      );
+
+      const results = await Promise.all(promises);
+
+      // Update state with all results
+      setMutualFriendsData(prev => {
+        const newData = { ...prev };
+        results.forEach(result => {
+          if (result.error) {
+            console.error(`Error fetching mutual friends for user ${result.userId}:`, result.error);
+            newData[result.userId] = 0;
+          } else {
+            console.log(`Mutual friends response for user ${result.userId}:`, result.data);
+            console.log(`Extracted mutualFriendsCount for user ${result.userId}:`, result.data.mutualFriendsCount);
+            console.log(`Full result object for user ${result.userId}:`, result);
+            // Try different possible response structures
+            const count = result.data.mutualFriendsCount ||
+              result.data.data?.mutualFriendsCount ||
+              result.data.count ||
+              result.data.data?.count ||
+              0;
+            console.log(`Final extracted count for user ${result.userId}:`, count);
+            newData[result.userId] = count;
+          }
+        });
+        return newData;
+      });
+    } catch (error) {
+      console.error('Error in batch mutual friends fetch:', error);
+    } finally {
+      // Clear loading state for all users
+      setLoadingMutualFriends(prev => {
+        const newLoading = { ...prev };
+        usersToFetch.forEach(userId => {
+          delete newLoading[userId];
+        });
+        return newLoading;
+      });
+    }
+  }, [mutualFriendsData, loadingMutualFriends]);
+
+  // Fetch mutual friends for new search results
+  useEffect(() => {
+    if (searchResults.length > 0) {
+      // Fetch mutual friends for all users in the search results in batch
+      const userIds = searchResults.map(user => user.id);
+      fetchMutualFriendsCount(userIds);
+    }
+  }, [searchResults, fetchMutualFriendsCount]);
 
 
   const handleSearch = (e) => {
@@ -190,27 +273,27 @@ useEffect(() => {
 
   const handleRecentSearch = (term) => {
     setSearchQuery(term);
-    
+
     // Move this search to the top of recent searches
     if (recentSearches.includes(term)) {
       const updatedSearches = [
-        term, 
+        term,
         ...recentSearches.filter(s => s !== term)
       ];
       setRecentSearches(updatedSearches);
       localStorage.setItem('recentSearches', JSON.stringify(updatedSearches));
     }
   };
-  
+
   const saveToRecentSearches = (term) => {
     if (!term.trim()) return;
-    
+
     // Add to recent searches if not already present, or move to top if it is
     const updatedSearches = [
-      term, 
+      term,
       ...recentSearches.filter(s => s !== term)
     ].slice(0, 8); // Keep only latest 8
-    
+
     setRecentSearches(updatedSearches);
     localStorage.setItem('recentSearches', JSON.stringify(updatedSearches));
   };
@@ -230,13 +313,13 @@ useEffect(() => {
     if (user) {
       saveToRecentSearches(user.name);
     }
-    
+
     navigate(`/profile/${userId}`);
   };
 
   const handleRemoveRecentSearch = (e, term) => {
     e.stopPropagation();
-    
+
     // Remove this term from recent searches
     const updatedSearches = recentSearches.filter(s => s !== term);
     setRecentSearches(updatedSearches);
@@ -248,25 +331,14 @@ useEffect(() => {
     localStorage.setItem('recentSearches', JSON.stringify([]));
   };
 
-  // Utility function to remove specific terms from recent searches
-  const removeSpecificTerms = (termsToRemove) => {
-    const updatedSearches = recentSearches.filter(term => 
-      !termsToRemove.some(unwanted => 
-        term.toLowerCase() === unwanted.toLowerCase()
-      )
-    );
-    setRecentSearches(updatedSearches);
-    localStorage.setItem('recentSearches', JSON.stringify(updatedSearches));
-  };
-
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ 
-        position: 'sticky', 
-        top: 0, 
+      <Box sx={{
+        position: 'sticky',
+        top: 0,
         zIndex: 2,
         bgcolor: 'background.paper',
-        borderBottom: 1, 
+        borderBottom: 1,
         borderColor: 'divider',
         px: 3,
         py: 2
@@ -277,7 +349,7 @@ useEffect(() => {
             <Typography variant="h5" sx={{ fontWeight: 600 }}>Search</Typography>
           </Box>
         </Box>
-        
+
         <SearchInput
           id="search-input"
           fullWidth
@@ -304,9 +376,9 @@ useEffect(() => {
           }}
         />
       </Box>
-      
-      <Box sx={{ 
-        p: 3, 
+
+      <Box sx={{
+        p: 3,
         pt: 2,
         overflowY: 'auto',
         flex: 1,
@@ -320,10 +392,10 @@ useEffect(() => {
                 <Typography variant="subtitle2">Recent Searches</Typography>
               </Box>
               {recentSearches.length > 0 && (
-                <Button 
-                  size="small" 
+                <Button
+                  size="small"
                   onClick={handleClearAllRecentSearches}
-                  sx={{ 
+                  sx={{
                     textTransform: 'none',
                     color: 'text.secondary',
                     '&:hover': {
@@ -338,11 +410,11 @@ useEffect(() => {
             {recentSearches.length > 0 ? (
               <List disablePadding sx={{ '& .MuiListItem-root': { px: 1 } }}>
                 {recentSearches.map((term, index) => (
-                  <ListItem 
-                    key={index} 
-                    button 
+                  <ListItem
+                    key={index}
+                    button
                     onClick={() => handleRecentSearch(term)}
-                    sx={{ 
+                    sx={{
                       borderRadius: 1,
                       mb: 0.5,
                       transition: 'all 0.2s',
@@ -352,10 +424,10 @@ useEffect(() => {
                     }}
                   >
                     <ListItemAvatar sx={{ minWidth: 40 }}>
-                      <Avatar 
-                        sx={{ 
-                          width: 32, 
-                          height: 32, 
+                      <Avatar
+                        sx={{
+                          width: 32,
+                          height: 32,
                           bgcolor: alpha(theme.palette.primary.main, 0.1),
                           color: 'primary.main'
                         }}
@@ -363,12 +435,12 @@ useEffect(() => {
                         <History fontSize="small" />
                       </Avatar>
                     </ListItemAvatar>
-                    <ListItemText 
-                      primary={term} 
+                    <ListItemText
+                      primary={term}
                       sx={{ m: 0 }}
                     />
-                    <IconButton 
-                      size="small" 
+                    <IconButton
+                      size="small"
                       onClick={(e) => handleRemoveRecentSearch(e, term)}
                       sx={{
                         opacity: 0.6,
@@ -384,9 +456,9 @@ useEffect(() => {
                 ))}
               </List>
             ) : (
-              <Box 
-                sx={{ 
-                  display: 'flex', 
+              <Box
+                sx={{
+                  display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -403,10 +475,10 @@ useEffect(() => {
             )}
           </Box>
         ) : isLoading ? (
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'center', 
-            alignItems: 'center', 
+          <Box sx={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
             p: 5,
             height: 200
           }}>
@@ -416,132 +488,88 @@ useEffect(() => {
           <Fade in>
             <List disablePadding ref={resultsRef}>
               {searchResults.map((user, index) => (
-                <ListItem 
-                  key={user.id} 
-                  button 
-                  divider 
+                <ListItem
+                  key={user.id}
+                  button
+                  divider
                   onClick={() => handleProfileClick(user.id)}
                   alignItems="flex-start"
-                  sx={{ 
+                  sx={{
                     py: 2,
                     px: 1.5,
                     borderRadius: 1,
                     mb: 0.5,
-                    backgroundColor: selectedResultIndex === index ? 
+                    backgroundColor: selectedResultIndex === index ?
                       alpha(theme.palette.primary.main, 0.08) : 'transparent',
                     '&:hover': {
-                      backgroundColor: alpha(theme.palette.primary.main, 0.05)
+                      backgroundColor: alpha(theme.palette.primary.main, 0.05),
+                      cursor: 'pointer'
                     }
                   }}
                   data-selected={selectedResultIndex === index}
                 >
-                  <ListItemAvatar>
-                    <Avatar 
-                      src={user.avatar} 
-                      alt={user.name} 
-                      sx={{ 
-                        width: 48, 
+                  <Box sx={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+                    <Avatar
+                      src={user.avatar}
+                      alt={user.name}
+                      sx={{
+                        width: 48,
                         height: 48,
-                        border: user.verified ? `2px solid ${theme.palette.primary.main}` : 'none'
+                        border: user.verified ? `2px solid ${theme.palette.primary.main}` : 'none',
+                        mr: 2
                       }}
                     />
-                  </ListItemAvatar>
-                  <ListItemText 
-                    primary={
-                      <Box component="span" sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
                         <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                           {user.name}
                         </Typography>
                         {user.verified && (
-                          <Check 
-                            sx={{ 
-                              ml: 0.5, 
-                              color: 'primary.main', 
+                          <Check
+                            sx={{
+                              ml: 0.5,
+                              color: 'primary.main',
                               fontSize: 16,
                               backgroundColor: alpha(theme.palette.primary.main, 0.1),
                               borderRadius: '50%',
                               p: 0.1
-                            }} 
+                            }}
                           />
                         )}
                       </Box>
-                    }
-                    secondary={
-                      <Box>
-                        <Typography variant="body2" color="text.secondary">
-                          {user.username}
-                        </Typography>
-                        
-                        {user.bio && (
-                          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, fontSize: '0.85rem' }}>
-                            {user.bio}
-                          </Typography>
-                        )}
-                        
-                        <Box sx={{ 
-                          display: 'flex', 
-                          flexWrap: 'wrap',
-                          alignItems: 'center', 
-                          mt: 0.75, 
-                          gap: 1.5,
-                          fontSize: '0.75rem',
-                          color: 'text.secondary'
-                        }}>
-                          {user.location && (
-                            <Typography variant="caption" color="text.secondary">
-                              {user.location}
-                            </Typography>
-                          )}
-                          
-                          <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                            <Typography variant="caption" component="span" fontWeight="bold" color="text.primary">
-                              {(user.followers || 0).toLocaleString()}
-                            </Typography>
-                            <Typography variant="caption" component="span" sx={{ ml: 0.5 }}>
-                              followers
-                            </Typography>
-                          </Box>
-                          
-                          {user.mutualFriends > 0 && (
-                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                              <Groups fontSize="small" sx={{ fontSize: 14, mr: 0.5, color: 'primary.main' }} />
-                              <Typography variant="caption">
-                                {user.mutualFriends} mutual connection{user.mutualFriends !== 1 && 's'}
-                              </Typography>
-                            </Box>
-                          )}
-                        </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
+                        {(() => {
+                          console.log(`Display debug for user ${user.id}:`, {
+                            loading: loadingMutualFriends[user.id],
+                            data: mutualFriendsData[user.id],
+                            hasData: mutualFriendsData[user.id] !== undefined
+                          });
+
+                          if (loadingMutualFriends[user.id]) {
+                            return <CircularProgress size={12} sx={{ mr: 1 }} />;
+                          } else if (mutualFriendsData[user.id] !== undefined) {
+                            return (
+                              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                <Groups sx={{ fontSize: 14, color: 'text.secondary', mr: 0.5 }} />
+                                <Typography variant="caption" color="text.secondary">
+                                  {mutualFriendsData[user.id]} mutual friend{mutualFriendsData[user.id] !== 1 ? 's' : ''}
+                                </Typography>
+                              </Box>
+                            );
+                          } else {
+                            return null;
+                          }
+                        })()}
                       </Box>
-                    }
-                  />
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    startIcon={<PersonAdd />}
-                    sx={{ 
-                      ml: 2, 
-                      mt: 1.5, 
-                      minWidth: 100, 
-                      borderRadius: 6,
-                      textTransform: 'none',
-                      '&:hover': {
-                        backgroundColor: alpha(theme.palette.primary.main, 0.05)
-                      }
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation(); // Prevent navigating to profile
-                      // Add friend logic here
-                    }}
-                  >
-                    Add
-                  </Button>
+                    </Box>
+                  </Box>
                 </ListItem>
               ))}
             </List>
           </Fade>
         ) : (
-          <Box sx={{ 
-            display: 'flex', 
+          <Box sx={{
+            display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
@@ -555,12 +583,12 @@ useEffect(() => {
               We couldn't find anyone matching "{searchQuery}".
               Try different keywords or check spelling.
             </Typography>
-            <Button 
-              variant="outlined" 
+            <Button
+              variant="outlined"
               size="small"
               onClick={handleClearSearch}
               startIcon={<Clear />}
-              sx={{ 
+              sx={{
                 borderRadius: 6,
                 textTransform: 'none',
                 px: 2

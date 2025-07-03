@@ -779,7 +779,7 @@ function PostCard({ post, onPostUpdated }) {
         maxWidth: 600,
         margin: 'auto',
         mt: isFirstPost ? 8 : 2,
-        mb: 4,
+        mb: 2,
         bgcolor: isDarkMode ? '#242526' : '#fff',
         color: isDarkMode ? '#fff' : '#1c1e21',
         '& .MuiTypography-root': {

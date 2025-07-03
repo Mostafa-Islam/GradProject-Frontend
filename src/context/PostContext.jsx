@@ -16,11 +16,11 @@ const getInitialPosts = (currentUserAvatar) => [
     user: {
       id: '1',
       name: 'Khalid Osama',
-      avatar: avatarKhalid, 
+      avatar: avatarKhalid,
     },
     time: new Date('2025-05-04T08:30:00Z'),
     contentType: 'image',
-    contentSrc: postKhalid, 
+    contentSrc: postKhalid,
     text: 'With my friend Ahmed Hany from Kafr el Sheikh',
     isFirstPost: true,
   },
@@ -33,7 +33,7 @@ const getInitialPosts = (currentUserAvatar) => [
     },
     time: new Date('2025-05-03T10:00:00'),
     contentType: 'text',
-    contentSrc: '', 
+    contentSrc: '',
     text: "During my trip to Egypt, I explored the iconic pyramids, stood in awe of the serene Nile River, and visited the Grand Egyptian Museum. The museum showcased incredible ancient artifacts, enriching my understanding of Egypt's rich history and culture. It was a truly unforgettable journey filled with wonder and discovery.",
   },
   {
@@ -45,7 +45,7 @@ const getInitialPosts = (currentUserAvatar) => [
     },
     time: new Date('2025-04-27T18:45:00'),
     contentType: 'image',
-    contentSrc: postJinzo, 
+    contentSrc: postJinzo,
     text: 'Jinzo yr7b bekom mn Al Busayli.',
   },
   {
@@ -57,7 +57,7 @@ const getInitialPosts = (currentUserAvatar) => [
     },
     time: new Date('2025-03-01T14:00:00'),
     contentType: 'text',
-    contentSrc: '', 
+    contentSrc: '',
     text: "I love this website",
   },
   {
@@ -69,7 +69,7 @@ const getInitialPosts = (currentUserAvatar) => [
     },
     time: new Date('2025-05-05T14:30:00'),
     contentType: 'text',
-    contentSrc: '', 
+    contentSrc: '',
     text: "Just joined this amazing platform! Looking forward to sharing my travel experiences with everyone. Let's connect!",
     isFirstPost: false,
   }
@@ -123,14 +123,14 @@ export const PostProvider = ({ children }) => {
       setLoading(true);
       const userId = localStorageService.getItem('id');
       const profilePhoto = localStorageService.getItem('profile_picture');
-      
+
       console.log('Fetching posts for user:', userId);
       console.log('Current user profile photo:', profilePhoto);
-      
+
       // Use the enhanced feed endpoint that includes like status
       const response = await feedService.getFeed(userId);
       const data = response.data;
-      
+
       if (!data.success || !data.data?.posts || !Array.isArray(data.data.posts)) {
         console.error('Invalid response format:', data);
         // Fallback to initial posts if API response is invalid
@@ -146,7 +146,7 @@ export const PostProvider = ({ children }) => {
       const transformedPosts = data.data.posts.map(post => {
         // Check if this post belongs to the current user
         const isCurrentUserPost = post.user_id?.toString() === userId?.toString();
-        
+
         return {
           id: post.id.toString(),
           user_id: post.user_id.toString(),
@@ -213,7 +213,7 @@ export const PostProvider = ({ children }) => {
   // Add a new post to the beginning of the posts array
   const addPost = (newPost) => {
     console.log('Adding new post to context:', newPost);
-    
+
     try {
       // Ensure the post has all required fields with proper types
       const processedPost = {
@@ -253,14 +253,14 @@ export const PostProvider = ({ children }) => {
       };
 
       console.log('Processed post before adding:', processedPost);
-      
+
       // Add the new post at the beginning of all posts
       setAllPosts(prevPosts => {
         const updatedPosts = [processedPost, ...prevPosts];
         console.log('Updated posts array:', updatedPosts);
         return updatedPosts;
       });
-      
+
       // Reset to first page to show the new post
       setCurrentPage(0);
     } catch (error) {
@@ -273,9 +273,9 @@ export const PostProvider = ({ children }) => {
 
   // Function to like/unlike a post
   const toggleLikePost = (postIndex) => {
-    setAllPosts(currentPosts => 
-      currentPosts.map((post, index) => 
-        index === postIndex 
+    setAllPosts(currentPosts =>
+      currentPosts.map((post, index) =>
+        index === postIndex
           ? { ...post, liked: !post.liked, likes: post.liked ? (post.likes - 1) : (post.likes + 1 || 1) }
           : post
       )
@@ -284,7 +284,7 @@ export const PostProvider = ({ children }) => {
 
   // Function to add a comment to a post
   const addComment = (postIndex, comment) => {
-    setAllPosts(currentPosts => 
+    setAllPosts(currentPosts =>
       currentPosts.map((post, index) => {
         if (index === postIndex) {
           const updatedComments = [...(post.comments || []), comment];
@@ -299,8 +299,8 @@ export const PostProvider = ({ children }) => {
   };
 
   const updatePost = (updatedPost) => {
-    setAllPosts(prevPosts => 
-      prevPosts.map(post => 
+    setAllPosts(prevPosts =>
+      prevPosts.map(post =>
         post.id === updatedPost.id ? updatedPost : post
       )
     );
@@ -309,12 +309,12 @@ export const PostProvider = ({ children }) => {
   const deletePost = (postId) => {
     console.log('PostContext: deletePost called with postId:', postId);
     console.log('PostContext: Current posts before deletion:', allPosts);
-    
+
     if (!postId) {
       console.error('PostContext: No postId provided for deletion');
       return;
     }
-    
+
     // Use a direct state update to ensure immediate effect
     const updatedPosts = allPosts.filter(post => post.id !== postId);
     console.log('PostContext: Posts after deletion:', updatedPosts);
@@ -326,7 +326,7 @@ export const PostProvider = ({ children }) => {
     const currentUserId = localStorageService.getItem('id');
     if (!currentUserId) return;
 
-    setAllPosts(prevPosts => 
+    setAllPosts(prevPosts =>
       prevPosts.map(post => {
         // Check if this post belongs to the current user
         if (post.user?.id === currentUserId || post.user_id === currentUserId) {

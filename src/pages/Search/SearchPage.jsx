@@ -12,7 +12,7 @@ function SearchPage() {
   return (
     <>
       <ResponsiveAppBar />
-      <Box sx={{ 
+      <Box sx={{
         display: 'flex',
         minHeight: '100vh',
         bgcolor: isDarkMode ? '#18191a' : 'background.default',
@@ -24,21 +24,21 @@ function SearchPage() {
         </LeftSider>
 
         {/* Main Content */}
-        <Box sx={{ 
+        <Box sx={{
           flex: 1,
           display: 'flex',
           justifyContent: 'flex-start',
           pl: { md: 8, lg: 12 },
           pr: 3
         }}>
-          <Container maxWidth="lg" sx={{ 
+          <Container maxWidth="lg" sx={{
             height: 'calc(100vh - 140px)', // Adjusted height to account for increased top padding
             maxWidth: '800px !important'
           }}>
-            <Box sx={{ 
+            <Box sx={{
               bgcolor: isDarkMode ? '#242526' : 'background.paper',
               borderRadius: 2,
-              boxShadow: isDarkMode 
+              boxShadow: isDarkMode
                 ? '0 4px 20px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1)'
                 : '0 4px 20px rgba(0, 0, 0, 0.1)',
               overflow: 'hidden',
