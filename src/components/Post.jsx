@@ -839,7 +839,9 @@ function PostCard({ post, onPostUpdated }) {
         {(contentType === 'image' || contentType === 'video' || images.length > 0) && (
           <>
             <CardContent sx={{ textAlign: 'left', color: isDarkMode ? '#fff' : '#1c1e21' }}>
-              {renderText(text)}
+              <Typography variant="body1" sx={{ mb: 1 }}>
+                {expandedText ? text : renderText(text)}
+              </Typography>
               {location && renderLocationText()}
             </CardContent>
             {renderMediaCarousel()}
@@ -848,7 +850,9 @@ function PostCard({ post, onPostUpdated }) {
 
         {contentType === 'text' && images.length === 0 && (
           <CardContent sx={{ textAlign: 'left', color: isDarkMode ? '#fff' : '#1c1e21' }}>
-            {renderText(text)}
+            <Typography variant="body1" sx={{ mb: 1 }}>
+              {expandedText ? text : renderText(text)}
+            </Typography>
             {location && renderLocationMap('small')}
           </CardContent>
         )}

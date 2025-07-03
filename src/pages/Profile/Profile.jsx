@@ -32,6 +32,7 @@ import FriendsList from '../../components/FriendsList';
 import CreatePost from '../../components/CreatePost';
 import FriendButton from '../../components/FriendButton';
 import { friendService } from "../../services/networkService";
+import userAvatar from '../../assets/images/hazem.jpg';
 // Map of country IDs to alpha2 codes
 const countryIdToAlpha2 = {
   1: 'AF', // Afghanistan
@@ -234,7 +235,7 @@ const countryIdToAlpha2 = {
 };
 
 function Profile() {
-  const { coverPhoto, updateCoverPhoto, updateProfilePhoto } = useUserContext();
+  const { coverPhoto, updateCoverPhoto, updateProfilePhoto, profilePhoto } = useUserContext();
   const theme = useTheme();
   const { id: urlId } = useParams();
   const loggedInId = localStorageService.getItem("id");
@@ -438,29 +439,33 @@ function Profile() {
       // Correctly extract posts array from API response
       const postsData = Array.isArray(response.data.data) ? response.data.data : [];
       // Create an array of transformed posts
-      const postsArray = postsData.map(post => ({
-        id: post.id?.toString(),
-        user: {
-          id: post.user_id?.toString(),
-          name: post.user?.name || post.User?.name || 'User ' + post.user_id,
-          avatar: post.user?.profile_picture || post.User?.profile_picture || '/default-avatar.png'
-        },
-        time: new Date(post.created_at),
-        contentType: post.images?.length > 0 ? 'image' : 'text',
-        contentSrc: post.images?.[0]?.image_url || '',
-        text: post.description || '',
-        isFirstPost: false,
-        likes: post.number_of_likes || 0,
-        privacy: post.visibility === 'private' ? 'only me' : (post.visibility || 'public'),
-        images: post.images?.map(img => ({
-          id: img.id,
-          url: img.image_url,
-          createdAt: new Date(img.created_at)
-        })) || [],
-        createdAt: new Date(post.created_at),
-        updatedAt: new Date(post.updated_at),
-        postSourceId: post.post_source_id
-      }));
+      const postsArray = postsData.map(post => {
+        // Support both 'images' and 'PostsImages' for images array
+        const imagesArr = post.images || post.PostsImages || [];
+        return {
+          id: post.id?.toString(),
+          user: {
+            id: post.user_id?.toString(),
+            name: post.user?.name || post.User?.name || 'User ' + post.user_id,
+            avatar: post.user?.profile_picture || post.User?.profile_picture || '/default-avatar.png'
+          },
+          time: new Date(post.created_at),
+          contentType: imagesArr.length > 0 ? 'image' : 'text',
+          contentSrc: imagesArr[0]?.img_url || imagesArr[0]?.url || '',
+          text: post.description || '',
+          isFirstPost: false,
+          likes: post.number_of_likes || 0,
+          privacy: post.visibility === 'private' ? 'only me' : (post.visibility || 'public'),
+          images: imagesArr.map(img => ({
+            id: img.id || img.img_url,
+            url: img.img_url || img.url,
+            createdAt: img.created_at ? new Date(img.created_at) : undefined
+          })),
+          createdAt: new Date(post.created_at),
+          updatedAt: new Date(post.updated_at),
+          postSourceId: post.post_source_id
+        };
+      });
       // Sort posts by creation date (newest first)
       const sortedPosts = postsArray.sort((a, b) => b.createdAt - a.createdAt);
       setUserPosts(sortedPosts);
@@ -569,7 +574,7 @@ function Profile() {
           {/* Cover Photo */}
           <Box
             sx={{
-              backgroundImage: `url(${coverPhoto})`,
+              backgroundImage: `url(${isOwnProfile ? coverPhoto : userData?.wallpaper || ''})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
               height: { xs: 280, sm: 320, md: 360 },
@@ -685,6 +690,7 @@ function Profile() {
                 onUploadStart={handleProfileUploadStart}
                 onUploadSuccess={handleProfileUploadSuccess}
                 onUploadEnd={handleProfileUploadEnd}
+                src={isOwnProfile ? profilePhoto : userData?.profile_picture || ''}
               />
             </Box>
           </Box>
