@@ -43,7 +43,15 @@ export default function People(props) {
         <Typography variant="subtitle1" fontWeight="bold">{props.type === "suggestions" ? "Suggestions +" : "Friends"}</Typography>
       </Box>
       <Divider />
-      <CardContent sx={{ py: 1, pb: 0 }}>
+      <CardContent sx={{
+        py: 1,
+        pb: 0,
+        ...(props.type === "suggestions" && {
+          height: 250, // fixed height for scroll
+          overflowY: 'auto',
+          overflowX: 'hidden',
+        })
+      }}>
         {props.type === "suggestions" ? (
           loading ? (
             <Box display="flex" justifyContent="center" alignItems="center" minHeight={60}>
