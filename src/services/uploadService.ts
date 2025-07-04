@@ -30,8 +30,4 @@ export const uploadService = {
         formData.append('file', file);
         return api.post('/upload/wallpaper', formData);
     },
-
-    deleteProfilePicture: () => {
-        return api.delete('/upload/profilePicture');
-    },
 };

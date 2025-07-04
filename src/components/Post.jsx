@@ -76,11 +76,11 @@ const privacyBackendToUI = (value) => {
   return value;
 };
 
-function PostCard({ post, onPostUpdated }) {
+function PostCard({ post, onPostUpdated, onPostDeleted }) {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
   const { user, time, contentType, contentSrc, isFirstPost } = post;
-  const { updatePost } = usePostContext();
+  const { updatePost, deletePost } = usePostContext();
   const { savedPosts, addSavedPost, removeSavedPost } = useSavedPostContext();
   const navigate = useNavigate();
 
@@ -467,6 +467,12 @@ function PostCard({ post, onPostUpdated }) {
       // Show success message
       setShareSnackbar(true);
       setShareMessage('Post deleted successfully!');
+      // Immediately remove post from UI (Feed)
+      deletePost(postIdToDelete.toString());
+      // If onPostDeleted is provided (Profile), call it
+      if (onPostDeleted) {
+        onPostDeleted(postIdToDelete.toString());
+      }
       // Call the callback if provided
       if (onPostUpdated) {
         onPostUpdated();

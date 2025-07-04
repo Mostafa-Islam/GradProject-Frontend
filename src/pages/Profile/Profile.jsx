@@ -239,7 +239,7 @@ const countryIdToAlpha2 = {
 };
 
 function Profile() {
-  const { coverPhoto, updateCoverPhoto, updateProfilePhoto, profilePhoto } = useUserContext();
+  const { coverPhoto, updateCoverPhoto, updateProfilePhoto, profilePhoto, updateUserFromBackend } = useUserContext();
   const theme = useTheme();
   const { id: urlId } = useParams();
   const loggedInId = localStorageService.getItem("id");
@@ -296,20 +296,23 @@ function Profile() {
     if (isOwnProfile) {
       try {
         await uploadService.deleteProfilePicture();
+        await fetchUser();
+        await updateProfilePhoto('');
       } catch (e) {
-        // Optionally handle error
+        console.error('Delete profile picture error:', e);
       }
-      await updateProfilePhoto('');
-      setUserData(prev => ({ ...prev, profile_picture: '' }));
-      localStorageService.setItem('userData', { ...userData, profile_picture: '' });
     }
   };
 
   const handleDeleteWallpaper = async () => {
     if (isOwnProfile) {
-      await updateCoverPhoto('');
-      setUserData(prev => ({ ...prev, wallpaper: '' }));
-      localStorageService.setItem('userData', { ...userData, wallpaper: '' });
+      try {
+        await uploadService.deleteWallpaper();
+        await fetchUser();
+        await updateCoverPhoto('');
+      } catch (e) {
+        console.error('Delete wallpaper error:', e);
+      }
     }
   };
 
@@ -350,14 +353,7 @@ function Profile() {
         setUserData(response.data);
         // Only update the global profile photo and cover photo if viewing own profile
         if (isOwnProfile) {
-          if (response.data.profile_picture) {
-            updateProfilePhoto(response.data.profile_picture);
-          }
-          if (response.data.wallpaper) {
-            updateCoverPhoto(response.data.wallpaper);
-          }
-          // Store user data in localStorage for global access
-          localStorageService.setItem('userData', response.data);
+          updateUserFromBackend(response.data);
         }
         // Fetch visited countries for the profile we're viewing
         fetchVisitedCountries(userId);
@@ -517,6 +513,11 @@ function Profile() {
     setActiveTab(newValue);
   };
 
+  // Add a handler to remove a post from userPosts immediately
+  const handleDeleteUserPost = (postId) => {
+    setUserPosts(prevPosts => prevPosts.filter(post => post.id.toString() !== postId.toString()));
+  };
+
   const renderTabContent = () => {
     switch (activeTab) {
       case 0:
@@ -539,6 +540,7 @@ function Profile() {
                     key={post.id}
                     post={post}
                     loggedInId={loggedInId}
+                    onPostDeleted={handleDeleteUserPost}
                   />
                 ))}
               </Box>
@@ -609,7 +611,7 @@ function Profile() {
           {/* Cover Photo */}
           <Box
             sx={{
-              backgroundImage: `url(${isOwnProfile ? (coverPhoto || defaultWallpaper) : (userData?.wallpaper || defaultWallpaper)})`,
+              backgroundImage: `url(${isOwnProfile ? (coverPhoto || defaultWallpaper) : (userData?.wallpaper ? userData.wallpaper : defaultWallpaper)})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
               height: { xs: 280, sm: 320, md: 360 },
@@ -667,7 +669,6 @@ function Profile() {
                                 wallpaper: wallpaperUrl
                               };
                               setUserData(updatedUserData);
-                              localStorageService.setItem('userData', updatedUserData);
                               setShowSuccess(true);
                               setTimeout(() => setShowSuccess(false), 2000);
                             }
@@ -739,7 +740,7 @@ function Profile() {
                 onUploadStart={handleProfileUploadStart}
                 onUploadSuccess={handleProfileUploadSuccess}
                 onUploadEnd={handleProfileUploadEnd}
-                src={isOwnProfile ? (profilePhoto || defaultProfilePic) : (userData?.profile_picture || defaultProfilePic)}
+                src={isOwnProfile ? (profilePhoto || defaultProfilePic) : (userData?.profile_picture ? userData.profile_picture : defaultProfilePic)}
                 onAvatarClick={handleExpandProfilePic}
               />
               {/* Delete Profile Pic Button */}

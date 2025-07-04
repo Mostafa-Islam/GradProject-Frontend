@@ -1,7 +1,8 @@
 import React, { createContext, useState, useContext, useEffect, useMemo } from 'react';
 import userAvatar from '../assets/images/hazem.jpg';
 import postKhalid from '../assets/images/postKhalid.jpg';
-import localStorageService from '../services/localStorageService';
+import defaultProfilePic from '../assets/images/whitelogo.png';
+import defaultWallpaper from '../assets/images/Logo.png';
 
 const UserContext = createContext();
 
@@ -14,74 +15,25 @@ export const useUserContext = () => {
 };
 
 export const UserProvider = ({ children }) => {
-  const [profilePhoto, setProfilePhoto] = useState(() => {
-    const savedPhoto = localStorageService.getItem('profile_picture');
-    return savedPhoto || userAvatar;
-  });
-  const [coverPhoto, setCoverPhoto] = useState(() => {
-    const savedCoverPhoto = localStorageService.getItem('cover_photo');
-    return savedCoverPhoto || postKhalid;
-  });
-  const [userName, setUserName] = useState(() => {
-    const userData = localStorageService.getItem('userData');
-    return userData?.name || localStorageService.getItem('name') || 'User';
-  });
+  const [profilePhoto, setProfilePhoto] = useState(defaultProfilePic);
+  const [coverPhoto, setCoverPhoto] = useState(defaultWallpaper);
+  const [userName, setUserName] = useState('User');
 
-  // Persist profile photo changes to localStorage
-  useEffect(() => {
-    if (profilePhoto && profilePhoto !== userAvatar) {
-      localStorageService.setItem('profile_picture', profilePhoto);
-    }
-  }, [profilePhoto]);
+  // Remove all localStorage logic for profile/cover photo
 
-  // Persist cover photo changes to localStorage
-  useEffect(() => {
-    if (coverPhoto && coverPhoto !== postKhalid) {
-      localStorageService.setItem('cover_photo', coverPhoto);
-    }
-  }, [coverPhoto]);
-
-  // Listen for storage changes (in case profile photo is updated from another tab/component)
-  useEffect(() => {
-    const handleStorageChange = () => {
-      const savedPhoto = localStorageService.getItem('profile_picture');
-      if (savedPhoto && savedPhoto !== profilePhoto) {
-        setProfilePhoto(savedPhoto);
-      }
-      
-      const savedCoverPhoto = localStorageService.getItem('cover_photo');
-      if (savedCoverPhoto && savedCoverPhoto !== coverPhoto) {
-        setCoverPhoto(savedCoverPhoto);
-      }
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
-  }, [profilePhoto, coverPhoto]);
-
-  useEffect(() => {
-    const userData = localStorageService.getItem('userData');
-    if (userData?.name && userData.name !== userName) {
-      setUserName(userData.name);
-    }
-  }, []);
+  // Add a function to update from backend user data
+  const updateUserFromBackend = (userData) => {
+    setProfilePhoto(userData?.profile_picture ? userData.profile_picture : defaultProfilePic);
+    setCoverPhoto(userData?.wallpaper ? userData.wallpaper : defaultWallpaper);
+    setUserName(userData?.name || 'User');
+  };
 
   const updateProfilePhoto = (newPhoto) => {
-    setProfilePhoto(newPhoto);
+    setProfilePhoto(newPhoto || defaultProfilePic);
   };
 
   const updateCoverPhoto = (newPhoto) => {
-    setCoverPhoto(newPhoto);
-  };
-
-  // Add a function to reload all user data from localStorage
-  const reloadUserData = () => {
-    const savedPhoto = localStorageService.getItem('profile_picture');
-    setProfilePhoto(savedPhoto || userAvatar);
-    const savedCoverPhoto = localStorageService.getItem('cover_photo');
-    setCoverPhoto(savedCoverPhoto || postKhalid);
-    const userData = localStorageService.getItem('userData');
-    setUserName(userData?.name || localStorageService.getItem('name') || 'User');
+    setCoverPhoto(newPhoto || defaultWallpaper);
   };
 
   const value = useMemo(() => ({
@@ -91,7 +43,7 @@ export const UserProvider = ({ children }) => {
     updateCoverPhoto,
     userName,
     setUserName,
-    reloadUserData
+    updateUserFromBackend
   }), [profilePhoto, coverPhoto, userName]);
 
   return (

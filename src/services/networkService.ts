@@ -202,6 +202,14 @@ export const uploadService = {
         console.log('FormData entries:', Array.from(formData.entries()));
         return uploadApi.post('/upload/wallpaper', formData);
     },
+
+    deleteProfilePicture: () => {
+        return uploadApi.delete('/upload/profilePicture');
+    },
+
+    deleteWallpaper: () => {
+        return uploadApi.delete('/upload/wallpaper');
+    },
 };
 
 // Visa Services
