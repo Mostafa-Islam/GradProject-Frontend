@@ -33,6 +33,7 @@ import CreatePost from '../../components/CreatePost';
 import FriendButton from '../../components/FriendButton';
 import { friendService } from "../../services/networkService";
 import userAvatar from '../../assets/images/hazem.jpg';
+import CloseIcon from '@mui/icons-material/Close';
 // Map of country IDs to alpha2 codes
 const countryIdToAlpha2 = {
   1: 'AF', // Afghanistan
@@ -263,6 +264,8 @@ function Profile() {
   const [isUploadingProfile, setIsUploadingProfile] = useState(false);
   const [profileUploadMessage, setProfileUploadMessage] = useState('');
   const [showProfileSuccess, setShowProfileSuccess] = useState(false);
+  const [isProfilePicExpanded, setIsProfilePicExpanded] = useState(false);
+  const [isWallpaperExpanded, setIsWallpaperExpanded] = useState(false);
 
   // Profile picture upload handlers
   const handleProfileUploadStart = (message) => {
@@ -279,6 +282,12 @@ function Profile() {
     setIsUploadingProfile(false);
     setProfileUploadMessage('');
   };
+
+  const handleExpandProfilePic = () => setIsProfilePicExpanded(true);
+  const handleCloseExpandProfilePic = () => setIsProfilePicExpanded(false);
+
+  const handleExpandWallpaper = () => setIsWallpaperExpanded(true);
+  const handleCloseExpandWallpaper = () => setIsWallpaperExpanded(false);
 
   useEffect(() => {
     fetchUser();
@@ -583,10 +592,12 @@ function Profile() {
               borderRadius: 3,
               position: 'relative',
               mb: 6,
+              cursor: 'pointer',
               '&:hover .cover-photo-edit': {
                 opacity: 1,
               },
             }}
+            onClick={handleExpandWallpaper}
           >
             {/* Cover Photo Edit Button */}
             {isOwnProfile && (
@@ -603,7 +614,9 @@ function Profile() {
                   '&:hover': {
                     backgroundColor: 'rgba(0, 0, 0, 0.8)',
                   },
+                  zIndex: 3,
                 }}
+                onClick={e => e.stopPropagation()}
               >
                 <input
                   type="file"
@@ -615,11 +628,9 @@ function Profile() {
                     if (file) {
                       setIsUploadingWallpaper(true);
                       setUploadMessage('Uploading wallpaper...');
-                      
                       try {
                         // Upload the file to the backend
                         const response = await uploadService.uploadWallpaper(file);
-                        
                         if (response.data.success) {
                           // Update the cover photo with the URL from the backend
                           const wallpaperUrl = response.data.data?.wallpaper;
@@ -634,7 +645,6 @@ function Profile() {
                               setUserData(updatedUserData);
                               // Update localStorage for global access
                               localStorageService.setItem('userData', updatedUserData);
-                              
                               // Show success message briefly
                               setShowSuccess(true);
                               setTimeout(() => setShowSuccess(false), 2000);
@@ -655,7 +665,10 @@ function Profile() {
                   }}
                 />
                 <IconButton
-                  onClick={() => document.getElementById('cover-photo-input').click()}
+                  onClick={e => {
+                    e.stopPropagation();
+                    document.getElementById('cover-photo-input').click();
+                  }}
                   sx={{ color: 'white' }}
                 >
                   <PhotoCameraIcon />
@@ -685,6 +698,7 @@ function Profile() {
                   opacity: 1,
                 },
               }}
+              onClick={e => e.stopPropagation()}
             >
               <UserAvatar 
                 size={110} 
@@ -693,6 +707,7 @@ function Profile() {
                 onUploadSuccess={handleProfileUploadSuccess}
                 onUploadEnd={handleProfileUploadEnd}
                 src={isOwnProfile ? profilePhoto : userData?.profile_picture || ''}
+                onAvatarClick={handleExpandProfilePic}
               />
             </Box>
           </Box>
@@ -985,6 +1000,64 @@ function Profile() {
           </Box>
         </>
       )}
+
+      {/* Expanded Profile Picture Dialog */}
+      <Dialog open={isProfilePicExpanded} onClose={handleCloseExpandProfilePic} maxWidth="xs" PaperProps={{ sx: { background: 'rgba(0,0,0,0.85)', boxShadow: 24, borderRadius: 3 } }}>
+        <DialogContent sx={{ p: 0, position: 'relative', background: 'transparent', overflow: 'hidden' }}>
+          <IconButton
+            aria-label="close"
+            onClick={handleCloseExpandProfilePic}
+            sx={{
+              position: 'absolute',
+              top: 12,
+              right: 12,
+              zIndex: 10,
+              color: '#fff',
+              background: 'rgba(0,0,0,0.5)',
+              '&:hover': { background: 'rgba(0,0,0,0.8)' },
+              boxShadow: 2
+            }}
+          >
+            <CloseIcon fontSize="large" />
+          </IconButton>
+          <Box sx={{ width: { xs: 250, sm: 350 }, height: { xs: 250, sm: 350 }, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent' }}>
+            <img
+              src={isOwnProfile ? profilePhoto : userData?.profile_picture || ''}
+              alt="Profile"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%', boxShadow: '0 8px 32px rgba(0,0,0,0.45)' }}
+            />
+          </Box>
+        </DialogContent>
+      </Dialog>
+
+      {/* Expanded Wallpaper Dialog */}
+      <Dialog open={isWallpaperExpanded} onClose={handleCloseExpandWallpaper} maxWidth="md" fullWidth PaperProps={{ sx: { background: 'rgba(0,0,0,0.85)', boxShadow: 24, borderRadius: 3 } }}>
+        <DialogContent sx={{ p: 0, position: 'relative', background: 'transparent', overflow: 'hidden' }}>
+          <IconButton
+            aria-label="close"
+            onClick={handleCloseExpandWallpaper}
+            sx={{
+              position: 'absolute',
+              top: 12,
+              right: 12,
+              zIndex: 10,
+              color: '#fff',
+              background: 'rgba(0,0,0,0.5)',
+              '&:hover': { background: 'rgba(0,0,0,0.8)' },
+              boxShadow: 2
+            }}
+          >
+            <CloseIcon fontSize="large" />
+          </IconButton>
+          <Box sx={{ width: '100%', height: { xs: '40vh', sm: '60vh' }, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent' }}>
+            <img
+              src={isOwnProfile ? coverPhoto : userData?.wallpaper || ''}
+              alt="Wallpaper"
+              style={{ maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.45)' }}
+            />
+          </Box>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

@@ -5,7 +5,7 @@ import { useUserContext } from '../context/UserContext';
 import { uploadService } from '../services/networkService';
 import localStorageService from '../services/localStorageService';
 
-const UserAvatar = ({ src, size = 32, sx = {}, allowChange = false, onUploadStart, onUploadSuccess, onUploadEnd }) => {
+const UserAvatar = ({ src, size = 32, sx = {}, allowChange = false, onUploadStart, onUploadSuccess, onUploadEnd, onAvatarClick }) => {
   const { profilePhoto, updateProfilePhoto } = useUserContext();
   const fileInputRef = useRef(null);
 
@@ -75,7 +75,7 @@ const UserAvatar = ({ src, size = 32, sx = {}, allowChange = false, onUploadStar
           cursor: allowChange ? 'pointer' : 'default',
           ...sx
         }}
-        onClick={handleClick}
+        onClick={onAvatarClick}
       />
       {allowChange && (
         <>
