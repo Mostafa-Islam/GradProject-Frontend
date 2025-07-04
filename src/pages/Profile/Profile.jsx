@@ -100,7 +100,7 @@ const countryIdToAlpha2 = {
   62: 'GM', // Gambia
   63: 'GE', // Georgia
   64: 'DE', // Germany
-  65: 'GH', // Ghana
+  65: 'GH', // Ghanay
   66: 'GR', // Greece
   67: 'GD', // Grenada
   68: 'GT', // Guatemala
@@ -1002,8 +1002,8 @@ function Profile() {
       )}
 
       {/* Expanded Profile Picture Dialog */}
-      <Dialog open={isProfilePicExpanded} onClose={handleCloseExpandProfilePic} maxWidth="xs" PaperProps={{ sx: { background: 'rgba(0,0,0,0.85)', boxShadow: 24, borderRadius: 3 } }}>
-        <DialogContent sx={{ p: 0, position: 'relative', background: 'transparent', overflow: 'hidden' }}>
+      <Dialog open={isProfilePicExpanded} onClose={handleCloseExpandProfilePic} maxWidth="xs" PaperProps={{ sx: { background: 'transparent', boxShadow: 'none', borderRadius: 3, overflow: 'visible' } }}>
+        <DialogContent sx={{ p: 0, position: 'relative', background: 'transparent', overflow: 'visible' }}>
           <IconButton
             aria-label="close"
             onClick={handleCloseExpandProfilePic}
@@ -1020,44 +1020,86 @@ function Profile() {
           >
             <CloseIcon fontSize="large" />
           </IconButton>
-          <Box sx={{ width: { xs: 250, sm: 350 }, height: { xs: 250, sm: 350 }, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent' }}>
+          <Box sx={{ width: { xs: 300, sm: 450 }, height: { xs: 300, sm: 450 }, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent' }}>
             <img
               src={isOwnProfile ? profilePhoto : userData?.profile_picture || ''}
               alt="Profile"
-              style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%', boxShadow: '0 8px 32px rgba(0,0,0,0.45)' }}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                borderRadius: '50%',
+                boxShadow: '0 0 0 8px #fff', // white glow, remove if not wanted
+                background: '#fff' // white background for image, remove if not wanted
+              }}
             />
           </Box>
         </DialogContent>
       </Dialog>
 
-      {/* Expanded Wallpaper Dialog */}
-      <Dialog open={isWallpaperExpanded} onClose={handleCloseExpandWallpaper} maxWidth="md" fullWidth PaperProps={{ sx: { background: 'rgba(0,0,0,0.85)', boxShadow: 24, borderRadius: 3 } }}>
-        <DialogContent sx={{ p: 0, position: 'relative', background: 'transparent', overflow: 'hidden' }}>
-          <IconButton
-            aria-label="close"
-            onClick={handleCloseExpandWallpaper}
-            sx={{
-              position: 'absolute',
-              top: 12,
-              right: 12,
-              zIndex: 10,
-              color: '#fff',
-              background: 'rgba(0,0,0,0.5)',
-              '&:hover': { background: 'rgba(0,0,0,0.8)' },
-              boxShadow: 2
-            }}
-          >
-            <CloseIcon fontSize="large" />
-          </IconButton>
-          <Box sx={{ width: '100%', height: { xs: '40vh', sm: '60vh' }, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent' }}>
-            <img
-              src={isOwnProfile ? coverPhoto : userData?.wallpaper || ''}
-              alt="Wallpaper"
-              style={{ maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.45)' }}
-            />
-          </Box>
-        </DialogContent>
-      </Dialog>
+{/* Expanded Wallpaper Dialog */}
+<Dialog
+  open={isWallpaperExpanded}
+  onClose={handleCloseExpandWallpaper}
+  maxWidth="lg"
+  fullWidth
+  PaperProps={{
+    sx: {
+      background: 'transparent',
+      boxShadow: 'none',
+      borderRadius: 0,
+      overflow: 'visible'
+    }
+  }}
+>
+  <DialogContent
+    sx={{
+      p: 0,
+      position: 'relative',
+      background: 'transparent',
+      overflow: 'visible'
+    }}
+  >
+    <IconButton
+      aria-label="close"
+      onClick={handleCloseExpandWallpaper}
+      sx={{
+        position: 'absolute',
+        top: 12,
+        right: 12,
+        zIndex: 10,
+        color: '#fff',
+        background: 'rgba(0,0,0,0.5)',
+        '&:hover': { background: 'rgba(0,0,0,0.8)' },
+        boxShadow: 2
+      }}
+    >
+      <CloseIcon fontSize="large" />
+    </IconButton>
+    <Box
+      sx={{
+        width: '100%',
+        height: { xs: '70vh', sm: '80vh', md: '85vh' },
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'transparent'
+      }}
+    >
+      <img
+        src={isOwnProfile ? coverPhoto : userData?.wallpaper || ''}
+        alt="Wallpaper"
+        style={{
+          maxWidth: '100%',
+          maxHeight: '100%',
+          objectFit: 'contain',
+          borderRadius: '8px',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.2)'
+        }}
+      />
+    </Box>
+  </DialogContent>
+</Dialog>
     </>
   );
 }
