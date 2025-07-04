@@ -29,6 +29,8 @@ import PublicIcon from '@mui/icons-material/Public';
 import PeopleIcon from '@mui/icons-material/People';
 import LockIcon from '@mui/icons-material/Lock';
 import LinkIcon from '@mui/icons-material/Link';
+import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
+import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import CommentSection from './Comment';
@@ -41,10 +43,8 @@ const ExpandView = ({
   liked,
   likeCount,
   isSaved,
-  currentImageIndex,
+  currentImageIndex: initialImageIndex = 0,
   slideDirection,
-  hasMultipleMedia,
-  hasMedia,
   onLike,
   onSave,
   processMediaSrc,
@@ -68,6 +68,25 @@ const ExpandView = ({
   const [shareSnackbar, setShareSnackbar] = useState(false);
   const [shareMessage, setShareMessage] = useState('');
 
+  // Determine the array of media (images/videos) to display
+  const mediaArray = React.useMemo(() => {
+    if (Array.isArray(post.images) && post.images.length > 0) {
+      // Map to image_url or url for each image object
+      return post.images.map(img => img.image_url || img.url).filter(Boolean);
+    }
+    if (Array.isArray(post.contentSrc)) {
+      return post.contentSrc;
+    }
+    if (post.contentSrc) {
+      return [post.contentSrc];
+    }
+    return [];
+  }, [post.images, post.contentSrc]);
+
+  // Add state for current image index
+  const [currentIndex, setCurrentIndex] = useState(initialImageIndex);
+  useEffect(() => { setCurrentIndex(initialImageIndex); }, [initialImageIndex]);
+
   // FIXED: Simplified like state management - use parent states directly
   const handleLikedCommentsChange = (newLikedComments) => {
     if (onLikedCommentsChange) {
@@ -82,11 +101,8 @@ const ExpandView = ({
   };
 
   const getCurrentMedia = () => {
-    if (!hasMedia) return null;
-    if (Array.isArray(contentSrc)) {
-      return contentSrc[currentImageIndex];
-    }
-    return contentSrc;
+    if (mediaArray.length === 0) return null;
+    return mediaArray[currentIndex];
   };
 
   const getPrivacyIcon = (privacyLevel = privacy) => {
@@ -207,84 +223,41 @@ const ExpandView = ({
     );
   };
 
-  // FIXED: Media carousel with FULL SIZE image (Problem 2 solution)
-  const renderMediaCarousel = () => {
-    const currentSrc = processMediaSrc(getCurrentMedia());
+  // Navigation handlers
+  const handlePrev = () => {
+    if (mediaArray.length === 0) return;
+    setCurrentIndex((prev) => (prev === 0 ? mediaArray.length - 1 : prev - 1));
+  };
+  const handleNext = () => {
+    if (mediaArray.length === 0) return;
+    setCurrentIndex((prev) => (prev === mediaArray.length - 1 ? 0 : prev + 1));
+  };
 
-    return (
-      <Box
-        position="relative"
-        sx={{ 
-          overflow: 'hidden',
-          width: '100%', 
-          height: '100%', // CHANGED from calc(90vh - 64px) to 100%
-          backgroundColor: '#000',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}
-      >
-        {contentType === 'image' ? (
-          <AnimatePresence mode="wait" custom={slideDirection}>
-            <motion.div
-              key={currentImageIndex}
-              custom={slideDirection}
-              initial={(direction) => {
-                return {
-                  x: direction === 'next' ? '100%' : '-100%',
-                  opacity: 0
-                };
-              }}
-              animate={{ 
-                x: 0,
-                opacity: 1
-              }}
-              exit={(direction) => {
-                return {
-                  x: direction === 'next' ? '-100%' : '100%',
-                  opacity: 0
-                };
-              }}
-              transition={{
-                x: { type: "spring", stiffness: 300, damping: 30 },
-                opacity: { duration: 0.2 }
-              }}
-              style={{
-                width: '100%',
-                height: '100%', 
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <Box
-                component="img"
-                src={currentSrc}
-                alt={`post content ${currentImageIndex + 1}`}
-                sx={{ 
-                  width: '100%', // CHANGED back to 100% for full size
-                  height: '100%', // CHANGED back to 100% for full size
-                  objectFit: 'cover', // CHANGED back to 'cover' for full size
-                  backgroundColor: 'transparent'
-                }}
-              />
-            </motion.div>
-          </AnimatePresence>
-        ) : (
-          <CardMedia
-            component="video"  
-            controls
-            src={currentSrc}
-            alt="post video"
-            sx={{ 
-              width: '100%', // CHANGED back to 100%
-              height: '100%', // CHANGED back to 100%
-              objectFit: 'cover' // CHANGED to 'cover' for full size
-            }}
-          />
-        )}
-      </Box>
-    );
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (!open || mediaArray.length === 0) return;
+      if (e.key === 'ArrowLeft') handlePrev();
+      if (e.key === 'ArrowRight') handleNext();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, mediaArray.length]);
+
+  // Touch/swipe support
+  const touchStartX = useRef(null);
+  const handleTouchStart = (e) => {
+    if (mediaArray.length === 0) return;
+    touchStartX.current = e.touches[0].clientX;
+  };
+  const handleTouchEnd = (e) => {
+    if (mediaArray.length === 0 || touchStartX.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    if (Math.abs(deltaX) > 50) {
+      if (deltaX > 0) handlePrev();
+      else handleNext();
+    }
+    touchStartX.current = null;
   };
 
   // FIXED: Comments section with proper alignment to match header spacing
@@ -324,6 +297,122 @@ const ExpandView = ({
             avatarSize: 40, // Same as header Avatar size
           }}
         />
+      </Box>
+    );
+  };
+
+  const renderMediaCarousel = () => {
+    const currentSrc = processMediaSrc(getCurrentMedia());
+    return (
+      <Box
+        position="relative"
+        sx={{ 
+          overflow: 'hidden',
+          width: '100%', 
+          height: '100%',
+          backgroundColor: '#000',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
+        }}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        {mediaArray.length > 1 && (
+          <>
+            <IconButton
+              onClick={handlePrev}
+              sx={{
+                position: 'absolute',
+                left: 8,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                zIndex: 10,
+                bgcolor: 'rgba(0,0,0,0.4)',
+                color: '#fff',
+                '&:hover': { bgcolor: 'rgba(0,0,0,0.7)' }
+              }}
+              aria-label="Previous photo"
+            >
+              <ArrowBackIosNewIcon />
+            </IconButton>
+            <IconButton
+              onClick={handleNext}
+              sx={{
+                position: 'absolute',
+                right: 8,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                zIndex: 10,
+                bgcolor: 'rgba(0,0,0,0.4)',
+                color: '#fff',
+                '&:hover': { bgcolor: 'rgba(0,0,0,0.7)' }
+              }}
+              aria-label="Next photo"
+            >
+              <ArrowForwardIosIcon />
+            </IconButton>
+          </>
+        )}
+        {contentType === 'image' ? (
+          <AnimatePresence mode="wait" custom={slideDirection}>
+            <motion.div
+              key={currentIndex}
+              custom={slideDirection}
+              initial={(direction) => {
+                return {
+                  x: direction === 'next' ? '100%' : '-100%',
+                  opacity: 0
+                };
+              }}
+              animate={{ 
+                x: 0,
+                opacity: 1
+              }}
+              exit={(direction) => {
+                return {
+                  x: direction === 'next' ? '-100%' : '100%',
+                  opacity: 0
+                };
+              }}
+              transition={{
+                x: { type: "spring", stiffness: 300, damping: 30 },
+                opacity: { duration: 0.2 }
+              }}
+              style={{
+                width: '100%',
+                height: '100%', 
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <Box
+                component="img"
+                src={currentSrc}
+                alt={`post content ${currentIndex + 1}`}
+                sx={{ 
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  backgroundColor: 'transparent'
+                }}
+              />
+            </motion.div>
+          </AnimatePresence>
+        ) : (
+          <CardMedia
+            component="video"  
+            controls
+            src={currentSrc}
+            alt="post video"
+            sx={{ 
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover'
+            }}
+          />
+        )}
       </Box>
     );
   };
@@ -420,17 +509,17 @@ const ExpandView = ({
                 {text}
               </Typography>
               
-              {hasMultipleMedia && (
+              {mediaArray.length > 1 && (
                 <Box sx={{ mt: 1, display: 'flex', alignItems: 'center' }}>
                   <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'} fontWeight="medium">
-                    {currentImageIndex + 1} of {contentSrc.length} photos
+                    {currentIndex + 1} of {mediaArray.length} photos
                   </Typography>
                 </Box>
               )}
               
               {location && (
                 <Box sx={{ mt: 2 }}>
-                  {hasMedia ? (
+                  {mediaArray.length > 0 ? (
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
                       <Chip
                         icon={<LocationOnIcon sx={{ color: '#e57373 !important' }}/>}

@@ -911,7 +911,6 @@ function PostCard({ post, onPostUpdated }) {
         liked={liked}
         likeCount={likeCount}
         isSaved={isSaved}
-        currentImageIndex={currentImageIndex}
         slideDirection={slideDirection}
         hasMultipleMedia={hasMultipleMedia}
         hasMedia={hasMedia}
