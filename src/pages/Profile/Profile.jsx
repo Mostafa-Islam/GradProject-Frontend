@@ -34,6 +34,9 @@ import FriendButton from '../../components/FriendButton';
 import { friendService } from "../../services/networkService";
 import userAvatar from '../../assets/images/hazem.jpg';
 import CloseIcon from '@mui/icons-material/Close';
+import defaultProfilePic from '../../assets/images/whitelogo.png';
+import defaultWallpaper from '../../assets/images/Logo.png';
+import DeleteIcon from '@mui/icons-material/Delete';
 // Map of country IDs to alpha2 codes
 const countryIdToAlpha2 = {
   1: 'AF', // Afghanistan
@@ -288,6 +291,27 @@ function Profile() {
 
   const handleExpandWallpaper = () => setIsWallpaperExpanded(true);
   const handleCloseExpandWallpaper = () => setIsWallpaperExpanded(false);
+
+  const handleDeleteProfilePic = async () => {
+    if (isOwnProfile) {
+      try {
+        await uploadService.deleteProfilePicture();
+      } catch (e) {
+        // Optionally handle error
+      }
+      await updateProfilePhoto('');
+      setUserData(prev => ({ ...prev, profile_picture: '' }));
+      localStorageService.setItem('userData', { ...userData, profile_picture: '' });
+    }
+  };
+
+  const handleDeleteWallpaper = async () => {
+    if (isOwnProfile) {
+      await updateCoverPhoto('');
+      setUserData(prev => ({ ...prev, wallpaper: '' }));
+      localStorageService.setItem('userData', { ...userData, wallpaper: '' });
+    }
+  };
 
   useEffect(() => {
     fetchUser();
@@ -585,7 +609,7 @@ function Profile() {
           {/* Cover Photo */}
           <Box
             sx={{
-              backgroundImage: `url(${isOwnProfile ? coverPhoto : userData?.wallpaper || ''})`,
+              backgroundImage: `url(${isOwnProfile ? (coverPhoto || defaultWallpaper) : (userData?.wallpaper || defaultWallpaper)})`,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
               height: { xs: 280, sm: 320, md: 360 },
@@ -611,6 +635,9 @@ function Profile() {
                   transition: 'opacity 0.2s',
                   backgroundColor: 'rgba(0, 0, 0, 0.6)',
                   borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.5,
                   '&:hover': {
                     backgroundColor: 'rgba(0, 0, 0, 0.8)',
                   },
@@ -629,23 +656,18 @@ function Profile() {
                       setIsUploadingWallpaper(true);
                       setUploadMessage('Uploading wallpaper...');
                       try {
-                        // Upload the file to the backend
                         const response = await uploadService.uploadWallpaper(file);
                         if (response.data.success) {
-                          // Update the cover photo with the URL from the backend
                           const wallpaperUrl = response.data.data?.wallpaper;
                           if (wallpaperUrl) {
                             updateCoverPhoto(wallpaperUrl);
-                            // Also update the user data to reflect the new wallpaper
                             if (userData) {
                               const updatedUserData = {
                                 ...userData,
                                 wallpaper: wallpaperUrl
                               };
                               setUserData(updatedUserData);
-                              // Update localStorage for global access
                               localStorageService.setItem('userData', updatedUserData);
-                              // Show success message briefly
                               setShowSuccess(true);
                               setTimeout(() => setShowSuccess(false), 2000);
                             }
@@ -669,9 +691,17 @@ function Profile() {
                     e.stopPropagation();
                     document.getElementById('cover-photo-input').click();
                   }}
-                  sx={{ color: 'white' }}
+                  sx={{ color: 'white', p: 0.5 }}
                 >
-                  <PhotoCameraIcon />
+                  <PhotoCameraIcon fontSize="small" />
+                </IconButton>
+                {/* Delete Wallpaper Button */}
+                <IconButton
+                  onClick={e => { e.stopPropagation(); handleDeleteWallpaper(); }}
+                  sx={{ color: 'white', p: 0.5 }}
+                  title="Delete Wallpaper"
+                >
+                  <DeleteIcon fontSize="small" />
                 </IconButton>
               </Box>
             )}
@@ -697,6 +727,9 @@ function Profile() {
                 '&:hover .profile-photo-edit': {
                   opacity: 1,
                 },
+                '&:hover .profile-photo-delete': {
+                  opacity: 1,
+                },
               }}
               onClick={e => e.stopPropagation()}
             >
@@ -706,9 +739,20 @@ function Profile() {
                 onUploadStart={handleProfileUploadStart}
                 onUploadSuccess={handleProfileUploadSuccess}
                 onUploadEnd={handleProfileUploadEnd}
-                src={isOwnProfile ? profilePhoto : userData?.profile_picture || ''}
+                src={isOwnProfile ? (profilePhoto || defaultProfilePic) : (userData?.profile_picture || defaultProfilePic)}
                 onAvatarClick={handleExpandProfilePic}
               />
+              {/* Delete Profile Pic Button */}
+              {isOwnProfile && (
+                <IconButton
+                  className="profile-photo-delete"
+                  onClick={e => { e.stopPropagation(); handleDeleteProfilePic(); }}
+                  sx={{ position: 'absolute', top: 8, right: 8, color: 'red', background: 'white', zIndex: 3, opacity: 0, transition: 'opacity 0.2s', p: 0.5 }}
+                  title="Delete Profile Picture"
+                >
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              )}
             </Box>
           </Box>
 
@@ -1051,7 +1095,7 @@ function Profile() {
           </IconButton>
           <Box sx={{ width: '100%', height: { xs: '40vh', sm: '60vh' }, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent' }}>
             <img
-              src={isOwnProfile ? coverPhoto : userData?.wallpaper || ''}
+              src={isOwnProfile ? (coverPhoto || defaultWallpaper) : (userData?.wallpaper || defaultWallpaper)}
               alt="Wallpaper"
               style={{ maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.45)' }}
             />
