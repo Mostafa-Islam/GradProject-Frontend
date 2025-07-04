@@ -69,6 +69,13 @@ L.Icon.Default.mergeOptions({
 
 const MAX_TEXT_LENGTH = 150;
 
+// Add a function to map backend privacy to UI
+const privacyBackendToUI = (value) => {
+  if (value === 'private') return 'friends';
+  if (value === 'only me') return 'only me';
+  return value;
+};
+
 function PostCard({ post, onPostUpdated }) {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
@@ -248,11 +255,14 @@ function PostCard({ post, onPostUpdated }) {
 
   const isTextLong = text.length > MAX_TEXT_LENGTH;
 
-  const getPrivacyIcon = (privacyLevel = privacy) => {
+  // In PostCard, use privacyBackendToUI for privacy
+  const privacyUI = privacyBackendToUI(privacy);
+
+  const getPrivacyIcon = (privacyLevel = privacyUI) => {
     switch (privacyLevel) {
       case 'public':
         return <PublicIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
-      case 'private':
+      case 'friends':
         return <PeopleIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
       case 'only me':
         return <LockIcon fontSize="small" sx={{ color: 'text.secondary' }} />;
@@ -409,21 +419,23 @@ function PostCard({ post, onPostUpdated }) {
     setMoreMenuAnchor(null);
   };
 
+  // In the edit dialog, map privacy to UI value for Select
   const handleEditSubmit = async () => {
     if (!editText.trim()) return;
-    
     setIsEditing(true);
     try {
-      await postService.updatePost(postWithId.id, editText.trim(), editPrivacy);
+      // Map UI value to backend value
+      const privacyUIToBackend = (value) => {
+        if (value === 'friends') return 'private';
+        if (value === 'only me') return 'only me';
+        return value;
+      };
+      await postService.updatePost(postWithId.id, editText.trim(), privacyUIToBackend(editPrivacy));
       setText(editText.trim());
-      setPrivacy(editPrivacy);
+      setPrivacy(privacyUIToBackend(editPrivacy));
       setEditDialogOpen(false);
-      
-      // Show success message
       setShareSnackbar(true);
       setShareMessage('Post updated successfully!');
-      
-      // Call the callback if provided
       if (onPostUpdated) {
         onPostUpdated();
       }
@@ -808,7 +820,7 @@ function PostCard({ post, onPostUpdated }) {
             </Typography>
           </Box>
           <Box display="flex" alignItems="center">
-            {getPrivacyIcon(privacy)}
+            {getPrivacyIcon(privacyUI)}
             <Typography variant="caption" color={isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b'} ml={1}>
               {timeAgo(time)}
             </Typography>
@@ -1016,7 +1028,7 @@ function PostCard({ post, onPostUpdated }) {
           <FormControl fullWidth>
             <InputLabel>Privacy</InputLabel>
             <Select
-              value={editPrivacy}
+              value={privacyBackendToUI(editPrivacy)}
               label="Privacy"
               onChange={(e) => setEditPrivacy(e.target.value)}
             >
@@ -1026,7 +1038,7 @@ function PostCard({ post, onPostUpdated }) {
                   Public
                 </Box>
               </MenuItem>
-              <MenuItem value="private">
+              <MenuItem value="friends">
                 <Box display="flex" alignItems="center">
                   <PeopleIcon fontSize="small" sx={{ mr: 1 }} />
                   Friends

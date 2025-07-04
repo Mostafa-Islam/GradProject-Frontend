@@ -42,6 +42,19 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
   const [isPosting, setIsPosting] = useState(false);
   const [emojiAnchorEl, setEmojiAnchorEl] = useState(null);
 
+  // Map backend privacy value to UI value
+  const privacyBackendToUI = (value) => {
+    if (value === 'private') return 'friends';
+    if (value === 'only me') return 'only me';
+    return value;
+  };
+  // Map UI value to backend value
+  const privacyUIToBackend = (value) => {
+    if (value === 'friends') return 'private';
+    if (value === 'only me') return 'only me';
+    return value;
+  };
+
   // Privacy settings
   const [privacyLevel, setPrivacyLevel] = useState('public');
   const [privacyMenuAnchor, setPrivacyMenuAnchor] = useState(null);
@@ -93,12 +106,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
       formData.append('description', postText);
 
       // Map UI value to backend value
-      const privacyMap = {
-        public: 'public',
-        private: 'private', // if supported
-        'only me': 'only me'
-      };
-      const backendVisibility = privacyMap[privacyLevel] || 'public';
+      const backendVisibility = privacyUIToBackend(privacyLevel);
       formData.append('visibility', backendVisibility);
 
       // Append each image file
@@ -253,7 +261,7 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
     switch (privacyLevel) {
       case 'public':
         return <PublicIcon fontSize="small" />;
-      case 'private':
+      case 'friends':
         return <PeopleIcon fontSize="small" />;
       case 'only me':
         return <LockIcon fontSize="small" />;
@@ -267,8 +275,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
     switch (privacyLevel) {
       case 'public':
         return 'Public';
-      case 'private':
-        return 'private';
+      case 'friends':
+        return 'Friends';
       case 'only me':
         return 'Only me';
       default:
@@ -432,8 +440,8 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                   <ListItemText>Public</ListItemText>
                 </MenuItem>
                 <MenuItem
-                  selected={privacyLevel === 'private'}
-                  onClick={() => handlePrivacySelect('private')}
+                  selected={privacyLevel === 'friends'}
+                  onClick={() => handlePrivacySelect('friends')}
                 >
                   <ListItemIcon>
                     <PeopleIcon fontSize="small" />

@@ -456,7 +456,7 @@ function Profile() {
           text: post.description || '',
           isFirstPost: false,
           likes: post.number_of_likes || 0,
-          privacy: post.visibility === 'private' ? 'only me' : (post.visibility || 'public'),
+          privacy: post.visibility,
           images: imagesArr.map(img => ({
             id: img.id || img.img_url,
             url: img.img_url || img.url,
@@ -505,6 +505,7 @@ function Profile() {
                   <PostCard
                     key={post.id}
                     post={post}
+                    loggedInId={loggedInId}
                   />
                 ))}
               </Box>
