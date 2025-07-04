@@ -16,8 +16,9 @@ import * as Yup from 'yup';
 import bgImage from '../../../assets/images/SignIn.png';
 import React from 'react';
 import PropTypes from 'prop-types';
-import { authService } from '../../../services/networkService'
+import { authService, profileService } from '../../../services/networkService'
 import localStorageService from '../../../services/localStorageService'
+import { useUserContext } from '../../../context/UserContext';
 const validationSchema = Yup.object({
     email: Yup.string()
         .email('Please enter a valid email address')
@@ -30,27 +31,40 @@ const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp, onLoginS
     const [showPassword, setShowPassword] = React.useState(false);
     const [loginError, setLoginError] = React.useState('');
     const [isLoading, setIsLoading] = React.useState(false);
+    const { updateUserFromBackend } = useUserContext();
     const formik = useFormik({
         initialValues: { email: '', password: '' },
         validationSchema,
-        onSubmit: (values, { resetForm }) => {
+        onSubmit: async (values, { resetForm }) => {
             setLoginError('');
             setIsLoading(true);
-            authService.login(values.email, values.password).then((res) => {
-                localStorageService.setItem('token', res.data.token);
-                localStorageService.setItem('refreshToken', res.data.refreshToken);
-                localStorageService.setItem('id', res.data.userId)
-                localStorageService.setItem('profile_picture', res.data.profilePicture)
+            try {
+                const loginResponse = await authService.login(values.email, values.password);
+                
+                // Store authentication data
+                localStorageService.setItem('token', loginResponse.data.token);
+                localStorageService.setItem('refreshToken', loginResponse.data.refreshToken);
+                localStorageService.setItem('id', loginResponse.data.userId);
+                localStorageService.setItem('profile_picture', loginResponse.data.profilePicture);
+                
+                // Fetch complete user data from backend
+                const userResponse = await profileService.getProfile(loginResponse.data.userId);
+                
+                // Update UserContext with complete user data
+                if (userResponse.data) {
+                    updateUserFromBackend(userResponse.data);
+                }
+                
                 resetForm();
                 onClose();
                 onLoginSuccess();
-            }).catch((err) => {
+            } catch (err) {
                 console.log(err);
                 setLoginError('Invalid email or password. Please try again.');
                 resetForm();
-            }).finally(() => {
+            } finally {
                 setIsLoading(false);
-            });
+            }
         },
     });
 

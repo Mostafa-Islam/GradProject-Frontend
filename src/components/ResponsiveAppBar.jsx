@@ -28,7 +28,9 @@ import UserAvatar from './UserAvatar';
 import CurrencyConverter from './Currency';
 import NotificationIcon from './Notification';
 import localStorageService from '../services/localStorageService';
+import authService from '../services/authService';
 import { useUserContext } from '../context/UserContext';
+import { profileService } from '../services/networkService';
 
 const pages = [
   { label: 'Discover', path: '/discover' },
@@ -63,7 +65,19 @@ function ResponsiveAppBar() {
   const [showOtp, setShowOtp] = React.useState(false);
   const [showResetPassword, setShowResetPassword] = React.useState(false);
   const [isAuthenticated, setIsAuthenticated] = React.useState(!!localStorageService.getItem('token'));
-  const { reloadUserData } = useUserContext();
+  const { updateUserFromBackend } = useUserContext();
+
+  // Function to fetch user data
+  const fetchUserData = async (userId) => {
+    try {
+      const response = await profileService.getProfile(userId);
+      if (response.data) {
+        updateUserFromBackend(response.data);
+      }
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+    }
+  };
 
   React.useEffect(() => {
     const checkAuth = () => {
@@ -71,13 +85,31 @@ function ResponsiveAppBar() {
       const currentAuth = !!token;
       if (currentAuth !== isAuthenticated) {
         setIsAuthenticated(currentAuth);
+        
+        // If user is authenticated, fetch their data
+        if (currentAuth) {
+          const userId = localStorageService.getItem('id');
+          if (userId) {
+            fetchUserData(userId);
+          }
+        }
       }
     };
 
     checkAuth();
     window.addEventListener('storage', checkAuth);
     return () => window.removeEventListener('storage', checkAuth);
-  }, [isAuthenticated]);
+  }, [isAuthenticated, updateUserFromBackend]);
+
+  // Initial fetch of user data if already authenticated
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      const userId = localStorageService.getItem('id');
+      if (userId) {
+        fetchUserData(userId);
+      }
+    }
+  }, []);
 
   const openLogin = () => {
     setShowRegister(false); setShowOtp(false); setShowLogin(true); setShowResetPassword(false);
@@ -118,14 +150,22 @@ function ResponsiveAppBar() {
   const handleMenuItemClick = (setting) => {
     if (setting.action === 'currency') setConverterOpen(true);
     else if (setting.action === 'logout') {
-      localStorageService.removeItem('userData');
-      localStorageService.removeItem('token');
-      localStorageService.removeItem('refreshToken');
-      localStorageService.removeItem('profile_picture');
-      localStorageService.removeItem('id');
+      // Use authService to logout
+      authService.logout();
+      
+      // Update authentication state
       setIsAuthenticated(false);
-      reloadUserData();
-      navigate('/');
+      
+      // Close all menus
+      handleCloseUserMenu();
+      handleCloseNavMenu();
+      handleCloseMoreMenu();
+      
+      // Navigate to home page with replace to prevent back navigation
+      // Use setTimeout to ensure state updates are processed first
+      setTimeout(() => {
+        navigate('/', { replace: true });
+      }, 0);
     } else if (setting.path) navigate(setting.path);
     handleCloseUserMenu();
     handleCloseNavMenu();
@@ -152,7 +192,7 @@ function ResponsiveAppBar() {
         {/* Modals */}
         {showLogin && <LoginModal open onClose={closeAll} onSwitchToRegister={openRegister}
           onSwitchToOtp={openOtp}
-          onLoginSuccess={() => { setIsAuthenticated(true); closeAll(); reloadUserData(); }}
+          onLoginSuccess={() => { setIsAuthenticated(true); closeAll(); }}
         />}
         {showRegister && <RegisterModal open onClose={closeAll} onSwitchToLogin={openLogin} />}
         {showOtp && <OtpModal open onClose={closeAll} onSwitchToLogin={openLogin} onSwitchToResetPassword={openResetPassword} />}
