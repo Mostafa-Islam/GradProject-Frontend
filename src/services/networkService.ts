@@ -71,8 +71,8 @@ export const postService = {
     toggleLike: (postId: string) =>
         api.post(`/posts/${postId}/like`),
 
-    getUserPosts: (userId: string) =>
-        api.get(`/posts/user/${userId}`),
+    getUserPosts: (userId: string, { limit, offset }: { limit: number, offset: number }) =>
+        api.get(`/posts/user/${userId}?limit=${limit}&offset=${offset}`),
 
     getSavedPosts: () =>
         api.get('/posts/saved-posts'),
