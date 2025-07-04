@@ -68,7 +68,8 @@ function Feed() {
             flex={1}
             overflow="auto"
             sx={{
-              bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined
+              bgcolor: theme.palette.mode === 'dark' ? '#242526' : undefined,
+              mt: 4 // Add margin top for spacing
             }}
           >
             <Box sx={{ mt: 2 }}>
