@@ -456,7 +456,7 @@ function Profile() {
     }
   };
 
-  const fetchUserPosts = async () => {
+        const fetchUserPosts = async () => {
     try {
       setLoading(true);
       if (!userId) {
@@ -486,6 +486,7 @@ function Profile() {
           isFirstPost: false,
           likes: post.number_of_likes || 0,
           privacy: post.visibility,
+          isLiked: post.isLiked || false, // Include the isLiked property from backend
           images: imagesArr.map(img => ({
             id: img.id || img.img_url,
             url: img.img_url || img.url,
