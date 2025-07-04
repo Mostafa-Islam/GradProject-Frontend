@@ -28,6 +28,7 @@ import UserAvatar from './UserAvatar';
 import CurrencyConverter from './Currency';
 import NotificationIcon from './Notification';
 import localStorageService from '../services/localStorageService';
+import { useUserContext } from '../context/UserContext';
 
 const pages = [
   { label: 'Discover', path: '/discover' },
@@ -62,6 +63,7 @@ function ResponsiveAppBar() {
   const [showOtp, setShowOtp] = React.useState(false);
   const [showResetPassword, setShowResetPassword] = React.useState(false);
   const [isAuthenticated, setIsAuthenticated] = React.useState(!!localStorageService.getItem('token'));
+  const { reloadUserData } = useUserContext();
 
   React.useEffect(() => {
     const checkAuth = () => {
@@ -116,11 +118,13 @@ function ResponsiveAppBar() {
   const handleMenuItemClick = (setting) => {
     if (setting.action === 'currency') setConverterOpen(true);
     else if (setting.action === 'logout') {
+      localStorageService.removeItem('userData');
       localStorageService.removeItem('token');
       localStorageService.removeItem('refreshToken');
       localStorageService.removeItem('profile_picture');
       localStorageService.removeItem('id');
       setIsAuthenticated(false);
+      reloadUserData();
       navigate('/');
     } else if (setting.path) navigate(setting.path);
     handleCloseUserMenu();
@@ -148,7 +152,7 @@ function ResponsiveAppBar() {
         {/* Modals */}
         {showLogin && <LoginModal open onClose={closeAll} onSwitchToRegister={openRegister}
           onSwitchToOtp={openOtp}
-          onLoginSuccess={() => { setIsAuthenticated(true); closeAll(); }}
+          onLoginSuccess={() => { setIsAuthenticated(true); closeAll(); reloadUserData(); }}
         />}
         {showRegister && <RegisterModal open onClose={closeAll} onSwitchToLogin={openLogin} />}
         {showOtp && <OtpModal open onClose={closeAll} onSwitchToLogin={openLogin} onSwitchToResetPassword={openResetPassword} />}

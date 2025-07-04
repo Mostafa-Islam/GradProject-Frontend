@@ -74,13 +74,24 @@ export const UserProvider = ({ children }) => {
     setCoverPhoto(newPhoto);
   };
 
+  // Add a function to reload all user data from localStorage
+  const reloadUserData = () => {
+    const savedPhoto = localStorageService.getItem('profile_picture');
+    setProfilePhoto(savedPhoto || userAvatar);
+    const savedCoverPhoto = localStorageService.getItem('cover_photo');
+    setCoverPhoto(savedCoverPhoto || postKhalid);
+    const userData = localStorageService.getItem('userData');
+    setUserName(userData?.name || localStorageService.getItem('name') || 'User');
+  };
+
   const value = useMemo(() => ({
     profilePhoto,
     coverPhoto,
     updateProfilePhoto,
     updateCoverPhoto,
     userName,
-    setUserName
+    setUserName,
+    reloadUserData
   }), [profilePhoto, coverPhoto, userName]);
 
   return (
