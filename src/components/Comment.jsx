@@ -77,9 +77,9 @@ function ReplyItem({
     }}>
       <ListItem alignItems="flex-start" sx={{ p: 0, mb: 1 }}>
         <ListItemAvatar sx={{ minWidth: 36 }}>
-          <Avatar 
-            alt={reply.user} 
-            src={reply.avatar} 
+          <Avatar
+            alt={reply.user}
+            src={reply.avatar}
             sx={{ width: 28, height: 28, cursor: 'pointer' }}
             onClick={() => navigate(`/profile/${reply.userId || reply.user}`)}
           />
@@ -88,10 +88,10 @@ function ReplyItem({
           primary={
             <Box display="flex" justifyContent="space-between" alignItems="center">
               <Box display="flex" alignItems="center">
-                <Typography 
-                  variant="subtitle2" 
-                  sx={{ 
-                    fontSize: 13, 
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontSize: 13,
                     fontWeight: 600,
                     cursor: 'pointer',
                     '&:hover': { textDecoration: 'underline' }
@@ -278,10 +278,10 @@ export default function CommentSection({
   // Likes control - Fixed the controlled/uncontrolled state logic
   const [uncontrolledLikedComments, setUncontrolledLikedComments] = useState({});
   const [uncontrolledLikedReplies, setUncontrolledLikedReplies] = useState({});
-  
+
   const likedCommentsControlled = externalLikedComments !== undefined && onLikedCommentsChange;
   const likedRepliesControlled = externalLikedReplies !== undefined && onLikedRepliesChange;
-  
+
   const likedComments = likedCommentsControlled ? externalLikedComments : uncontrolledLikedComments;
   const setLikedComments = likedCommentsControlled ? onLikedCommentsChange : setUncontrolledLikedComments;
   const likedReplies = likedRepliesControlled ? externalLikedReplies : uncontrolledLikedReplies;
@@ -340,7 +340,7 @@ export default function CommentSection({
   // FIXED: Toggle like function now properly handles controlled/uncontrolled state
   const toggleLike = (id) => {
     const isLiked = !!likedComments[id];
-    
+
     // Update liked comments state
     if (likedCommentsControlled) {
       // Controlled mode - use external state handler
@@ -365,7 +365,7 @@ export default function CommentSection({
     }
 
     // Update comment like count
-    setComments(prevComments => 
+    setComments(prevComments =>
       prevComments.map(comment =>
         comment.id === id
           ? { ...comment, likeCount: Math.max(0, (comment.likeCount || 0) + (isLiked ? -1 : 1)) }
@@ -377,7 +377,7 @@ export default function CommentSection({
   // FIXED: Toggle like reply function now properly handles controlled/uncontrolled state
   const toggleLikeReply = (id) => {
     const isLiked = !!likedReplies[id];
-    
+
     // Update liked replies state
     if (likedRepliesControlled) {
       // Controlled mode - use external state handler
@@ -402,11 +402,11 @@ export default function CommentSection({
     }
 
     // Update reply like count
-    setComments(prevComments => 
+    setComments(prevComments =>
       prevComments.map(comment => {
         const replyIndex = (comment.replies || []).findIndex(reply => reply.id === id);
         if (replyIndex < 0) return comment;
-        
+
         const updatedReplies = [...comment.replies];
         const reply = updatedReplies[replyIndex];
         updatedReplies[replyIndex] = {
@@ -422,13 +422,13 @@ export default function CommentSection({
     setReplyAnchor(id === replyAnchor ? null : id);
     setReplyToReplyId(null);
   };
-  
+
   const handleReplyToReply = (id, username) => {
     setReplyToReplyId(id === replyToReplyId ? null : id);
     setReplyingTo(username);
     setReplyAnchor(null);
   };
-  
+
   const handleReplyKeyPress = (e, commentId) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -479,6 +479,16 @@ export default function CommentSection({
 
   const submitReply = (parentId) => {
     if (replyText.trim() === '') return;
+    if (onSubmitComment) {
+      // Use the parent's submit handler with comment_parent_id
+      onSubmitComment(replyText.trim(), parentId.toString());
+      setExpandedReplies(prev => ({ ...prev, [parentId]: true }));
+      setReplyText('');
+      setReplyAnchor(null);
+      return;
+    }
+
+    // Fallback to local state management
     const currentUserId = localStorageService.getItem('id');
     const newReply = {
       id: Date.now(),
@@ -513,6 +523,18 @@ export default function CommentSection({
       }
     }
     if (!parentCommentId) return;
+
+    if (onSubmitComment) {
+      // Use the parent's submit handler with comment_parent_id
+      // For replies to replies, we use the parent comment ID as the parent
+      onSubmitComment(replyToReplyText.trim(), parentCommentId.toString());
+      setExpandedReplies(prev => ({ ...prev, [parentCommentId]: true }));
+      setReplyToReplyText('');
+      setReplyToReplyId(null);
+      return;
+    }
+
+    // Fallback to local state management
     const currentUserId = localStorageService.getItem('id');
     const newReply = {
       id: Date.now(),
@@ -571,12 +593,12 @@ export default function CommentSection({
                 }}>
                   <ListItem alignItems="flex-start" sx={{ alignItems: 'flex-start', p: '4px 0' }}>
                     <ListItemAvatar sx={{ minWidth: 40 }}>
-                      <Avatar 
-                        alt={user} 
-                        src={avatar} 
-                        sx={{ 
-                          width: 32, 
-                          height: 32, 
+                      <Avatar
+                        alt={user}
+                        src={avatar}
+                        sx={{
+                          width: 32,
+                          height: 32,
                           cursor: 'pointer',
                           '&:hover': { opacity: 0.8 }
                         }}
@@ -586,10 +608,10 @@ export default function CommentSection({
                     <ListItemText
                       primary={
                         <Box display="flex" alignItems="center">
-                          <Typography 
-                            variant="subtitle2" 
-                            sx={{ 
-                              fontWeight: 700, 
+                          <Typography
+                            variant="subtitle2"
+                            sx={{
+                              fontWeight: 700,
                               color: isDarkMode ? '#fff' : '#1c1e21',
                               cursor: 'pointer',
                               '&:hover': { textDecoration: 'underline' }
@@ -791,7 +813,7 @@ export default function CommentSection({
           width: '100%',
           gap: 0.5
         }}>
-                    <TextField
+          <TextField
             fullWidth
             multiline
             minRows={1}
