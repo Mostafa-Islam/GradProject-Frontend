@@ -30,11 +30,19 @@ interface Activity {
   description: string;
   duration: string;
   notes: string;
-  place_label: string;
-  parent_label: string;
-  latitude: number;
-  longitude: number;
-  image_url: string;
+  place_label?: string;
+  parent_label?: string;
+  latitude?: number;
+  longitude?: number;
+  image_url?: string;
+  location?: {
+    longitude: string;
+    latitude: string;
+    city: string;
+    country: string;
+    countryId: number;
+    image_url: string;
+  };
 }
 
 interface Day {
@@ -48,9 +56,9 @@ interface TripPlanData {
   duration_days: number;
   trip_style: string;
   pace: string;
-  traveler_preferences: string[];
+  traveler_preferences?: string[];
   itinerary: Day[];
-  estimated_costs: {
+  estimated_costs?: {
     currency: string;
     accommodation: string;
     meals: string;
@@ -58,18 +66,22 @@ interface TripPlanData {
     activities: string;
     total_estimate: string;
   };
-  travel_tips: string[];
+  travel_tips?: string[];
 }
 
 interface TripDetails {
   days: number;
   preferences: string[];
+  id?: number;
+  start_date?: string;
+  end_date?: string;
+  status?: string;
 }
 
 interface Destination {
   country: string;
   city: string;
-  weather: {
+  weather?: {
     data: {
       main: {
         temp: number;
@@ -90,10 +102,28 @@ interface LocationState {
     data: TripPlanData;
   };
   destination: Destination;
-  visaRequirements: any;
-  currencyInfo: any;
-  electricalInfo: any;
-  packingList: any;
+  visaRequirements?: any;
+  currencyInfo?: any;
+  electricalInfo?: any;
+  packingList?: any;
+}
+
+interface ApiTripResponse {
+  success: boolean;
+  data: {
+    tripDetails: {
+      id: number;
+      trip_name: string;
+      destination: string;
+      duration_days: number;
+      trip_style: string;
+      pace: string;
+      start_date: string;
+      end_date: string;
+      status: string;
+    };
+    itinerary: Day[];
+  };
 }
 
 // Lazy load the map component to avoid SSR issues with Leaflet
@@ -119,7 +149,91 @@ export default function TripPlanner() {
         if (id) {
           // Fetch from API if we have an ID
           const response = await tripService.getTrip(parseInt(id));
-          setTripData(response.data.data);
+          console.log('Full API Response:', response); // Debug log
+          console.log('API Response Data:', response.data); // Debug log
+          console.log('API Response Status:', response.status); // Debug log
+          
+          // Check if response is empty or has error
+          if (!response.data) {
+            console.error('Empty API response');
+            throw new Error('No data received from API');
+          }
+          
+          // Check response status
+          if (response.status !== 200) {
+            console.error('API returned non-200 status:', response.status);
+            throw new Error(`API returned status ${response.status}`);
+          }
+          
+          // Handle different possible response structures
+          let tripDetails, itinerary, destination;
+          
+          if (response.data.data) {
+            // Structure: { success: true, data: { tripDetails: {...}, tripPlan: {data: {...}}, destination: {...} } }
+            tripDetails = response.data.data.tripDetails;
+            itinerary = response.data.data.tripPlan?.data?.itinerary;
+            destination = response.data.data.destination;
+          } else if (response.data.tripDetails) {
+            // Alternative structure: { tripDetails: {...}, itinerary: [...] }
+            tripDetails = response.data.tripDetails;
+            itinerary = response.data.itinerary;
+            destination = response.data.destination;
+          } else {
+            // Direct structure: { tripDetails: {...}, itinerary: [...] }
+            tripDetails = response.data;
+            itinerary = response.data.itinerary;
+            destination = response.data.destination;
+          }
+          
+          // Validate required data
+          if (!tripDetails || !itinerary) {
+            console.error('Missing required data in API response:', response.data);
+            console.error('Trip Details:', tripDetails);
+            console.error('Itinerary:', itinerary);
+            throw new Error('Missing required trip data in API response');
+          }
+          
+          console.log('Extracted data:', { tripDetails, itinerary, destination });
+          
+          // Transform API response to match the expected format
+          const transformedData: LocationState = {
+            tripDetails: {
+              days: tripDetails.days || tripDetails.duration_days,
+              preferences: tripDetails.preferences || [],
+              id: tripDetails.id,
+              start_date: tripDetails.start_date,
+              end_date: tripDetails.end_date,
+              status: tripDetails.status
+            },
+            tripPlan: {
+              data: {
+                trip_name: tripDetails.trip_name || 'Trip',
+                destination: destination?.city && destination?.country ? `${destination.city}, ${destination.country}` : 'Unknown Destination',
+                duration_days: tripDetails.days || tripDetails.duration_days,
+                trip_style: tripDetails.trip_style || 'moderate',
+                pace: tripDetails.pace || 'moderate',
+                itinerary: itinerary.map((day: any) => ({
+                  day: day.day,
+                  activities: day.activities.map((activity: any) => ({
+                    ...activity,
+                    // Handle both old and new location formats
+                    latitude: activity.latitude || (activity.location ? parseFloat(activity.location.latitude) : 0),
+                    longitude: activity.longitude || (activity.location ? parseFloat(activity.location.longitude) : 0),
+                    image_url: activity.image_url || activity.location?.image_url || '',
+                    place_label: activity.place_label || 'Attraction',
+                    parent_label: activity.parent_label || 'Tourism'
+                  }))
+                }))
+              }
+            },
+            destination: {
+              country: destination?.country || itinerary[0]?.activities[0]?.location?.country || 'Unknown',
+              city: destination?.city || itinerary[0]?.activities[0]?.location?.city || 'Unknown',
+              weather: destination?.weather
+            }
+          };
+          
+          setTripData(transformedData);
         } else if (location.state) {
           // Use state data if available
           setTripData(location.state);
@@ -243,9 +357,9 @@ export default function TripPlanner() {
 
       const tripDataToSave = {
         tripDescription: tripData.tripPlan.data.trip_name,
-        startTime: location.state.startDate,
-        endTime: location.state.endDate,
-        tripStyle: location.state.tripStyle.toLowerCase(),
+        startTime: tripData.tripDetails.start_date || location.state?.startDate,
+        endTime: tripData.tripDetails.end_date || location.state?.endDate,
+        tripStyle: (location.state?.tripStyle || tripData.tripPlan.data.trip_style).toLowerCase(),
         tripPace: tripData.tripPlan.data.pace.toLowerCase(),
         places: places
       };
@@ -268,7 +382,10 @@ export default function TripPlanner() {
   const allMarkers = tripData.tripPlan.data.itinerary.flatMap((day) =>
     day.activities.map((activity) => ({
       id: activity.id,
-      position: [activity.latitude, activity.longitude] as [number, number],
+      position: [
+        activity.latitude || (activity.location ? parseFloat(activity.location.latitude) : 0),
+        activity.longitude || (activity.location ? parseFloat(activity.location.longitude) : 0)
+      ] as [number, number],
       name: activity.place,
       day: day.day,
     }))
@@ -338,20 +455,22 @@ export default function TripPlanner() {
             </Card>
 
             {/* Preferences */}
-            <div>
-              <h3 className="text-sm font-medium text-slate-700 mb-2">Traveler Preferences</h3>
-              <div className="flex flex-wrap gap-2">
-                {tripData.tripPlan.data.traveler_preferences.map((preference) => (
-                  <Badge
-                    key={preference}
-                    variant="secondary"
-                    className="bg-slate-200 hover:bg-slate-300 text-slate-700"
-                  >
-                    {preference}
-                  </Badge>
-                ))}
+            {tripData.tripPlan.data.traveler_preferences && tripData.tripPlan.data.traveler_preferences.length > 0 && (
+              <div>
+                <h3 className="text-sm font-medium text-slate-700 mb-2">Traveler Preferences</h3>
+                <div className="flex flex-wrap gap-2">
+                  {tripData.tripPlan.data.traveler_preferences.map((preference) => (
+                    <Badge
+                      key={preference}
+                      variant="secondary"
+                      className="bg-slate-200 hover:bg-slate-300 text-slate-700"
+                    >
+                      {preference}
+                    </Badge>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Weather */}
             {tripData.destination?.weather && (
@@ -470,7 +589,7 @@ export default function TripPlanner() {
                       <CardHeader className="p-0">
                         <div className="relative h-48 w-full">
                           <img
-                            src={activity.image_url}
+                            src={activity.image_url || activity.location?.image_url || ''}
                             alt={`View of ${activity.place}`}
                             className="absolute inset-0 w-full h-full object-cover"
                           />
@@ -504,7 +623,7 @@ export default function TripPlanner() {
                           </div>
                           <div className="bg-slate-50 p-2 rounded">
                             <span className="block text-slate-500">Type</span>
-                            <span className="font-medium">{activity.place_label}</span>
+                            <span className="font-medium">{activity.place_label || 'Attraction'}</span>
                           </div>
                         </div>
 
