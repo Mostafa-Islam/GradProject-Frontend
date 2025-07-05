@@ -2,7 +2,7 @@ import axios, { AxiosInstance } from 'axios';
 import authInterceptor from './authInterceptor';
 import { requestLogger, responseLogger, errorLogger } from './loggingInterceptor';
 
-const BASE_URL = 'https://alr7la-backend-production-ff41.up.railway.app/';
+const BASE_URL = 'http://localhost:3000';
 
 const api: AxiosInstance = axios.create({
     baseURL: BASE_URL,
@@ -219,6 +219,18 @@ export const uploadService = {
 export const visaService = {
     getVisaRequirements: (source: string, destination: string) =>
         api.get(`/visa/${source}/${destination}`),
+};
+
+// Country Services
+export const countryService = {
+    getCountryById: (countryId: string) =>
+        api.get(`/countries/${countryId}`),
+
+    getAllCountries: (params?: { limit?: number; offset?: number; search?: string }) =>
+        api.get('/countries', { params }),
+
+    getCountryStats: (countryId: string) =>
+        api.get(`/countries/${countryId}/stats`),
 };
 
 export { api };

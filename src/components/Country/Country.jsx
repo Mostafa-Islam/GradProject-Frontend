@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { 
   Box, 
   Container, 
@@ -25,7 +26,9 @@ import {
   IconButton,
   LinearProgress,
   CircularProgress,
-  Link
+  Link,
+  CardActionArea,
+  CardActions
 } from '@mui/material';
 import {
   Public as PublicIcon,
@@ -44,7 +47,10 @@ import {
   Share as ShareIcon,
   KeyboardArrowDown as KeyboardArrowDownIcon,
   KeyboardArrowRight as KeyboardArrowRightIcon,
-  Explore as ExploreIcon
+  Explore as ExploreIcon,
+  Star as StarIcon,
+  ArrowForward as ArrowForwardIcon,
+  ArrowBack as ArrowBackIcon
 } from '@mui/icons-material';
 import Hero from './Hero/Hero';
 import Weather from './Weather/Weather';
@@ -54,91 +60,21 @@ import MightAlsoLike from './MightAlsoLike/MightAlsoLike';
 import CurrencyExchange from '../Currency';
 import ParallaxBanner from './Banner/Banner';
 import Activities from './Activities/Activities';
-// This would be a real API call in production
-const fetchCountryData = (countryCode) => {
-  // Simulate API call
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve({
-        name: "Japan",
-        officialName: "Japan",
-        flagUrl: "https://flagcdn.com/jp.svg",
-        capital: "Tokyo",
-        region: "Asia",
-        subregion: "Eastern Asia",
-        population: 125836021,
-        languages: ["Japanese"],
-        currencies: [{ name: "Japanese Yen", code: "JPY", symbol: "¥" }],
-        timezones: ["UTC+09:00"],
-        drivingSide: "left",
-        callingCode: "+81",
-        description: "Japan is an island country in East Asia. It is situated in the northwest Pacific Ocean and is bordered on the west by the Sea of Japan, extending from the Sea of Okhotsk in the north toward the East China Sea, Philippine Sea, and Taiwan in the south. Japan is a part of the Ring of Fire, and spans an archipelago of 6852 islands covering 377,975 square kilometers; the five main islands are Hokkaido, Honshu, Shikoku, Kyushu, and Okinawa. Tokyo is the nation's capital and largest city, followed by Yokohama, Osaka, Nagoya, Sapporo, Fukuoka, Kobe, and Kyoto.",
-        travelTips: [
-          "Carry cash as many places don't accept credit cards",
-          "Get a Japan Rail Pass if you plan on using the bullet trains",
-          "Learn basic Japanese phrases",
-          "Be mindful of Japanese etiquette in public spaces",
-          "Try to remove shoes when entering homes and some restaurants"
-        ],
-        majorCities: [
-          {
-            name: "Tokyo",
-            description: "Japan's busy capital that mixes ultramodern and traditional architecture",
-            image: "https://images.unsplash.com/photo-1503899036084-c55cdd92da26",
-            attractions: ["Tokyo Skytree", "Meiji Shrine", "Imperial Palace"]
-          },
-          {
-            name: "Kyoto",
-            description: "Famous for its temples, shrines, traditional wooden houses, and beautiful gardens",
-            image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e",
-            attractions: ["Kinkaku-ji", "Fushimi Inari Shrine", "Arashiyama Bamboo Grove"]
-          },
-          {
-            name: "Osaka",
-            description: "Known for its modern architecture, nightlife and street food",
-            image: "https://images.unsplash.com/photo-1590559899731-a382839e5549",
-            attractions: ["Osaka Castle", "Dotonbori", "Universal Studios Japan"]
-          },
-          {
-            name: "Hiroshima",
-            description: "A modern city with a tragic past, known for its resilience",
-            image: "https://images.unsplash.com/photo-1579508542697-bb18e7d9aeaa",
-            attractions: ["Peace Memorial Park", "Hiroshima Castle", "Miyajima Island"]
-          }
-        ],
-        weather: [
-          { month: "January", avg_temp: 6, precipitation: 60, description: "Cold and mostly clear" },
-          { month: "February", avg_temp: 7, precipitation: 70, description: "Cold and occasionally snowy" },
-          { month: "March", avg_temp: 10, precipitation: 100, description: "Cool with cherry blossoms beginning" },
-          { month: "April", avg_temp: 14, precipitation: 130, description: "Mild and perfect for cherry blossoms" },
-          { month: "May", avg_temp: 19, precipitation: 140, description: "Warm and pleasant" },
-          { month: "June", avg_temp: 22, precipitation: 180, description: "Rainy season begins" },
-          { month: "July", avg_temp: 26, precipitation: 200, description: "Hot and humid" },
-          { month: "August", avg_temp: 28, precipitation: 160, description: "Peak summer heat" },
-          { month: "September", avg_temp: 24, precipitation: 210, description: "Typhoon season" },
-          { month: "October", avg_temp: 19, precipitation: 160, description: "Cool and autumn colors begin" },
-          { month: "November", avg_temp: 14, precipitation: 90, description: "Cool with beautiful autumn foliage" },
-          { month: "December", avg_temp: 9, precipitation: 60, description: "Cold and occasionally snowy" }
-        ],
-        bestTimeToVisit: "March to May and October to November",
-        visaRequirements: "Visa-free for many countries for stays up to 90 days",
-        healthAndSafety: {
-          safety: "Very safe with low crime rates",
-          healthCare: "Excellent healthcare system",
-          vaccinations: "No specific vaccinations required for most travelers"
-        },
-        budget: {
-          budget: "¥8,000-12,000 per day",
-          midRange: "¥12,000-25,000 per day",
-          luxury: "¥25,000+ per day"
-        },
-        coordinates: {
-          lat: 36.204824,
-          lng: 138.252924
-        }
-      });
-    }, 500);
-  });
+import { countryService } from '../../services/networkService';
+
+// Real API call to fetch country data
+const fetchCountryData = async (countryId) => {
+  try {
+    const response = await countryService.getCountryById(countryId);
+    if (response.data.success) {
+      return response.data.data;
+    } else {
+      throw new Error(response.data.message || 'Failed to fetch country data');
+    }
+  } catch (error) {
+    console.error('Error fetching country data:', error);
+    throw error;
+  }
 };
 
 // Components
@@ -157,41 +93,16 @@ const CityCard = ({ city }) => (
       }
     }}
   >
-    <CardMedia
-      component="img"
-      height="200"
-      image={city.image}
-      alt={city.name}
-      sx={{
-        position: 'relative',
-        '&::after': {
-          content: '""',
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          width: '100%',
-          height: '30%',
-          background: 'linear-gradient(to top, rgba(0,0,0,0.7), transparent)',
-        }
-      }}
-    />
     <CardContent sx={{ flexGrow: 1, p: 3 }}>
       <Typography variant="h5" component="h2" gutterBottom fontWeight="bold">
         {city.name}
       </Typography>
       <Typography variant="body1" color="text.secondary" paragraph>
-        {city.description}
+        {city.description || `Explore ${city.name}`}
       </Typography>
       <Typography variant="subtitle2" color="text.primary" fontWeight="medium">
-        Top attractions:
+        Rating: {city.rating || 'N/A'}
       </Typography>
-      <Box component="ul" sx={{ pl: 2, mt: 1 }}>
-        {city.attractions.map((attraction, idx) => (
-          <Typography component="li" key={idx} variant="body2">
-            {attraction}
-          </Typography>
-        ))}
-      </Box>
     </CardContent>
     <Box sx={{ p: 2, pt: 0 }}>
       <Button 
@@ -205,7 +116,33 @@ const CityCard = ({ city }) => (
   </Card>
 );
 
-const CountryMap = ({ coordinates }) => {
+// Helper function to safely get coordinates from country data
+const getCountryCoordinates = (country) => {
+  const defaultCoordinates = { latitude: 35.6762, longitude: 139.6503 }; // Tokyo default
+  // 1. Try country.latitude/longitude
+  if (country.latitude != null && country.longitude != null) {
+    const lat = parseFloat(country.latitude);
+    const lng = parseFloat(country.longitude);
+    if (!isNaN(lat) && !isNaN(lng)) {
+      return { latitude: lat, longitude: lng };
+    }
+  }
+  // 2. Try first place
+  if (country.places && country.places.length > 0) {
+    const firstPlace = country.places[0];
+    const lat = parseFloat(firstPlace.latitude);
+    const lng = parseFloat(firstPlace.longitude);
+    if (!isNaN(lat) && !isNaN(lng)) {
+      return { latitude: lat, longitude: lng };
+    }
+  }
+  // 3. Fallback
+  return defaultCoordinates;
+};
+
+const CountryMap = ({ country }) => {
+  const coordinates = getCountryCoordinates(country);
+
   return (
     <Paper sx={{ p: 3, borderRadius: 2 }}>
       <Typography variant="h5" gutterBottom fontWeight="bold">
@@ -223,31 +160,44 @@ const CountryMap = ({ coordinates }) => {
           position: 'relative'
         }}
       >
-        {/* This would be replaced with your actual OpenStreetMap implementation */}
-        <iframe 
-          width="100%" 
-          height="100%" 
-          frameBorder="0" 
-          scrolling="no" 
-          marginHeight="0" 
-          marginWidth="0" 
-          src={`https://www.openstreetmap.org/export/embed.html?bbox=${coordinates.lng-20}%2C${coordinates.lat-10}%2C${coordinates.lng+20}%2C${coordinates.lat+10}&amp;layer=mapnik&amp;marker=${coordinates.lat}%2C${coordinates.lng}`}
-          style={{ border: 'none' }}
-        />
+        {(() => {
+          const deltaLat = 0.5; // Reduced from 2 for higher zoom
+          const deltaLng = 1; // Reduced from 4 for higher zoom
+          const bbox = [
+            coordinates.longitude - deltaLng,
+            coordinates.latitude - deltaLat,
+            coordinates.longitude + deltaLng,
+            coordinates.latitude + deltaLat
+          ].join(',');
+          const marker = `${coordinates.latitude},${coordinates.longitude}`;
+          const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${marker}`;
+          return (
+            <iframe 
+              width="100%"
+              height="100%"
+              frameBorder="0"
+              scrolling="no"
+              marginHeight="0"
+              marginWidth="0"
+              src={mapUrl}
+              style={{ border: 'none' }}
+            />
+          );
+        })()}
       </Box>
       
       <Box sx={{ mt: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Box>
           <Typography variant="body2" fontWeight="medium">
-            Capital: Tokyo
+            Country: {country.name}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Coordinates: {coordinates.lat.toFixed(2)}°N, {coordinates.lng.toFixed(2)}°E
+            Coordinates: {coordinates.latitude.toFixed(2)}°N, {coordinates.longitude.toFixed(2)}°E
           </Typography>
         </Box>
         <Button 
           variant="outlined" 
-          href={`https://www.openstreetmap.org/?mlat=${coordinates.lat}&mlon=${coordinates.lng}#map=5/${coordinates.lat}/${coordinates.lng}`}
+          href={`https://www.openstreetmap.org/?mlat=${coordinates.latitude}&mlon=${coordinates.longitude}#map=5/${coordinates.latitude}/${coordinates.longitude}`}
           target="_blank"
           endIcon={<KeyboardArrowRightIcon />}
         >
@@ -258,7 +208,7 @@ const CountryMap = ({ coordinates }) => {
   );
 };
 
-const TravelTips = ({ tips, visaRequirements, healthAndSafety, budget }) => {
+const TravelTips = ({ country }) => {
   const theme = useTheme();
   
   return (
@@ -267,150 +217,55 @@ const TravelTips = ({ tips, visaRequirements, healthAndSafety, budget }) => {
         Essential Travel Information
       </Typography>
       
-      <Grid container spacing={3} sx={{ mt: 1 }}>
+      <Grid container spacing={3}>
+        {/* Currency Information */}
         <Grid item xs={12} md={6}>
           <Card sx={{ height: '100%', boxShadow: 'none', border: '1px solid', borderColor: 'divider' }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <Avatar sx={{ bgcolor: theme.palette.primary.light, mr: 2 }}>
-                  <BoltIcon />
-                </Avatar>
-                <Typography variant="h6" fontWeight="bold">
-                  Travel Tips
+                <LocalAtmIcon sx={{ mr: 1, color: 'text.secondary' }} />
+                <Typography variant="h6" fontWeight="medium">
+                  Currency
                 </Typography>
               </Box>
-              <Box component="ul" sx={{ pl: 2 }}>
-                {tips.map((tip, index) => (
-                  <Typography component="li" key={index} paragraph sx={{ mb: 1 }}>
-                    {tip}
+              {country.currencies && country.currencies.length > 0 ? (
+                country.currencies.map((currency, index) => (
+                  <Typography key={index} variant="body2" paragraph>
+                    <strong>{currency.name}</strong> ({currency.code}) - {currency.symbol}
                   </Typography>
-                ))}
-              </Box>
+                ))
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  Currency information not available
+                </Typography>
+              )}
             </CardContent>
           </Card>
         </Grid>
         
+        {/* Electrical Standards */}
         <Grid item xs={12} md={6}>
           <Card sx={{ height: '100%', boxShadow: 'none', border: '1px solid', borderColor: 'divider' }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <Avatar sx={{ bgcolor: theme.palette.success.light, mr: 2 }}>
-                  <FlightIcon />
-                </Avatar>
-                <Typography variant="h6" fontWeight="bold">
-                  Visa & Entry Requirements
+                <BoltIcon sx={{ mr: 1, color: 'text.secondary' }} />
+                <Typography variant="h6" fontWeight="medium">
+                  Electrical Standards
                 </Typography>
               </Box>
-              <Typography paragraph>
-                {visaRequirements}
-              </Typography>
-              
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, mt: 3 }}>
-                <Avatar sx={{ bgcolor: theme.palette.warning.light, mr: 2 }}>
-                  <WbSunnyIcon />
-                </Avatar>
-                <Typography variant="h6" fontWeight="bold">
-                  Health & Safety
+              {country.electricalStandards && country.electricalStandards.length > 0 ? (
+                country.electricalStandards.map((standard, index) => (
+                  <Typography key={index} variant="body2" paragraph>
+                    <strong>Voltage:</strong> {standard.voltage}V<br/>
+                    <strong>Frequency:</strong> {standard.frequency}Hz<br/>
+                    <strong>Plug Types:</strong> {standard.plugTypes}
+                  </Typography>
+                ))
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  Electrical information not available
                 </Typography>
-              </Box>
-              <Typography variant="body2" paragraph>
-                <strong>Safety Level:</strong> {healthAndSafety.safety}
-              </Typography>
-              <Typography variant="body2" paragraph>
-                <strong>Healthcare:</strong> {healthAndSafety.healthCare}
-              </Typography>
-              <Typography variant="body2">
-                <strong>Vaccinations:</strong> {healthAndSafety.vaccinations}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-        
-        <Grid item xs={12}>
-          <Card sx={{ boxShadow: 'none', border: '1px solid', borderColor: 'divider' }}>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                <Avatar sx={{ bgcolor: theme.palette.info.light, mr: 2 }}>
-                  <AttachMoneyIcon />
-                </Avatar>
-                <Typography variant="h6" fontWeight="bold">
-                  Budget Planning
-                </Typography>
-              </Box>
-              
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={4}>
-                  <Paper
-                    elevation={0}
-                    sx={{ 
-                      p: 2, 
-                      textAlign: 'center',
-                      bgcolor: 'rgba(0,0,0,0.02)',
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      borderRadius: 2
-                    }}
-                  >
-                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                      Budget Traveler
-                    </Typography>
-                    <Typography variant="h5" fontWeight="bold" color="text.primary">
-                      {budget.budget}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      per day
-                    </Typography>
-                  </Paper>
-                </Grid>
-                
-                <Grid item xs={12} sm={4}>
-                  <Paper
-                    elevation={0}
-                    sx={{ 
-                      p: 2, 
-                      textAlign: 'center',
-                      bgcolor: 'rgba(0,0,0,0.02)',
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      borderRadius: 2
-                    }}
-                  >
-                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                      Mid-Range
-                    </Typography>
-                    <Typography variant="h5" fontWeight="bold" color="text.primary">
-                      {budget.midRange}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      per day
-                    </Typography>
-                  </Paper>
-                </Grid>
-                
-                <Grid item xs={12} sm={4}>
-                  <Paper
-                    elevation={0}
-                    sx={{ 
-                      p: 2, 
-                      textAlign: 'center',
-                      bgcolor: 'rgba(0,0,0,0.02)',
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      borderRadius: 2
-                    }}
-                  >
-                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                      Luxury
-                    </Typography>
-                    <Typography variant="h5" fontWeight="bold" color="text.primary">
-                      {budget.luxury}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      per day
-                    </Typography>
-                  </Paper>
-                </Grid>
-              </Grid>
+              )}
             </CardContent>
           </Card>
         </Grid>
@@ -418,8 +273,233 @@ const TravelTips = ({ tips, visaRequirements, healthAndSafety, budget }) => {
     </Paper>
   );
 };
+
+// Scrollable Places Component with Infinite Scrolling
+const ScrollablePlaces = ({ country }) => {
+  const theme = useTheme();
+  const navigate = useNavigate();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [visiblePlaces, setVisiblePlaces] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const placesPerPage = 12; // Load 12 places at a time
+  
+  const handlePlaceClick = (place) => {
+    navigate(`/place/${place.id}`);
+  };
+  
+  // Initialize with first batch of places
+  useEffect(() => {
+    if (country.places && country.places.length > 0) {
+      const initialPlaces = country.places.slice(0, placesPerPage);
+      setVisiblePlaces(initialPlaces);
+      setHasMore(country.places.length > placesPerPage);
+    }
+  }, [country.places]);
+  
+  // Load more places function
+  const loadMorePlaces = useCallback(() => {
+    if (loading || !hasMore) return;
+    
+    setLoading(true);
+    
+    // Simulate API delay
+    setTimeout(() => {
+      const nextIndex = currentIndex + placesPerPage;
+      const nextPlaces = country.places.slice(nextIndex, nextIndex + placesPerPage);
+      
+      setVisiblePlaces(prev => [...prev, ...nextPlaces]);
+      setCurrentIndex(nextIndex);
+      setHasMore(nextIndex + placesPerPage < country.places.length);
+      setLoading(false);
+    }, 500);
+  }, [currentIndex, loading, hasMore, country.places]);
+  
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && hasMore && !loading) {
+            loadMorePlaces();
+          }
+        });
+      },
+      { threshold: 0.1 }
+    );
+    
+    const sentinel = document.getElementById('scroll-sentinel');
+    if (sentinel) {
+      observer.observe(sentinel);
+    }
+    
+    return () => {
+      if (sentinel) {
+        observer.unobserve(sentinel);
+      }
+    };
+  }, [loadMorePlaces, hasMore, loading]);
+  
+  if (!country.places || country.places.length === 0) {
+    return (
+      <Box sx={{ textAlign: 'center', py: 4 }}>
+        <Typography variant="h6" color="text.secondary" gutterBottom>
+          No places data available for {country.name}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Check back later for updated information about places and attractions.
+        </Typography>
+      </Box>
+    );
+  }
+  
+  return (
+    <Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
+        <ExploreIcon sx={{ fontSize: 28, color: theme.palette.primary.main, mr: 1.5 }} />
+        <Typography variant="h4" component="h2" fontWeight="bold">
+          Places to Explore
+        </Typography>
+      </Box>
+      
+      <Typography variant="subtitle1" color="text.secondary" paragraph>
+        Discover {country.places.length} amazing places in {country.name} and find your perfect adventure.
+        {visiblePlaces.length > 0 && (
+          <span> Showing {visiblePlaces.length} of {country.places.length} places.</span>
+        )}
+      </Typography>
+      
+      <Box sx={{ 
+        maxHeight: '70vh', 
+        overflowY: 'auto',
+        '&::-webkit-scrollbar': {
+          width: '8px',
+        },
+        '&::-webkit-scrollbar-track': {
+          background: '#f1f1f1',
+          borderRadius: '4px',
+        },
+        '&::-webkit-scrollbar-thumb': {
+          background: '#c1c1c1',
+          borderRadius: '4px',
+          '&:hover': {
+            background: '#a8a8a8',
+          },
+        },
+      }}>
+        <Grid container spacing={3}>
+          {visiblePlaces.map((place, index) => (
+            <Grid item xs={12} sm={6} md={4} lg={3} key={place.id}>
+              <Card 
+                sx={{ 
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+                  '&:hover': {
+                    transform: 'translateY(-8px)',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+                  }
+                }}
+              >
+                <CardActionArea sx={{ flexGrow: 1 }} onClick={() => handlePlaceClick(place)}>
+                  <CardMedia
+                    component="img"
+                    height="200"
+                    image={place.images && place.images.length > 0 
+                      ? place.images[0] 
+                      : "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf"}
+                    alt={place.name}
+                    sx={{ objectFit: 'cover' }}
+                  />
+                  <CardContent sx={{ flexGrow: 1 }}>
+                    <Typography variant="h6" fontWeight="bold" gutterBottom>
+                      {place.name}
+                    </Typography>
+                    
+                    {place.rating && (
+                      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                        <StarIcon sx={{ color: '#FFC107', fontSize: 18, mr: 0.5 }} />
+                        <Typography variant="body2" fontWeight="medium">
+                          {place.rating}/5
+                        </Typography>
+                        {place.numberOfRatings && (
+                          <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+                            ({place.numberOfRatings} reviews)
+                          </Typography>
+                        )}
+                      </Box>
+                    )}
+                    
+                    {place.labels && place.labels.length > 0 && (
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
+                        {place.labels.slice(0, 3).map((label, idx) => (
+                          <Chip
+                            key={idx}
+                            label={label}
+                            size="small"
+                            variant="outlined"
+                            sx={{ fontSize: 11 }}
+                          />
+                        ))}
+                      </Box>
+                    )}
+                    
+                    <Typography variant="body2" color="text.secondary">
+                      {place.city && `${place.city}, `}{country.name}
+                    </Typography>
+                  </CardContent>
+                </CardActionArea>
+                
+                <CardActions sx={{ p: 2, pt: 0 }}>
+                  <Button 
+                    size="small" 
+                    color="primary"
+                    endIcon={<ArrowForwardIcon />}
+                    fullWidth
+                    sx={{ 
+                      justifyContent: 'space-between',
+                      py: 1
+                    }}
+                  >
+                    Explore {place.name}
+                  </Button>
+                </CardActions>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
+        
+        {/* Loading indicator */}
+        {loading && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+            <CircularProgress size={40} />
+          </Box>
+        )}
+        
+        {/* End of content indicator */}
+        {!hasMore && visiblePlaces.length > 0 && (
+          <Box sx={{ textAlign: 'center', py: 4 }}>
+            <Typography variant="body2" color="text.secondary">
+              You've reached the end! All {country.places.length} places have been loaded.
+            </Typography>
+          </Box>
+        )}
+        
+        {/* Scroll sentinel for infinite scroll */}
+        <Box 
+          id="scroll-sentinel"
+          sx={{ height: '20px', width: '100%' }}
+        />
+      </Box>
+    </Box>
+  );
+};
+
 // Main Country Profile Component
 const CountryProfile = () => {
+  const { id } = useParams();
   const [country, setCountry] = useState(null);
   const [loading, setLoading] = useState(true);
   const [tabValue, setTabValue] = useState(0);
@@ -429,10 +509,16 @@ const CountryProfile = () => {
   };
   
   useEffect(() => {
-    // Fetch country data when component mounts
+    // Fetch country data when component mounts or when ID changes
     const loadCountryData = async () => {
+      if (!id) {
+        setLoading(false);
+        return;
+      }
+      
       try {
-        const data = await fetchCountryData('jp');
+        setLoading(true);
+        const data = await fetchCountryData(id);
         setCountry(data);
         setLoading(false);
       } catch (error) {
@@ -442,7 +528,7 @@ const CountryProfile = () => {
     };
     
     loadCountryData();
-  }, []);
+  }, [id]);
   
   if (loading) {
     return (
@@ -466,7 +552,7 @@ const CountryProfile = () => {
     <Box sx={{ bgcolor: 'background.default', minHeight: '100vh' }}>
       {/* Country Hero Banner */}
       <Box>
-        <Hero></Hero>
+        <Hero country={country} />
       </Box>
       {/* Main Content */}
       <Container maxWidth="xl">
@@ -488,7 +574,7 @@ const CountryProfile = () => {
             }}
           >
             <Tab label="Overview" />
-            <Tab label="Cities" />
+            <Tab label="Places" />
             <Tab label="Travel Info" />
             <Tab label="Experiences" />
             <Tab label="Map" />
@@ -509,32 +595,32 @@ const CountryProfile = () => {
                 About {country.name}
               </Typography>
               <Typography variant="body1" paragraph>
-                {country.description}
+                Welcome to {country.name}! Explore the rich culture, history, and beautiful landscapes this country has to offer.
               </Typography>
               <Divider sx={{ my: 4 }} />
             </Grid>
             
             <Grid item xs={12}>
-              <MajorCities></MajorCities>
+              <MajorCities country={country} />
             </Grid>
             
             <Grid item xs={12} md={6}>
-              <Weather></Weather>
+              <Weather country={country} />
             </Grid>
             
             <Grid item xs={12} md={6}>
-              <CurrencyExchange></CurrencyExchange>
+              <CurrencyExchange country={country} />
             </Grid>
             
             <Grid item xs={12}>
-              <CountryMap coordinates={country.coordinates} />
+              <CountryMap country={country} />
             </Grid>
           </Grid>
         )}
         
-        {/* Cities Tab Content */}
+        {/* Places Tab Content */}
         {tabValue === 1 && (
-         <MajorCities></MajorCities>
+          <ScrollablePlaces country={country} />
         )}
         
         {/* Travel Info Tab Content */}
@@ -551,16 +637,11 @@ const CountryProfile = () => {
             
             <Grid container spacing={4}>
               <Grid item xs={12}>
-                <TravelTips 
-                  tips={country.travelTips} 
-                  visaRequirements={country.visaRequirements}
-                  healthAndSafety={country.healthAndSafety}
-                  budget={country.budget}
-                />
+                <TravelTips country={country} />
               </Grid>
               
               <Grid item xs={12}>
-                <SeasonalEvents />
+                <ScrollablePlaces country={country} />
               </Grid>
               
               <Grid item xs={12}>
@@ -580,16 +661,16 @@ const CountryProfile = () => {
                             </Typography>
                           </Box>
                           <Typography variant="body2" paragraph>
-                            Japan has one of the world's best public transportation systems. The rail network is extensive, efficient, and punctual.
+                            {country.name} offers various transportation options for travelers to explore the country efficiently.
                           </Typography>
                           <Typography variant="body2" paragraph>
-                            <strong>Shinkansen (Bullet Train):</strong> High-speed trains connecting major cities. A Japan Rail Pass can be economical for tourists.
+                            <strong>Public Transport:</strong> Most countries have extensive public transportation networks including buses, trains, and metros.
                           </Typography>
                           <Typography variant="body2" paragraph>
-                            <strong>Subway/Metro:</strong> Extensive networks in Tokyo, Osaka, and other major cities.
+                            <strong>Rental Cars:</strong> Available in most major cities and airports for flexible travel.
                           </Typography>
                           <Typography variant="body2">
-                            <strong>Taxis:</strong> Clean and reliable but expensive. Uber has limited availability.
+                            <strong>Taxis & Ride-sharing:</strong> Convenient options for short trips and airport transfers.
                           </Typography>
                         </CardContent>
                       </Card>
@@ -605,16 +686,16 @@ const CountryProfile = () => {
                             </Typography>
                           </Box>
                           <Typography variant="body2" paragraph>
-                            <strong>Internet & Connectivity:</strong> High-speed WiFi is widely available. Portable WiFi rentals or SIM cards are recommended.
+                            <strong>Internet & Connectivity:</strong> Most countries have good internet coverage. Consider getting a local SIM card or portable WiFi.
                           </Typography>
                           <Typography variant="body2" paragraph>
-                            <strong>Electricity:</strong> 100V, 50/60Hz. Type A and B plugs. Adapters may be needed.
+                            <strong>Electricity:</strong> Check the electrical standards for {country.name} to ensure you have the right adapters.
                           </Typography>
                           <Typography variant="body2" paragraph>
-                            <strong>Tipping:</strong> Not customary in Japan. Service charge is usually included.
+                            <strong>Tipping:</strong> Tipping customs vary by country. Research local customs before your trip.
                           </Typography>
                           <Typography variant="body2">
-                            <strong>Business Hours:</strong> Most shops open 10am-8pm. Banks typically 9am-3pm weekdays.
+                            <strong>Business Hours:</strong> Standard business hours vary by country and region.
                           </Typography>
                         </CardContent>
                       </Card>
@@ -628,7 +709,7 @@ const CountryProfile = () => {
         
         {/* Experiences Tab Content */}
         {tabValue === 3 && (
-          <Activities> </Activities>
+          <Activities country={country} />
         )}
         
         {/* Map Tab Content */}
@@ -654,40 +735,89 @@ const CountryProfile = () => {
                   overflow: 'hidden'
                 }}
               >
-                {/* This would be replaced with your full interactive map implementation */}
-                <iframe 
-                  width="100%" 
-                  height="100%" 
-                  frameBorder="0" 
-                  scrolling="no" 
-                  marginHeight="0" 
-                  marginWidth="0" 
-                  src={`https://www.openstreetmap.org/export/embed.html?bbox=${country.coordinates.lng-20}%2C${country.coordinates.lat-10}%2C${country.coordinates.lng+20}%2C${country.coordinates.lat+10}&amp;layer=mapnik&amp;marker=${country.coordinates.lat}%2C${country.coordinates.lng}`}
-                  style={{ border: 'none' }}
-                />
+                {(() => {
+                  const coordinates = getCountryCoordinates(country);
+                  const deltaLat = 0.3; // Much smaller for higher zoom
+                  const deltaLng = 0.6; // Much smaller for higher zoom
+                  const bbox = [
+                    coordinates.longitude - deltaLng,
+                    coordinates.latitude - deltaLat,
+                    coordinates.longitude + deltaLng,
+                    coordinates.latitude + deltaLat
+                  ].join(',');
+                  const marker = `${coordinates.latitude},${coordinates.longitude}`;
+                  const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${marker}`;
+                  return (
+                    <iframe 
+                      width="100%"
+                      height="100%"
+                      frameBorder="0"
+                      scrolling="no"
+                      marginHeight="0"
+                      marginWidth="0"
+                      src={mapUrl}
+                      style={{ border: 'none' }}
+                    />
+                  );
+                })()}
               </Box>
               
               <Box sx={{ mt: 3 }}>
                 <Typography variant="h6" gutterBottom fontWeight="bold">
-                  Regions of {country.name}
+                  Popular Places in {country.name}
                 </Typography>
                 
                 <Grid container spacing={2}>
-                  {[
-                    "Hokkaido", "Tohoku", "Kanto", "Chubu", 
-                    "Kansai", "Chugoku", "Shikoku", "Kyushu & Okinawa"
-                  ].map((region) => (
-                    <Grid item xs={6} sm={4} md={3} key={region}>
-                      <Button 
-                        variant="outlined" 
-                        fullWidth
+                  {country.places && country.places.slice(0, 8).map((place) => (
+                    <Grid item xs={6} sm={4} md={3} key={place.id}>
+                      <Card 
                         sx={{ 
-                          justifyContent: 'flex-start',
-                          py: 1
+                          height: '100%',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          cursor: 'pointer',
+                          transition: 'transform 0.2s',
+                          '&:hover': {
+                            transform: 'translateY(-4px)',
+                          }
                         }}
                       >
-                        {region}
-                      </Button>
+                        <CardMedia
+                          component="img"
+                          height="120"
+                          image={place.images && place.images.length > 0 
+                            ? place.images[0] 
+                            : "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf"}
+                          alt={place.name}
+                          sx={{ objectFit: 'cover' }}
+                        />
+                        <CardContent sx={{ flexGrow: 1, p: 2 }}>
+                          <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                            {place.name}
+                          </Typography>
+                          {place.rating && (
+                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                              <StarIcon sx={{ color: '#FFC107', fontSize: 16, mr: 0.5 }} />
+                              <Typography variant="body2" color="text.secondary">
+                                {place.rating}/5
+                              </Typography>
+                            </Box>
+                          )}
+                          {place.labels && place.labels.length > 0 && (
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                              {place.labels.slice(0, 2).map((label, idx) => (
+                                <Chip
+                                  key={idx}
+                                  label={label}
+                                  size="small"
+                                  variant="outlined"
+                                  sx={{ fontSize: 10 }}
+                                />
+                              ))}
+                            </Box>
+                          )}
+                        </CardContent>
+                      </Card>
                     </Grid>
                   ))}
                 </Grid>
@@ -697,10 +827,10 @@ const CountryProfile = () => {
         )}
         
         {/* Photos Tab Content */}
-        <Photos></Photos>
+        <Photos country={country} />
         
         {/* Common Footer for all tabs - Related Countries */}
-        <MightAlsoLike></MightAlsoLike>
+        <MightAlsoLike country={country} />
         {/* <ParallaxBanner></ParallaxBanner> */}
 
         

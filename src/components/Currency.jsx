@@ -1,19 +1,21 @@
 import { useState, useEffect } from 'react';
 
-export default function CurrencyConverter() {
+export default function CurrencyConverter({ country = {} }) {
   const [amount, setAmount] = useState(1);
   const [fromCurrency, setFromCurrency] = useState('USD');
-  const [toCurrency, setToCurrency] = useState('EGP');
+  const [toCurrency, setToCurrency] = useState(
+    country.currencies && country.currencies.length > 0 ? country.currencies[0].code : 'EGP'
+  );
   const [convertedAmount, setConvertedAmount] = useState(null);
   const [conversionRate, setConversionRate] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
 
-  const currencies = [
-    'USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY',
-    'EGP', 'INR', 'BRL', 'RUB', 'KRW', 'SGD', 'NZD', 'MXN'
-  ];
+  // Use country currencies if available, otherwise use default list
+  const currencies = country.currencies && country.currencies.length > 0
+    ? country.currencies.map(c => c.code)
+    : ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'EGP', 'INR', 'BRL', 'RUB', 'KRW', 'SGD', 'NZD', 'MXN'];
 
   const fetchConversionRate = async () => {
     setIsLoading(true);
@@ -57,7 +59,9 @@ export default function CurrencyConverter() {
 
   return (
     <div className="flex flex-col max-w-md mx-auto p-6 bg-white rounded-lg">
-      <h1 className="text-2xl font-bold text-center mb-6">Currency Converter</h1>
+      <h1 className="text-2xl font-bold text-center mb-6">
+        Currency Converter {country.name && `- ${country.name}`}
+      </h1>
 
       <div className="space-y-4">
         <div className="flex flex-col">

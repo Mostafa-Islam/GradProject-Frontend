@@ -1,5 +1,6 @@
 // MajorCities/MajorCities.jsx
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Box, 
   Typography, 
@@ -31,7 +32,7 @@ import {
 } from '@mui/icons-material';
 
 // City Card Component
-const CityCard = ({ city, index }) => {
+const CityCard = ({ city, index, onPlaceClick }) => {
   const theme = useTheme();
   const isXs = useMediaQuery(theme.breakpoints.down('sm'));
   const [favorite, setFavorite] = useState(false);
@@ -40,6 +41,12 @@ const CityCard = ({ city, index }) => {
   const handleFavoriteClick = (e) => {
     e.stopPropagation(); // Prevent card click
     setFavorite(!favorite);
+  };
+  
+  const handleCardClick = () => {
+    if (onPlaceClick && city.id) {
+      onPlaceClick(city);
+    }
   };
   
   const handleImageLoad = () => {
@@ -61,7 +68,7 @@ const CityCard = ({ city, index }) => {
           }
         }}
       >
-        <CardActionArea>
+        <CardActionArea onClick={handleCardClick}>
           <Box sx={{ position: 'relative' }}>
             {!imageLoaded && (
               <Skeleton 
@@ -217,6 +224,11 @@ const CityCard = ({ city, index }) => {
 // Main MajorCities Component
 const MajorCities = ({ country = {} }) => {
   const theme = useTheme();
+  const navigate = useNavigate();
+  
+  const handlePlaceClick = (place) => {
+    navigate(`/place/${place.id}`);
+  };
   
   // Default cities if none provided
   const defaultCities = [
@@ -266,28 +278,58 @@ const MajorCities = ({ country = {} }) => {
     }
   ];
   
-  const cities = country.majorCities && country.majorCities.length > 0 ? country.majorCities : defaultCities;
+  // Use places from backend if available, otherwise show empty state
+  const cities = country.places && country.places.length > 0 
+    ? country.places.slice(0, 4).map(place => ({  // Changed back to 4 for homepage
+        id: place.id, // Include the place ID for navigation
+        name: place.name,
+        imageUrl: place.images && place.images.length > 0 
+          ? place.images[0] 
+          : "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf", // Fallback image
+        description: `Explore ${place.name}, a beautiful place in ${country.name}`,
+        population: 1000000, // Default population
+        isCapital: false,
+        rating: place.rating || 4.5,
+        airport: true,
+        walkable: true,
+        tags: place.labels && place.labels.length > 0 ? place.labels : ["City", "Travel"]
+      }))
+    : [];
   
   return (
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
         <ExploreIcon sx={{ fontSize: 28, color: theme.palette.primary.main, mr: 1.5 }} />
         <Typography variant="h4" component="h2" fontWeight="bold">
-          Major Cities
+          Top Places
         </Typography>
       </Box>
       
       <Typography variant="subtitle1" color="text.secondary" paragraph>
-        Discover the top destinations in {country.name || "this country"} and find your perfect urban adventure.
+        Discover the top destinations and attractions in {country.name || "this country"} and find your perfect adventure.
+        {country.places && country.places.length > 0 && (
+          <span> Found {country.places.length} places to explore!</span>
+        )}
       </Typography>
       
-      <Grid container spacing={3}>
-        {cities.map((city, index) => (
-          <Grid item xs={12} sm={6} md={3} key={index}>
-            <CityCard city={city} index={index} />
-          </Grid>
-        ))}
-      </Grid>
+      {cities.length > 0 ? (
+        <Grid container spacing={3}>
+          {cities.map((city, index) => (
+            <Grid item xs={12} sm={6} md={3} key={index}>
+              <CityCard city={city} index={index} onPlaceClick={handlePlaceClick} />
+            </Grid>
+          ))}
+        </Grid>
+      ) : (
+        <Box sx={{ textAlign: 'center', py: 4 }}>
+          <Typography variant="h6" color="text.secondary" gutterBottom>
+            No places data available for {country.name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Check back later for updated information about places and attractions.
+          </Typography>
+        </Box>
+      )}
       
       {cities.length > 4 && (
         <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>

@@ -26,6 +26,9 @@ import {
   Share as ShareIcon,
   ArrowDownward as ArrowDownwardIcon,
   ArrowForward as ArrowForwardIcon,
+  ArrowBack as ArrowBackIcon,
+  ArrowForwardIos as ArrowForwardIosIcon,
+  ArrowBackIos as ArrowBackIosIcon,
   Hotel as HotelIcon,
   DirectionsCar as DirectionsCarIcon,
   Restaurant as RestaurantIcon
@@ -40,16 +43,37 @@ const Hero = ({ country = {} }) => {
   const [scrollIndicator, setScrollIndicator] = useState(true);
   
   // Default values if country object is incomplete
-  const countryName = country.name || "Japan";
-  const description = country.description || "A fascinating island nation with a unique blend of ancient traditions and cutting-edge technology, offering visitors an unforgettable cultural experience.";
-  const region = country.region || "Asia";
-  const languages = country.languages || ["Japanese"];
-  const timezones = country.timezones || ["UTC+9"];
-  const currencies = country.currencies || [{ name: "Japanese Yen", code: "JPY" }];
-  const flagUrl = country.flagUrl || "https://upload.wikimedia.org/wikipedia/en/thumb/9/9e/Flag_of_Japan.svg/1200px-Flag_of_Japan.svg.png";
-  const imageUrl = country.imageUrl || "https://images.unsplash.com/photo-1492571350019-22de08371fd3";
-  const rating = country.rating || 4.8;
+  const countryName = country.name || "This Country";
+  const region = country.continent || "Unknown";
+  const languages = country.language ? [country.language] : ["Local"];
+  const timezones = country.time_zone ? [country.time_zone] : ["Local Time"];
+  const currencies = country.currencies || [{ name: "Local Currency", code: "LOC" }];
+  const flagUrl = country.flagUrl || "https://flagcdn.com/xx.svg";
+  
+  // Get hero image from places if available, otherwise use default
+  const getHeroImage = () => {
+    if (country.places && country.places.length > 0) {
+      // Find the first place with images
+      const placeWithImage = country.places.find(place => 
+        place.images && place.images.length > 0
+      );
+      if (placeWithImage) {
+        return placeWithImage.images[0];
+      }
+    }
+    return "https://images.unsplash.com/photo-1492571350019-22de08371fd3";
+  };
+  
+  const imageUrl = getHeroImage();
+  const rating = country.rating || 4.5;
+  const capital = country.capital || null;
+  const description = country.summary || `Welcome to ${countryName}, a beautiful country with rich culture and history.`;
 
+  // DEBUG: Log the country object to verify fields
+  useEffect(() => {
+    console.log('Hero country data:', country);
+  }, [country]);
+  
   // Load animation effect
   useEffect(() => {
     setLoaded(true);
@@ -71,24 +95,55 @@ const Hero = ({ country = {} }) => {
   const formattedDescription = description.split('.')[0] + '.';
   
   // Get additional images for slideshow effect
-  const additionalImages = country.additionalImages || [
-    "https://images.unsplash.com/photo-1528164344705-47542687000d",
-    "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc",
-    "https://images.unsplash.com/photo-1545569341-9eb8b30979d9"
-  ];
+  const getAdditionalImages = () => {
+    const placeImages = [];
+    
+    if (country.places && country.places.length > 0) {
+      // Collect images from different places
+      country.places.forEach(place => {
+        if (place.images && place.images.length > 0) {
+          placeImages.push(...place.images.slice(0, 2)); // Take up to 2 images per place
+        }
+      });
+      
+      // Return unique images (up to 3 additional ones)
+      return [...new Set(placeImages)].slice(0, 3);
+    }
+    
+    // Fallback to default images
+    return [
+      "https://images.unsplash.com/photo-1528164344705-47542687000d",
+      "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc",
+      "https://images.unsplash.com/photo-1545569341-9eb8b30979d9"
+    ];
+  };
+  
+  const additionalImages = getAdditionalImages();
   
   // Image slideshow effect
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const images = [imageUrl, ...additionalImages];
   
+  // Auto-advance slideshow
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % images.length);
-    }, 8000);
+    if (images.length <= 1) return; // Don't auto-advance if only one image
     
-    return () => clearInterval(interval);
-  }, [images.length]);
-
+    console.log('Starting auto-slide with', images.length, 'images');
+    
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prevIndex) => {
+        const nextIndex = (prevIndex + 1) % images.length;
+        console.log('Auto-sliding from', prevIndex, 'to', nextIndex);
+        return nextIndex;
+      });
+    }, 6000); // Reduced to 6 seconds for more frequent slides
+    
+    return () => {
+      console.log('Clearing auto-slide interval');
+      clearInterval(interval);
+    };
+  }, [images.length, images]); // Added images dependency
+  
   return (
     <Box
       sx={{
@@ -117,6 +172,44 @@ const Hero = ({ country = {} }) => {
           }}
         />
       ))}
+      
+      {/* Navigation arrows */}
+      {images.length > 1 && (
+        <>
+          {/* Image indicators */}
+          <Fade in={loaded} timeout={1200}>
+            <Box
+              sx={{
+                position: 'absolute',
+                bottom: 24,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 3,
+                display: 'flex',
+                gap: 1
+              }}
+            >
+              {images.map((_, index) => (
+                <Box
+                  key={index}
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    bgcolor: index === currentImageIndex ? 'white' : 'rgba(255,255,255,0.5)',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      bgcolor: index === currentImageIndex ? 'white' : 'rgba(255,255,255,0.8)',
+                    }
+                  }}
+                  onClick={() => setCurrentImageIndex(index)}
+                />
+              ))}
+            </Box>
+          </Fade>
+        </>
+      )}
       
       {/* Gradient overlay */}
       <Box
@@ -240,10 +333,26 @@ const Hero = ({ country = {} }) => {
                   }}
                 />
               </Fade>
-              <Fade in={loaded} timeout={1600}>
+              {capital && (
+                <Fade in={loaded} timeout={1600}>
+                  <Chip 
+                    icon={<PublicIcon />} 
+                    label={`Capital: ${capital}`}
+                    sx={{ 
+                      bgcolor: 'rgba(255,255,255,0.9)', 
+                      color: 'text.primary',
+                      fontWeight: 500,
+                      '&:hover': {
+                        bgcolor: 'rgba(255,255,255,1)',
+                      }
+                    }}
+                  />
+                </Fade>
+              )}
+              <Fade in={loaded} timeout={1800}>
                 <Chip 
                   icon={<LanguageIcon />} 
-                  label={`Language: ${languages.join(', ')}`}
+                  label={`Language: ${languages[0]}`}
                   sx={{ 
                     bgcolor: 'rgba(255,255,255,0.9)', 
                     color: 'text.primary',
@@ -254,7 +363,7 @@ const Hero = ({ country = {} }) => {
                   }}
                 />
               </Fade>
-              <Fade in={loaded} timeout={1800}>
+              <Fade in={loaded} timeout={2000}>
                 <Chip 
                   icon={<AccessTimeIcon />} 
                   label={`Timezone: ${timezones[0]}`}
@@ -268,10 +377,10 @@ const Hero = ({ country = {} }) => {
                   }}
                 />
               </Fade>
-              <Fade in={loaded} timeout={2000}>
+              <Fade in={loaded} timeout={2200}>
                 <Chip 
                   icon={<LocalAtmIcon />} 
-                  label={`Currency: ${currencies[0].name}`}
+                  label={`Currency: ${currencies[0]?.code || ''}`}
                   sx={{ 
                     bgcolor: 'rgba(255,255,255,0.9)', 
                     color: 'text.primary',
@@ -286,7 +395,7 @@ const Hero = ({ country = {} }) => {
             
             {/* Action buttons */}
             <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-              <Fade in={loaded} timeout={2200}>
+              <Fade in={loaded} timeout={2400}>
                 <Button 
                   variant="contained" 
                   size="large"
@@ -311,7 +420,7 @@ const Hero = ({ country = {} }) => {
               </Fade>
               
               <Box sx={{ display: 'flex', gap: 1 }}>
-                <Fade in={loaded} timeout={2400}>
+                <Fade in={loaded} timeout={2600}>
                   <Button
                     variant="outlined"
                     startIcon={<HotelIcon />}
@@ -330,7 +439,7 @@ const Hero = ({ country = {} }) => {
                   </Button>
                 </Fade>
                 
-                <Fade in={loaded} timeout={2600}>
+                <Fade in={loaded} timeout={2800}>
                   <Button
                     variant="outlined"
                     startIcon={<RestaurantIcon />}
@@ -349,7 +458,7 @@ const Hero = ({ country = {} }) => {
                   </Button>
                 </Fade>
                 
-                <Fade in={loaded} timeout={2800}>
+                <Fade in={loaded} timeout={3000}>
                   <Button
                     variant="outlined"
                     startIcon={<DirectionsCarIcon />}
@@ -371,7 +480,7 @@ const Hero = ({ country = {} }) => {
               </Box>
               
               <Box sx={{ ml: 'auto', display: 'flex', gap: 1 }}>
-                <Fade in={loaded} timeout={3000}>
+                <Fade in={loaded} timeout={3200}>
                   <IconButton 
                     aria-label={saved ? 'remove from favorites' : 'save destination'} 
                     onClick={toggleSaved}
@@ -389,7 +498,7 @@ const Hero = ({ country = {} }) => {
                   </IconButton>
                 </Fade>
                 
-                <Fade in={loaded} timeout={3200}>
+                <Fade in={loaded} timeout={3400}>
                   <IconButton 
                     aria-label="share destination" 
                     sx={{ 

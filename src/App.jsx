@@ -35,7 +35,7 @@ function App() {
                     <Route path="/Auth/" element={<Home />} />
                     <Route path="/trending-trips" element={<Home />} />
                     <Route path="/discover" element={<Discover />} />
-                    <Route path="/country" element={<CountryProfile />} />
+                    <Route path="/country/:id" element={<CountryProfile />} />
 
                     {/* Protected Routes */}
                     <Route path="/trip-planner" element={

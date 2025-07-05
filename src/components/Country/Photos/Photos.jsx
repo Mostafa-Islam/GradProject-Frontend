@@ -1,5 +1,5 @@
-// Photos/Activities.jsx
-import React, { useState, useEffect } from 'react';
+// Photos/Photos.jsx
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Box, 
   Typography, 
@@ -16,7 +16,8 @@ import {
   Chip,
   useMediaQuery,
   useTheme,
-  Divider
+  Divider,
+  CircularProgress
 } from '@mui/material';
 import { 
   Close as CloseIcon,
@@ -208,152 +209,136 @@ const PhotoModal = ({ open, handleClose, currentIndex, photos, setCurrentIndex }
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        p: { xs: 1, sm: 2, md: 4 }
+        p: 2
       }}
     >
       <Fade in={open}>
         <Paper
-          elevation={24}
-          onClick={(e) => e.stopPropagation()}
           sx={{
             position: 'relative',
-            maxWidth: fullScreen ? '100%' : '90%',
-            maxHeight: fullScreen ? '100%' : '90%',
+            maxWidth: '90vw',
+            maxHeight: '90vh',
             width: fullScreen ? '100%' : 'auto',
             height: fullScreen ? '100%' : 'auto',
-            outline: 'none',
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
             bgcolor: 'background.paper',
+            boxShadow: 24,
+            overflow: 'hidden',
+            borderRadius: fullScreen ? 0 : 2
           }}
         >
-          {/* Modal Header */}
-          <Box sx={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'space-between',
-            p: 2,
-            borderBottom: '1px solid',
-            borderColor: 'divider'
-          }}>
-            <Box>
-              <Typography variant="h6" component="h3" sx={{ fontWeight: 500 }}>
-                {currentPhoto.title || 'Photo View'}
-              </Typography>
-              {currentPhoto.location && (
-                <Typography variant="body2" color="text.secondary">
-                  {currentPhoto.location}
-                </Typography>
-              )}
-            </Box>
-            
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <IconButton size="small" onClick={toggleFavorite} color={favorite ? "error" : "default"}>
-                {favorite ? <FavoriteIcon /> : <FavoriteBorderIcon />}
-              </IconButton>
-              <IconButton size="small">
-                <ShareIcon />
-              </IconButton>
-              <IconButton size="small">
-                <DownloadIcon />
-              </IconButton>
-              <IconButton size="small" onClick={handleClose}>
-                <CloseIcon />
-              </IconButton>
-            </Box>
-          </Box>
+          {/* Close Button */}
+          <IconButton
+            onClick={handleClose}
+            sx={{
+              position: 'absolute',
+              top: 8,
+              right: 8,
+              zIndex: 1,
+              bgcolor: 'rgba(0,0,0,0.5)',
+              color: 'white',
+              '&:hover': {
+                bgcolor: 'rgba(0,0,0,0.7)',
+              }
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
           
-          {/* Image Container */}
-          <Box sx={{ 
-            position: 'relative',
-            flexGrow: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            bgcolor: 'black',
-            overflow: 'hidden',
-            minHeight: { xs: 300, sm: 400, md: 500 }
-          }}>
+          {/* Photo Display */}
+          <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
             {!loaded && (
-              <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Skeleton 
-                  variant="rectangular" 
-                  width="100%" 
-                  height="100%" 
-                  animation="wave" 
-                  sx={{ position: 'absolute' }}
-                />
+              <Box sx={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center',
+                height: fullScreen ? '100vh' : '60vh',
+                bgcolor: 'grey.100'
+              }}>
+                <CircularProgress />
               </Box>
             )}
             
-            <CardMedia
-              component="img"
-              image={currentPhoto.imageUrl}
-              alt={currentPhoto.title || 'Travel photo'}
-              sx={{
-                maxWidth: '100%',
-                maxHeight: '100%',
+            <img
+              src={currentPhoto.imageUrl}
+              alt={currentPhoto.title || 'Photo'}
+              style={{
+                width: '100%',
+                height: fullScreen ? '100vh' : '60vh',
                 objectFit: 'contain',
-                opacity: loaded ? 1 : 0,
-                transition: 'opacity 0.3s ease'
+                display: loaded ? 'block' : 'none'
               }}
               onLoad={() => setLoaded(true)}
             />
             
-            {/* Navigation Buttons */}
-            <IconButton
-              sx={{
-                position: 'absolute',
-                left: 16,
-                bgcolor: 'rgba(255,255,255,0.7)',
-                '&:hover': {
-                  bgcolor: 'rgba(255,255,255,0.9)',
-                }
-              }}
-              onClick={handlePrev}
-              aria-label="previous photo"
-            >
-              <NavigateBeforeIcon />
-            </IconButton>
-            
-            <IconButton
-              sx={{
-                position: 'absolute',
-                right: 16,
-                bgcolor: 'rgba(255,255,255,0.7)',
-                '&:hover': {
-                  bgcolor: 'rgba(255,255,255,0.9)',
-                }
-              }}
-              onClick={handleNext}
-              aria-label="next photo"
-            >
-              <NavigateNextIcon />
-            </IconButton>
-            
-            {/* Photo Counter */}
-            <Chip
-              label={`${currentIndex + 1} / ${photos.length}`}
-              size="small"
-              sx={{
-                position: 'absolute',
-                bottom: 16,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                bgcolor: 'rgba(0,0,0,0.6)',
-                color: 'white',
-                backdropFilter: 'blur(4px)'
-              }}
-            />
+            {/* Navigation Arrows */}
+            {photos.length > 1 && (
+              <>
+                <IconButton
+                  sx={{
+                    position: 'absolute',
+                    left: 16,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    bgcolor: 'rgba(255,255,255,0.7)',
+                    '&:hover': {
+                      bgcolor: 'rgba(255,255,255,0.9)',
+                    }
+                  }}
+                  onClick={handlePrev}
+                  aria-label="previous photo"
+                >
+                  <NavigateBeforeIcon />
+                </IconButton>
+                
+                <IconButton
+                  sx={{
+                    position: 'absolute',
+                    right: 16,
+                    bgcolor: 'rgba(255,255,255,0.7)',
+                    '&:hover': {
+                      bgcolor: 'rgba(255,255,255,0.9)',
+                    }
+                  }}
+                  onClick={handleNext}
+                  aria-label="next photo"
+                >
+                  <NavigateNextIcon />
+                </IconButton>
+                
+                {/* Photo Counter */}
+                <Chip
+                  label={`${currentIndex + 1} / ${photos.length}`}
+                  size="small"
+                  sx={{
+                    position: 'absolute',
+                    bottom: 16,
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    bgcolor: 'rgba(0,0,0,0.6)',
+                    color: 'white',
+                    backdropFilter: 'blur(4px)'
+                  }}
+                />
+              </>
+            )}
           </Box>
           
           {/* Photo Description */}
-          {currentPhoto.description && (
+          {currentPhoto.title && (
             <Box sx={{ p: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-              <Typography variant="body1">
-                {currentPhoto.description}
+              <Typography variant="h6" gutterBottom>
+                {currentPhoto.title}
               </Typography>
+              {currentPhoto.location && (
+                <Typography variant="body2" color="text.secondary" gutterBottom>
+                  {currentPhoto.location}
+                </Typography>
+              )}
+              {currentPhoto.description && (
+                <Typography variant="body1">
+                  {currentPhoto.description}
+                </Typography>
+              )}
               {currentPhoto.tags && currentPhoto.tags.length > 0 && (
                 <Box sx={{ mt: 2, display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                   {currentPhoto.tags.map((tag, idx) => (
@@ -375,59 +360,95 @@ const PhotoModal = ({ open, handleClose, currentIndex, photos, setCurrentIndex }
   );
 };
 
-// Main Photos Component
+// Main Photos Component with Infinite Scrolling
 const Photos = ({ country = {} }) => {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [visiblePhotos, setVisiblePhotos] = useState([]);
+  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const photosPerPage = 12; // Load 12 photos at a time
   
-  // Default photos if none provided
-  const defaultPhotos = [
-    {
-      imageUrl: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e",
-      title: "Kiyomizu-dera Temple",
-      location: "Kyoto, Japan",
-      description: "Kiyomizu-dera is a Buddhist temple founded in 778 AD. Part of the Historic Monuments of Ancient Kyoto UNESCO World Heritage site.",
-      tags: ["Temple", "Cultural", "UNESCO"]
-    },
-    {
-      imageUrl: "https://images.unsplash.com/photo-1528360983277-13d401cdc186",
-      title: "Cherry Blossoms",
-      location: "Tokyo, Japan",
-      description: "Cherry blossom season (Sakura) typically occurs between late March and early April, and is a major tourist attraction.",
-      tags: ["Sakura", "Spring", "Nature"]
-    },
-    {
-      imageUrl: "https://images.unsplash.com/photo-1545569341-9eb8b30979d9",
-      title: "Mount Fuji",
-      location: "Shizuoka, Japan",
-      description: "Japan's highest mountain at 3,776 meters, this active volcano is a popular tourist destination and cultural icon.",
-      tags: ["Mountain", "Nature", "Landmark"]
-    },
-    {
-      imageUrl: "https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d",
-      title: "Fushimi Inari Shrine",
-      location: "Kyoto, Japan",
-      description: "Famous for its thousands of vermilion torii gates, this Shinto shrine is dedicated to Inari, the god of rice.",
-      tags: ["Shrine", "Cultural", "Torii"]
-    },
-    {
-      imageUrl: "https://images.unsplash.com/photo-1490806843957-31f4c9a91c65",
-      title: "Shibuya Crossing",
-      location: "Tokyo, Japan",
-      description: "One of the busiest pedestrian crossings in the world, this famous intersection outside Shibuya Station is a symbol of modern Tokyo.",
-      tags: ["Urban", "City", "Modern"]
-    },
-    {
-      imageUrl: "https://images.unsplash.com/photo-1480796927426-f609979314bd",
-      title: "Traditional Japanese Garden",
-      location: "Kanazawa, Japan",
-      description: "Japanese gardens are designed with principles of minimalism and natural landscapes in mind.",
-      tags: ["Garden", "Zen", "Nature"]
+  // Collect all photos from places
+  const getAllPhotos = useCallback(() => {
+    const allPhotos = [];
+    
+    if (country.places && country.places.length > 0) {
+      country.places.forEach(place => {
+        if (place.images && place.images.length > 0) {
+          place.images.forEach((imageUrl, imageIndex) => {
+            allPhotos.push({
+              imageUrl: imageUrl,
+              title: `${place.name}${place.images.length > 1 ? ` - Photo ${imageIndex + 1}` : ''}`,
+              location: `${place.city || place.name}, ${country.name}`,
+              description: `Beautiful photo from ${place.name}`,
+              tags: place.labels || ['Travel', 'Destination']
+            });
+          });
+        }
+      });
     }
-  ];
+    
+    return allPhotos;
+  }, [country.places, country.name]);
   
-  const photos = country.photos && country.photos.length > 0 ? country.photos : defaultPhotos;
+  // Initialize with first batch of photos
+  useEffect(() => {
+    const allPhotos = getAllPhotos();
+    if (allPhotos.length > 0) {
+      const initialPhotos = allPhotos.slice(0, photosPerPage);
+      setVisiblePhotos(initialPhotos);
+      setHasMore(allPhotos.length > photosPerPage);
+    }
+  }, [getAllPhotos]);
+  
+  // Load more photos function
+  const loadMorePhotos = useCallback(() => {
+    if (loading || !hasMore) return;
+    
+    setLoading(true);
+    
+    // Simulate API delay
+    setTimeout(() => {
+      const allPhotos = getAllPhotos();
+      const nextIndex = currentPhotoIndex + photosPerPage;
+      const nextPhotos = allPhotos.slice(nextIndex, nextIndex + photosPerPage);
+      
+      setVisiblePhotos(prev => [...prev, ...nextPhotos]);
+      setCurrentPhotoIndex(nextIndex);
+      setHasMore(nextIndex + photosPerPage < allPhotos.length);
+      setLoading(false);
+    }, 500);
+  }, [currentPhotoIndex, loading, hasMore, getAllPhotos]);
+  
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && hasMore && !loading) {
+            loadMorePhotos();
+          }
+        });
+      },
+      { threshold: 0.1 }
+    );
+    
+    const sentinel = document.getElementById('photo-scroll-sentinel');
+    if (sentinel) {
+      observer.observe(sentinel);
+    }
+    
+    return () => {
+      if (sentinel) {
+        observer.unobserve(sentinel);
+      }
+    };
+  }, [loadMorePhotos, hasMore, loading]);
+  
+  const allPhotos = getAllPhotos();
   
   const handleOpen = (index) => {
     setCurrentIndex(index);
@@ -448,37 +469,79 @@ const Photos = ({ country = {} }) => {
       </Box>
       
       <Typography variant="subtitle1" color="text.secondary" paragraph>
-        Explore the beauty of {country.name || "this country"} through our carefully curated collection of stunning photos.
+        Explore the beauty of {country.name || "this country"} through stunning photos from all our places.
+        {visiblePhotos.length > 0 && (
+          <span> Showing {visiblePhotos.length} of {allPhotos.length} photos.</span>
+        )}
       </Typography>
       
-      <Grid container spacing={2}>
-        {photos.map((photo, index) => (
-          <Grid 
-            item 
-            xs={12} 
-            sm={index % 3 === 0 ? 12 : 6} 
-            md={index % 3 === 0 ? 6 : 3}
-            key={index}
-          >
-            <PhotoItem 
-              photo={photo}
-              index={index}
-              handleOpen={handleOpen}
-            />
+      {visiblePhotos.length > 0 ? (
+        <Box sx={{ 
+          maxHeight: '70vh', 
+          overflowY: 'auto',
+          '&::-webkit-scrollbar': {
+            width: '8px',
+          },
+          '&::-webkit-scrollbar-track': {
+            background: '#f1f1f1',
+            borderRadius: '4px',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            background: '#c1c1c1',
+            borderRadius: '4px',
+            '&:hover': {
+              background: '#a8a8a8',
+            },
+          },
+        }}>
+          <Grid container spacing={2}>
+            {visiblePhotos.map((photo, index) => (
+              <Grid 
+                item 
+                xs={12} 
+                sm={index % 3 === 0 ? 12 : 6} 
+                md={index % 3 === 0 ? 6 : 3}
+                key={index}
+              >
+                <PhotoItem 
+                  photo={photo}
+                  index={index}
+                  handleOpen={handleOpen}
+                />
+              </Grid>
+            ))}
           </Grid>
-        ))}
-      </Grid>
-      
-      {photos.length > 6 && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
-          <Button 
-            variant="outlined" 
-            color="primary"
-            endIcon={<ArrowForwardIcon />}
-            size="large"
-          >
-            View Full Gallery
-          </Button>
+          
+          {/* Loading indicator */}
+          {loading && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              <CircularProgress size={40} />
+            </Box>
+          )}
+          
+          {/* End of content indicator */}
+          {!hasMore && visiblePhotos.length > 0 && (
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              <Typography variant="body2" color="text.secondary">
+                You've reached the end! All {allPhotos.length} photos have been loaded.
+              </Typography>
+            </Box>
+          )}
+          
+          {/* Scroll sentinel for infinite scroll */}
+          <Box 
+            id="photo-scroll-sentinel"
+            sx={{ height: '20px', width: '100%' }}
+          />
+        </Box>
+      ) : (
+        <Box sx={{ textAlign: 'center', py: 4 }}>
+          <Typography variant="h6" color="text.secondary" gutterBottom>
+            No photos available for {country.name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Check back later for updated photo gallery.
+          </Typography>
         </Box>
       )}
       
@@ -487,7 +550,7 @@ const Photos = ({ country = {} }) => {
         open={open}
         handleClose={handleClose}
         currentIndex={currentIndex}
-        photos={photos}
+        photos={visiblePhotos}
         setCurrentIndex={setCurrentIndex}
       />
     </Box>

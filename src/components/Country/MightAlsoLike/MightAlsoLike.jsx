@@ -295,7 +295,7 @@ const MightAlsoLike = ({ country = {} }) => {
   
   const recommendations = country.relatedCountries && country.relatedCountries.length > 0 
     ? country.relatedCountries 
-    : defaultRecommendations;
+    : [];
   
   return (
     <Box>
@@ -310,13 +310,24 @@ const MightAlsoLike = ({ country = {} }) => {
         If you enjoyed {country.name || "this country"}, here are some other destinations you may want to explore on your next adventure.
       </Typography>
       
-      <Grid container spacing={3}>
-        {recommendations.map((recommendedCountry, index) => (
-          <Grid item xs={12} sm={6} md={3} key={index} sx={{ display: 'flex', height: 450 }}>
-            <CountryCard country={recommendedCountry} index={index} />
-          </Grid>
-        ))}
-      </Grid>
+      {recommendations.length > 0 ? (
+        <Grid container spacing={3}>
+          {recommendations.map((recommendedCountry, index) => (
+            <Grid item xs={12} sm={6} md={3} key={index} sx={{ display: 'flex', height: 450 }}>
+              <CountryCard country={recommendedCountry} index={index} />
+            </Grid>
+          ))}
+        </Grid>
+      ) : (
+        <Box sx={{ textAlign: 'center', py: 4 }}>
+          <Typography variant="h6" color="text.secondary" gutterBottom>
+            No recommendations available for {country.name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Check back later for travel recommendations.
+          </Typography>
+        </Box>
+      )}
       
       <Box sx={{ mt: 4, textAlign: 'center' }}>
         <Button

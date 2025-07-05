@@ -338,7 +338,7 @@ const Activities = ({ country = {} }) => {
     }
   ];
   
-  const activities = country.activities && country.activities.length > 0 ? country.activities : defaultActivities;
+  const activities = country.activities && country.activities.length > 0 ? country.activities : [];
   
   // Get unique categories
   const categories = ['all', ...new Set(activities.map(activity => activity.category))];
@@ -380,34 +380,47 @@ const Activities = ({ country = {} }) => {
         Discover the best experiences and activities in {country.name || "this country"} for your next adventure.
       </Typography>
       
-      <Box sx={{ mb: 4, borderBottom: 1, borderColor: 'divider' }}>
-        <Tabs 
-          value={activeTab} 
-          onChange={handleTabChange}
-          variant="scrollable"
-          scrollButtons="auto"
-          allowScrollButtonsMobile
-          aria-label="activity categories"
-        >
-          {categories.map((category) => (
-            <Tab 
-              key={category} 
-              value={category} 
-              label={category === 'all' ? 'All Activities' : category.charAt(0).toUpperCase() + category.slice(1)} 
-              icon={category === 'all' ? null : categoryIcons[category]}
-              iconPosition="start"
-            />
-          ))}
-        </Tabs>
-      </Box>
-      
-      <Grid container spacing={3}>
-        {filteredActivities.map((activity, index) => (
-          <Grid item xs={12} sm={6} md={3} key={index} sx={{ display: 'flex' }}>
-            <ActivityCard activity={activity} index={index} />
+      {activities.length > 0 ? (
+        <>
+          <Box sx={{ mb: 4, borderBottom: 1, borderColor: 'divider' }}>
+            <Tabs 
+              value={activeTab} 
+              onChange={handleTabChange}
+              variant="scrollable"
+              scrollButtons="auto"
+              allowScrollButtonsMobile
+              aria-label="activity categories"
+            >
+              {categories.map((category) => (
+                <Tab 
+                  key={category} 
+                  value={category} 
+                  label={category === 'all' ? 'All Activities' : category.charAt(0).toUpperCase() + category.slice(1)} 
+                  icon={category === 'all' ? null : categoryIcons[category]}
+                  iconPosition="start"
+                />
+              ))}
+            </Tabs>
+          </Box>
+          
+          <Grid container spacing={3}>
+            {filteredActivities.map((activity, index) => (
+              <Grid item xs={12} sm={6} md={3} key={index} sx={{ display: 'flex' }}>
+                <ActivityCard activity={activity} index={index} />
+              </Grid>
+            ))}
           </Grid>
-        ))}
-      </Grid>
+        </>
+      ) : (
+        <Box sx={{ textAlign: 'center', py: 4 }}>
+          <Typography variant="h6" color="text.secondary" gutterBottom>
+            No activities data available for {country.name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Check back later for updated information about activities and experiences.
+          </Typography>
+        </Box>
+      )}
       
       <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
         <Button 
