@@ -2,7 +2,7 @@ import axios, { AxiosInstance } from 'axios';
 import authInterceptor from './authInterceptor';
 import { requestLogger, responseLogger, errorLogger } from './loggingInterceptor';
 
-const BASE_URL = 'http://localhost:3000';
+const BASE_URL = 'https://alr7la-backend-production-ff41.up.railway.app';
 
 const api: AxiosInstance = axios.create({
     baseURL: BASE_URL,
@@ -135,6 +135,9 @@ export const tripService = {
         api.put(`/trip/trips/${tripId}`, tripData),
     deleteTrip: (tripId: number) =>
         api.delete(`/trip/user/${tripId}`),
+
+    getUserTrips: (userId: string) =>
+        api.get(`/trip/user/${userId}`),
 };
 
 // Feed Services
