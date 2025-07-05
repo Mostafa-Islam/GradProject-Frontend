@@ -146,7 +146,7 @@ const Hero = () => {
                 mt: 1,
                 maxHeight: 300,
                 overflow: 'auto',
-                zIndex: 5000
+                // zIndex: 5
               }}
             >
               <List>
