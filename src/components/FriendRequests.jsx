@@ -145,7 +145,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
       await friendService.updateFriendRequest(user_id, 'accepted');
       setFriendRequests(prev => prev.filter(request => request.User.id != user_id));
       if (onRequestCountChange) {
-        onRequestCountChange(prev => prev - 1);
+        onRequestCountChange(friendRequests.length - 1);
       }
     } catch (err) {
       console.error('Error accepting friend request:', err);
@@ -158,7 +158,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
       await friendService.updateFriendRequest(user_id, 'rejected');
       setFriendRequests(prev => prev.filter(request => request.User.id != user_id));
       if (onRequestCountChange) {
-        onRequestCountChange(prev => prev - 1);
+        onRequestCountChange(friendRequests.length - 1);
       }
     } catch (err) {
       console.error('Error declining friend request:', err);
