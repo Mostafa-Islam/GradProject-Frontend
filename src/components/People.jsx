@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, Typography, Avatar, Box, Divider, Link, IconButton, useTheme, CircularProgress } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { friendService } from '../services/networkService';
 import FriendButton from './FriendButton';
+import localStorageService from '../services/localStorageService';
 
 const friends = [
   { name: 'Mostafa Islam', avatar: '' },
@@ -13,11 +15,16 @@ const friends = [
 
 export default function People(props) {
   const theme = useTheme();
+  const navigate = useNavigate();
   const isDarkMode = theme.palette.mode === 'dark';
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [visibleCount, setVisibleCount] = useState(5);
+
+  const handleProfileClick = (userId) => {
+    navigate(`/profile/${userId}`);
+  };
 
   useEffect(() => {
     if (props.type === 'suggestions') {
@@ -34,6 +41,27 @@ export default function People(props) {
           setVisibleCount(5);
         })
         .finally(() => setLoading(false));
+    } else if (props.type === 'friends') {
+      setLoading(true);
+      const currentUserId = localStorageService.getItem('id');
+      if (currentUserId) {
+        friendService.getFriends(currentUserId)
+          .then(res => {
+            setSuggestions(res.data?.data || []);
+            setError(null);
+            setVisibleCount(5);
+          })
+          .catch(() => {
+            setError('Failed to load friends');
+            setSuggestions([]);
+            setVisibleCount(5);
+          })
+          .finally(() => setLoading(false));
+      } else {
+        setError('User not authenticated');
+        setSuggestions([]);
+        setLoading(false);
+      }
     }
   }, [props.type]);
 
@@ -46,7 +74,7 @@ export default function People(props) {
       <CardContent sx={{
         py: 1,
         pb: 0,
-        ...(props.type === "suggestions" && {
+        ...((props.type === "suggestions" || props.type === "friends") && {
           height: 250, // fixed height for scroll
           overflowY: 'auto',
           overflowX: 'hidden',
@@ -64,9 +92,82 @@ export default function People(props) {
           ) : (
             suggestions.slice(0, visibleCount).map((s, i, arr) => (
               <Box key={i} display="flex" alignItems="center" mb={i === arr.length - 1 ? 0 : 2}>
-                <Avatar src={s.avatar || ''} sx={{ width: 35, height: 35, mr: 1.5 }} />
-                <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', ml: 0 }}>{s.name}</Typography>
+                <Avatar 
+                  src={s.avatar || ''} 
+                  sx={{ 
+                    width: 35, 
+                    height: 35, 
+                    mr: 1.5,
+                    cursor: 'pointer',
+                    '&:hover': {
+                      opacity: 0.8,
+                      transform: 'scale(1.05)',
+                      transition: 'all 0.2s ease'
+                    }
+                  }}
+                  onClick={() => handleProfileClick(s.id || s.userId || s._id)}
+                />
+                <Typography 
+                  variant="body2" 
+                  sx={{ 
+                    flex: 1, 
+                    textAlign: 'left', 
+                    ml: 0,
+                    cursor: 'pointer',
+                    '&:hover': {
+                      fontWeight: 'bold'
+                    }
+                  }}
+                  onClick={() => handleProfileClick(s.id || s.userId || s._id)}
+                >
+                  {s.name}
+                </Typography>
                 <FriendButton targetUserId={s.id || s.userId || s._id} isOwnProfile={false} size="small" />
+              </Box>
+            ))
+          )
+        ) : props.type === 'friends' ? (
+          loading ? (
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight={60}>
+              <CircularProgress size={24} />
+            </Box>
+          ) : error ? (
+            <Typography color="error" variant="body2">{error}</Typography>
+          ) : suggestions.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">No friends found</Typography>
+          ) : (
+            suggestions.slice(0, visibleCount).map((s, i, arr) => (
+              <Box key={i} display="flex" alignItems="center" mb={i === arr.length - 1 ? 0 : 2}>
+                <Avatar 
+                  src={s.profile_picture || ''} 
+                  sx={{ 
+                    width: 35, 
+                    height: 35, 
+                    mr: 1.5,
+                    cursor: 'pointer',
+                    '&:hover': {
+                      opacity: 0.8,
+                      transform: 'scale(1.05)',
+                      transition: 'all 0.2s ease'
+                    }
+                  }}
+                  onClick={() => handleProfileClick(s.id)}
+                />
+                <Typography 
+                  variant="body2" 
+                  sx={{ 
+                    flex: 1, 
+                    textAlign: 'left', 
+                    ml: 0,
+                    cursor: 'pointer',
+                    '&:hover': {
+                      fontWeight: 'bold'
+                    }
+                  }}
+                  onClick={() => handleProfileClick(s.id)}
+                >
+                  {s.name}
+                </Typography>
               </Box>
             ))
           )
@@ -77,7 +178,7 @@ export default function People(props) {
           </Box>
         ))}
       </CardContent>
-      {props.type === 'suggestions' && suggestions.length > visibleCount && (
+      {(props.type === 'suggestions' || props.type === 'friends') && suggestions.length > visibleCount && (
         <Box
           textAlign="center"
           py={1}

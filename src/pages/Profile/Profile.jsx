@@ -34,8 +34,8 @@ import FriendButton from '../../components/FriendButton';
 import { friendService } from "../../services/networkService";
 import userAvatar from '../../assets/images/hazem.jpg';
 import CloseIcon from '@mui/icons-material/Close';
-import defaultProfilePic from '../../assets/images/whitelogo.png';
-import defaultWallpaper from '../../assets/images/Logo.png';
+import defaultProfilePic from '../../assets/images/default-profile.svg';
+import defaultWallpaper from '../../assets/images/default-wallpaper.svg';
 import DeleteIcon from '@mui/icons-material/Delete';
 // Map of country IDs to alpha2 codes
 const countryIdToAlpha2 = {
@@ -612,19 +612,73 @@ function Profile() {
           {/* Cover Photo */}
           <Box
             sx={{
-              backgroundImage: `url(${isOwnProfile ? (coverPhoto || defaultWallpaper) : (userData?.wallpaper ? userData.wallpaper : defaultWallpaper)})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
+              backgroundColor: '#F5F5F5',
+              ...(isOwnProfile
+                ? (coverPhoto && coverPhoto !== defaultWallpaper
+                    ? {
+                        backgroundImage: `url(${coverPhoto})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        backgroundRepeat: 'no-repeat',
+                      }
+                    : {
+                        backgroundImage: `
+                          radial-gradient(circle at 100px 100px, #D3D3D3 0px, transparent 20px),
+                          radial-gradient(circle at 300px 150px, #D3D3D3 0px, transparent 18px),
+                          radial-gradient(circle at 500px 80px, #D3D3D3 0px, transparent 22px),
+                          radial-gradient(circle at 700px 200px, #D3D3D3 0px, transparent 19px),
+                          radial-gradient(circle at 900px 120px, #D3D3D3 0px, transparent 21px),
+                          radial-gradient(circle at 1100px 180px, #D3D3D3 0px, transparent 17px),
+                          radial-gradient(circle at 200px 250px, #D3D3D3 0px, transparent 15px),
+                          radial-gradient(circle at 400px 300px, #D3D3D3 0px, transparent 16px),
+                          radial-gradient(circle at 600px 320px, #D3D3D3 0px, transparent 14px),
+                          radial-gradient(circle at 800px 280px, #D3D3D3 0px, transparent 18px),
+                          radial-gradient(circle at 1000px 350px, #D3D3D3 0px, transparent 15px)
+                        `,
+                        backgroundSize: '1200px 400px',
+                        backgroundPosition: 'center',
+                        backgroundRepeat: 'no-repeat',
+                      })
+                : (userData?.wallpaper && userData.wallpaper !== defaultWallpaper
+                    ? {
+                        backgroundImage: `url(${userData.wallpaper})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        backgroundRepeat: 'no-repeat',
+                      }
+                    : {
+                        backgroundImage: `
+                          radial-gradient(circle at 100px 100px, #D3D3D3 0px, transparent 20px),
+                          radial-gradient(circle at 300px 150px, #D3D3D3 0px, transparent 18px),
+                          radial-gradient(circle at 500px 80px, #D3D3D3 0px, transparent 22px),
+                          radial-gradient(circle at 700px 200px, #D3D3D3 0px, transparent 19px),
+                          radial-gradient(circle at 900px 120px, #D3D3D3 0px, transparent 21px),
+                          radial-gradient(circle at 1100px 180px, #D3D3D3 0px, transparent 17px),
+                          radial-gradient(circle at 200px 250px, #D3D3D3 0px, transparent 15px),
+                          radial-gradient(circle at 400px 300px, #D3D3D3 0px, transparent 16px),
+                          radial-gradient(circle at 600px 320px, #D3D3D3 0px, transparent 14px),
+                          radial-gradient(circle at 800px 280px, #D3D3D3 0px, transparent 18px),
+                          radial-gradient(circle at 1000px 350px, #D3D3D3 0px, transparent 15px)
+                        `,
+                        backgroundSize: '1200px 400px',
+                        backgroundPosition: 'center',
+                        backgroundRepeat: 'no-repeat',
+                      })
+              ),
               height: { xs: 280, sm: 320, md: 360 },
               borderRadius: 3,
               position: 'relative',
               mb: 6,
               cursor: 'pointer',
+              minHeight: { xs: 280, sm: 320, md: 360 },
               '&:hover .cover-photo-edit': {
                 opacity: 1,
               },
             }}
             onClick={handleExpandWallpaper}
+            onLoad={() => {
+              console.log('Wallpaper URL:', isOwnProfile ? (coverPhoto || defaultWallpaper) : (userData?.wallpaper ? userData.wallpaper : defaultWallpaper));
+            }}
           >
             {/* Cover Photo Edit Button */}
             {isOwnProfile && (
@@ -698,13 +752,15 @@ function Profile() {
                   <PhotoCameraIcon fontSize="small" />
                 </IconButton>
                 {/* Delete Wallpaper Button */}
-                <IconButton
-                  onClick={e => { e.stopPropagation(); handleDeleteWallpaper(); }}
-                  sx={{ color: 'white', p: 0.5 }}
-                  title="Delete Wallpaper"
-                >
-                  <DeleteIcon fontSize="small" />
-                </IconButton>
+                {(isOwnProfile ? (coverPhoto && coverPhoto !== defaultWallpaper) : (userData?.wallpaper && userData.wallpaper !== defaultWallpaper)) && (
+                  <IconButton
+                    onClick={e => { e.stopPropagation(); handleDeleteWallpaper(); }}
+                    sx={{ color: 'white', p: 0.5 }}
+                    title="Delete Wallpaper"
+                  >
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                )}
               </Box>
             )}
 
@@ -745,7 +801,7 @@ function Profile() {
                 onAvatarClick={handleExpandProfilePic}
               />
               {/* Delete Profile Pic Button */}
-              {isOwnProfile && (
+              {isOwnProfile && (isOwnProfile ? (profilePhoto && profilePhoto !== defaultProfilePic) : (userData?.profile_picture && userData.profile_picture !== defaultProfilePic)) && (
                 <IconButton
                   className="profile-photo-delete"
                   onClick={e => { e.stopPropagation(); handleDeleteProfilePic(); }}

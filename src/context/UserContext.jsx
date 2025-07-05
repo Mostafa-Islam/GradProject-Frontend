@@ -1,8 +1,8 @@
 import React, { createContext, useState, useContext, useEffect, useMemo } from 'react';
 import userAvatar from '../assets/images/hazem.jpg';
 import postKhalid from '../assets/images/postKhalid.jpg';
-import defaultProfilePic from '../assets/images/whitelogo.png';
-import defaultWallpaper from '../assets/images/Logo.png';
+import defaultProfilePic from '../assets/images/default-profile.svg';
+import defaultWallpaper from '../assets/images/default-wallpaper.svg';
 
 const UserContext = createContext();
 
