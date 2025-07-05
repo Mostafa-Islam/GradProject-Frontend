@@ -138,7 +138,7 @@ function Discover() {
         <Box 
           sx={{ 
             position: 'relative',
-            overflow: 'hidden',
+            // overflow: 'hidden',
             '&::after': {
               content: '""',
               position: 'absolute',
@@ -147,7 +147,7 @@ function Discover() {
               right: 0,
               height: '100px',
               background: 'linear-gradient(to top, rgba(248,249,250,1), rgba(248,249,250,0))',
-              zIndex: 2,
+              // zIndex: 2,
             }
           }}
         >
@@ -160,7 +160,7 @@ function Discover() {
           sx={{ 
             mt: -5, 
             position: 'relative', 
-            zIndex: 3,
+            // zIndex: 3,
           }}
         >
           {/* Welcome Message */}

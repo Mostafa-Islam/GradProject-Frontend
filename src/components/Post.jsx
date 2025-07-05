@@ -130,12 +130,12 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
 
   // Get current user from localStorage
   const currentUserId = localStorageService.getItem('id');
-  
+
   // Convert both IDs to strings for comparison to handle different data types
   const currentUserIdStr = currentUserId?.toString();
   const postUserIdStr = user?.id?.toString();
   const postUserIdFromPostStr = post.user?.id?.toString();
-  
+
   // More robust comparison that handles different data types
   const isCurrentUserPost = currentUserId && (
     (postUserIdStr && currentUserIdStr === postUserIdStr) ||
@@ -147,7 +147,7 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
     (post.user_id && currentUserId == post.user_id) ||
     (post.user?.id && currentUserId == post.user.id)
   );
-  
+
   // Debug only for the first post to avoid spam
   if (post.id && !window.debugLogged) {
     console.log('User ID Debug for post', post.id, ':', {
@@ -163,17 +163,17 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
     });
     window.debugLogged = true;
   }
-  
+
 
 
   const getCurrentMedia = () => {
     if (!hasMedia) return null;
-    
+
     // Handle new format with images array
     if (images.length > 0) {
       return images[currentImageIndex]?.image_url || images[currentImageIndex]?.url;
     }
-    
+
     // Handle old format with contentSrc
     if (Array.isArray(contentSrc)) {
       return contentSrc[currentImageIndex];
@@ -188,7 +188,7 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
     privacy: privacy,
     location: location
   }), [post, text, privacy, location]);
-  
+
 
 
   useEffect(() => {
@@ -216,6 +216,7 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
       setIsLoadingComments(true);
       try {
         const res = await commentService.getComments(postWithId.id);
+        console.log('Comments API response:', res.data);
         const backendComments = res.data?.data?.comments || [];
         setComments(backendComments.map(c => ({
           id: c.id,
@@ -224,8 +225,17 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
           avatar: c.User?.profile_picture || c.user?.profile_picture || '',
           text: c.description,
           time: c.created_at,
-          replies: [], // If you have replies, map them here
-          likeCount: 0 // If you have likes, map them here
+          replies: (c.replies || []).map(reply => ({
+            id: reply.id,
+            user: reply.User?.name || 'Unknown User',
+            userId: reply.User?.id || reply.user_id,
+            avatar: reply.User?.profile_picture || '',
+            text: reply.description,
+            time: reply.created_at,
+            likeCount: reply.likeCount || 0,
+            replyingTo: c.User?.name || 'Unknown User'
+          })),
+          likeCount: c.likeCount || 0
         })));
       } catch (err) {
         setComments([]);
@@ -449,8 +459,8 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
   };
 
   const handleDeleteConfirm = async () => {
-    console.log('Delete attempt:', { 
-      postId: postWithId.id, 
+    console.log('Delete attempt:', {
+      postId: postWithId.id,
       postIdType: typeof postWithId.id,
       post: postWithId,
       originalPostId: post.id,
@@ -765,22 +775,36 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
   };
 
   // Pass a submit handler to CommentSection that posts to backend
-  const handleSubmitComment = async (commentText) => {
+  const handleSubmitComment = async (commentText, comment_parent_id = null) => {
     if (!commentText.trim()) return;
     try {
-      const res = await commentService.createComment(postWithId.id, commentText.trim());
+      const res = await commentService.createComment(postWithId.id, commentText.trim(), comment_parent_id);
+      console.log('Create comment response:', res.data);
       const c = res.data?.data;
       const newComment = {
         id: c.id,
         user: c.User?.name || c.user?.name || 'User',
+        userId: c.User?.id || c.user_id,
         avatar: c.User?.profile_picture || c.user?.profile_picture || '',
         text: c.description,
         time: c.created_at,
         replies: [],
         likeCount: 0
       };
-      setComments(prev => [newComment, ...prev]);
+
+      if (comment_parent_id) {
+        // This is a reply - add it to the parent comment's replies
+        setComments(prev => prev.map(comment =>
+          comment.id === parseInt(comment_parent_id)
+            ? { ...comment, replies: [...comment.replies, newComment] }
+            : comment
+        ));
+      } else {
+        // This is a top-level comment
+        setComments(prev => [newComment, ...prev]);
+      }
     } catch (err) {
+      console.error('Error creating comment:', err);
       // Optionally show error
     }
   };
@@ -1061,9 +1085,9 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setEditDialogOpen(false)}>Cancel</Button>
-          <Button 
-            onClick={handleEditSubmit} 
-            variant="contained" 
+          <Button
+            onClick={handleEditSubmit}
+            variant="contained"
             disabled={isEditing || !editText.trim()}
           >
             {isEditing ? 'Updating...' : 'Update Post'}
@@ -1086,9 +1110,9 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteConfirmOpen(false)}>Cancel</Button>
-          <Button 
-            onClick={handleDeleteConfirm} 
-            variant="contained" 
+          <Button
+            onClick={handleDeleteConfirm}
+            variant="contained"
             color="error"
             disabled={isDeleting}
           >
