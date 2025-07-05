@@ -16,6 +16,7 @@ import {
 import SearchIcon from '@mui/icons-material/Search';
 import { alpha } from '@mui/material/styles';
 import { api } from "../../../services/api";
+import { placeService } from '../../../services/networkService';
 
 const Hero = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -29,10 +30,10 @@ const Hero = () => {
     if (query.length > 2) {
       setIsSearching(true);
       try {
-        const results = await api.searchDestinations(query);
-        setSearchResults(results);
+        const response = await placeService.getPlacesByCountry(query);
+        setSearchResults(response.data);
       } catch (error) {
-        console.error('Search failed', error);
+        setSearchResults([]);
       } finally {
         setIsSearching(false);
       }
@@ -134,28 +135,33 @@ const Hero = () => {
           )}
           
           {searchResults.length > 0 && (
-            <Card 
-              sx={{ 
-                position: 'absolute', 
-                top: '100%', 
-                left: 0, 
-                right: 0, 
-                maxWidth: 600, 
+            <Card
+              sx={{
+                position: 'absolute',
+                top: '100%',
+                left: 0,
+                right: 0,
+                maxWidth: 600,
                 mx: 'auto',
                 mt: 1,
                 maxHeight: 300,
-                overflow: 'auto'
+                overflow: 'auto',
+                zIndex: 5000
               }}
             >
               <List>
                 {searchResults.map(result => (
                   <ListItem key={result.id} button>
                     <ListItemAvatar>
-                      <Avatar src={result.image} variant="rounded" />
+                      <Avatar
+                        src={result.PlacesImages?.[0]?.img_url}
+                        variant="rounded"
+                        sx={{ width: 50, height: 50 }}
+                      />
                     </ListItemAvatar>
-                    <ListItemText 
-                      primary={result.name} 
-                      secondary={`${result.activities.length} activities`}
+                    <ListItemText
+                      primary={result.name}
+                      secondary={result.city ? `${result.city}, ${result.country}` : result.country}
                     />
                   </ListItem>
                 ))}
