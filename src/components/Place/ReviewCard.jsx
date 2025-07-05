@@ -129,7 +129,7 @@ const ReviewCard = ({ review, onReviewUpdated, onReviewDeleted }) => {
                 <CardContent>
                     {/* Header */}
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', flex: 1 }}>
                             <Avatar
                                 src={review.User?.profile_picture}
                                 sx={{ mr: 2, width: 48, height: 48 }}
@@ -157,33 +157,36 @@ const ReviewCard = ({ review, onReviewUpdated, onReviewDeleted }) => {
                             </Box>
                         </Box>
 
-                        {/* Rating */}
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Rating
-                                value={review.rating}
-                                precision={0.5}
-                                readOnly
-                                size="small"
-                                sx={{
-                                    '& .MuiRating-iconFilled': {
-                                        color: `${getRatingColor(review.rating)}.main`,
-                                    },
-                                }}
-                            />
-                            <Chip
-                                label={review.rating}
-                                color={getRatingColor(review.rating)}
-                                size="small"
-                                variant="outlined"
-                            />
-                        </Box>
+                        {/* Rating and Menu Container */}
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 'fit-content' }}>
+                            {/* Rating */}
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <Rating
+                                    value={review.rating}
+                                    precision={0.5}
+                                    readOnly
+                                    size="small"
+                                    sx={{
+                                        '& .MuiRating-iconFilled': {
+                                            color: `${getRatingColor(review.rating)}.main`,
+                                        },
+                                    }}
+                                />
+                                <Chip
+                                    label={review.rating}
+                                    color={getRatingColor(review.rating)}
+                                    size="small"
+                                    variant="outlined"
+                                />
+                            </Box>
 
-                        {/* Menu */}
-                        {isOwner && (
-                            <IconButton onClick={handleMenuOpen} size="small">
-                                <MoreVert />
-                            </IconButton>
-                        )}
+                            {/* Menu */}
+                            {isOwner && (
+                                <IconButton onClick={handleMenuOpen} size="small">
+                                    <MoreVert />
+                                </IconButton>
+                            )}
+                        </Box>
                     </Box>
 
                     {/* Review Content */}
