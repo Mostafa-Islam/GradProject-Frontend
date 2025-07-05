@@ -84,7 +84,7 @@ const ALL_COUNTRIES_DATA = Object.entries({
   "UY": "Uruguay", "UZ": "Uzbekistan", "VU": "Vanuatu", "VA": "Vatican City", "VE": "Venezuela",
   "VN": "Vietnam", "YE": "Yemen", "ZM": "Zambia", "ZW": "Zimbabwe"
 }).map(([code, name], index) => ({
-  id: index + 1,  // Numeric ID starting from 1
+  id: index + 2,  // Numeric ID starting from 2 (shifted by +2)
   code,           // Alpha-2 code
   name            // Country name
 }));
