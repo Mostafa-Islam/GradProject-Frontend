@@ -18,6 +18,7 @@ import CountryProfile from './components/Country/Country.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
 import { BlockedUsersProvider } from './context/BlockedUsersContext';
 import MyTrips from './pages/MyTrips/MyTrips.jsx';
+import PlaceProfile from './components/Place/Place.jsx';
 
 function App() {
   return (
@@ -35,12 +36,18 @@ function App() {
                     <Route path="/Auth/" element={<Home />} />
                     <Route path="/trending-trips" element={<Home />} />
                     <Route path="/discover" element={<Discover />} />
-                    <Route path="/country/:id" element={<CountryProfile />} />
+                    <Route path="/country" element={<CountryProfile />} />
+                    <Route path="/place/:id" element={<PlaceProfile />} />
 
                     {/* Protected Routes */}
                     <Route path="/trip-planner" element={
                       <ProtectedRoute>
                         <CustomizeTrip />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/trip-planner/:id" element={
+                      <ProtectedRoute>
+                        <TripPlanner />
                       </ProtectedRoute>
                     } />
                     <Route path="/trip-planner/result" element={
@@ -58,11 +65,6 @@ function App() {
                     <Route path="/feed" element={
                       <ProtectedRoute>
                         <Feed />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/my-trips" element={
-                      <ProtectedRoute>
-                        <MyTrips />
                       </ProtectedRoute>
                     } />
                     <Route path="/my-trips" element={

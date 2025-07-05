@@ -170,6 +170,24 @@ export const placeService = {
         api.delete(`/places/${id}`),
 };
 
+// Reviews Services
+export const reviewService = {
+    createReview: (placeId: string, description: string, rating: number) =>
+        api.post(`/reviews/places/${placeId}`, { description, rating }),
+
+    getReviews: (placeId: string, page?: number, limit?: number) =>
+        api.get(`/reviews/places/${placeId}`, { params: { page, limit } }),
+
+    getUserReviews: (userId: string, page?: number, limit?: number) =>
+        api.get(`/reviews/users/${userId}`, { params: { page, limit } }),
+
+    updateReview: (reviewId: string, description: string, rating: number) =>
+        api.put(`/reviews/${reviewId}`, { description, rating }),
+
+    deleteReview: (reviewId: string) =>
+        api.delete(`/reviews/${reviewId}`),
+};
+
 // Visited Countries Services
 export const visitedCountryService = {
     getVisitedCountries: (userId: string) =>

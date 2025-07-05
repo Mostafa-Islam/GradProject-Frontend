@@ -286,7 +286,7 @@ export default function NotificationIcon({ mode = "menu" }) {
           </Box>
         }
         secondary={
-          <Box component="div" sx={{ mt: 0.5 }}>
+          <Box component="span" sx={{ mt: 0.5, display: 'block' }}>
             {notification.description && (
               <Typography
                 variant="body2"
@@ -302,7 +302,7 @@ export default function NotificationIcon({ mode = "menu" }) {
                 {notification.description}
               </Typography>
             )}
-            <Box component="div" sx={{ 
+            <Box component="span" sx={{ 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'space-between',
@@ -576,8 +576,8 @@ export default function NotificationIcon({ mode = "menu" }) {
       <NotificationDialog
         open={modalOpen}
         onClose={closeNotificationModal}
-        transitionComponent={SlideTransition}
         keepMounted
+        TransitionComponent={SlideTransition}
       >
         <Box sx={{ 
           width: '680px',
