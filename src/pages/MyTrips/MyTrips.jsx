@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plane, MapPin, Calendar, Plus, Search, Trash2, Edit3, Heart, Share2 } from 'lucide-react';
+import { Plane, MapPin, Calendar, Plus, Search, Trash2, Edit3, Heart, Share2, Eye } from 'lucide-react';
 import { tripService } from '../../services/networkService';
 import authService from '../../services/authService';
 import { useNavigate } from 'react-router-dom';
@@ -10,6 +10,8 @@ const MyTrips = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [tripToDelete, setTripToDelete] = useState(null);
 
     // Fetch trips from backend
     useEffect(() => {
@@ -28,7 +30,7 @@ const MyTrips = () => {
                 
                 if (response.data.success) {
                     // Transform backend data to match frontend structure
-                    const transformedTrips = response.data.userTrips.map(userTrip => ({
+                    const transformedTrips = response.data.userTrips?.map(userTrip => ({
                         id: userTrip.id,
                         Trip: {
                             id: userTrip.Trip.id,
@@ -39,15 +41,25 @@ const MyTrips = () => {
                             status: userTrip.Trip.trip_status || 'planning',
                             image: getTripImage(userTrip.Trip)
                         }
-                    }));
+                    })) || []; // Default to empty array if userTrips is null/undefined
                     
                     setTrips(transformedTrips);
                 } else {
-                    setError(response.data.message || 'Failed to fetch trips');
+                    // Check if it's a "no trips" scenario vs actual error
+                    if (response.data.message && response.data.message.toLowerCase().includes('no trips')) {
+                        setTrips([]); // Set empty array instead of error
+                    } else {
+                        setError(response.data.message || 'Failed to fetch trips');
+                    }
                 }
             } catch (error) {
                 console.error('Error fetching trips:', error);
-                setError('Failed to load trips. Please try again.');
+                // Only set error for actual network/server errors
+                if (error.response?.status === 404 || error.message.includes('no trips')) {
+                    setTrips([]); // Treat 404 or "no trips" as empty state
+                } else {
+                    setError('Failed to load trips. Please try again.');
+                }
             } finally {
                 setLoading(false);
             }
@@ -58,7 +70,11 @@ const MyTrips = () => {
 
     // Helper function to get destination from trip data
     const getDestinationFromTrip = (trip) => {
-        // Extract destination from trip description or use a default
+        // Prefer explicit city and country fields if available
+        if (trip.city && trip.country) {
+            return `${trip.city}, ${trip.country}`;
+        }
+        // Fallback: Parse trip_description as 'City Country'
         if (trip.trip_description) {
             const words = trip.trip_description.split(' ');
             if (words.length >= 2) {
@@ -67,7 +83,7 @@ const MyTrips = () => {
                 return `${words[0]}, Unknown`;
             }
         }
-        return 'Unknown Destination';
+        return 'Unknown City, Unknown Country';
     };
 
     // Helper function to get trip image
@@ -97,8 +113,6 @@ const MyTrips = () => {
             setError('Failed to delete trip. Please try again.');
         }
     };
-
-
 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
@@ -216,15 +230,6 @@ const MyTrips = () => {
                                         alt={userTrip.Trip.title}
                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                     />
-
-                                    <div className="absolute top-4 left-4 flex space-x-2">
-                                        <button className="p-2 bg-white/20 backdrop-blur-sm rounded-full hover:bg-white/30 transition-colors">
-                                            <Heart className="h-4 w-4 text-white" />
-                                        </button>
-                                        <button className="p-2 bg-white/20 backdrop-blur-sm rounded-full hover:bg-white/30 transition-colors">
-                                            <Share2 className="h-4 w-4 text-white" />
-                                        </button>
-                                    </div>
                                 </div>
 
                                 {/* Trip Details */}
@@ -248,11 +253,14 @@ const MyTrips = () => {
                                     {/* Action Buttons */}
                                     <div className="flex space-x-2">
                                         <button className="flex-1 bg-gradient-to-r from-blue-500 to-purple-600 text-white py-2 px-4 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-200 flex items-center justify-center space-x-2">
-                                            <Edit3 className="h-4 w-4" />
-                                            <span>Edit</span>
+                                            <Eye className="h-4 w-4" />
+                                            <span>View Trip</span>
                                         </button>
                                         <button
-                                            onClick={() => handleDeleteTrip(userTrip.Trip.id)}
+                                            onClick={() => {
+                                                setTripToDelete(userTrip.Trip.id);
+                                                setDeleteDialogOpen(true);
+                                            }}
                                             className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors"
                                         >
                                             <Trash2 className="h-4 w-4" />
@@ -264,6 +272,37 @@ const MyTrips = () => {
                     </div>
                 )}
             </div>
+            
+            {/* Delete Confirmation Dialog */}
+            {deleteDialogOpen && (
+                <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-40">
+                    <div className="bg-white rounded-xl shadow-lg p-8 max-w-sm w-full text-center">
+                        <h2 className="text-xl font-bold mb-4">Confirm Delete</h2>
+                        <p className="mb-6">Are you sure you want to delete this trip?</p>
+                        <div className="flex justify-center space-x-4">
+                            <button
+                                className="bg-red-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-red-600 transition"
+                                onClick={async () => {
+                                    await handleDeleteTrip(tripToDelete);
+                                    setDeleteDialogOpen(false);
+                                    setTripToDelete(null);
+                                }}
+                            >
+                                Yes
+                            </button>
+                            <button
+                                className="bg-gray-200 text-gray-700 px-6 py-2 rounded-lg font-semibold hover:bg-gray-300 transition"
+                                onClick={() => {
+                                    setDeleteDialogOpen(false);
+                                    setTripToDelete(null);
+                                }}
+                            >
+                                No
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

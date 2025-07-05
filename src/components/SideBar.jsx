@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home, Search, PersonAdd, AddBox, BookmarkBorder,
@@ -29,12 +29,13 @@ import { useTheme as useCustomTheme } from '../context/ThemeContext';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
 import { useBlockedUsers } from '../context/BlockedUsersContext';
+import { friendService } from '../services/networkService';
 
 function Sidebar({ page }) {
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [showFriendRequests, setShowFriendRequests] = useState(false);
   const [showBlockedUsers, setShowBlockedUsers] = useState(false);
-  const [friendRequestCount, setFriendRequestCount] = useState(0); // Initial count
+  const [friendRequestCount, setFriendRequestCount] = useState(0);
   const { addPost } = usePostContext();
   const { unreadCount, openNotificationModal } = useNotification();
   const navigate = useNavigate();
@@ -44,11 +45,49 @@ function Sidebar({ page }) {
   const [anchorEl, setAnchorEl] = useState(null);
   const { blockedUsers, removeBlockedUser } = useBlockedUsers();
 
+  // Fetch friend request count when component mounts and set up periodic refresh
+  useEffect(() => {
+    const fetchFriendRequestCount = async () => {
+      try {
+        const response = await friendService.getFriendRequests();
+        const count = response.data?.count || 0;
+        setFriendRequestCount(count);
+      } catch (error) {
+        console.error('Error fetching friend request count:', error);
+        setFriendRequestCount(0);
+      }
+    };
+
+    // Initial fetch
+    fetchFriendRequestCount();
+
+    // Set up periodic refresh every 2 minutes
+    const interval = setInterval(fetchFriendRequestCount, 2 * 60 * 1000);
+
+    // Cleanup interval on component unmount
+    return () => clearInterval(interval);
+  }, []);
+
   const handleOpenCreatePost = () => setShowCreatePost(true);
   const handleCloseCreatePost = () => setShowCreatePost(false);
-  const handleOpenFriendRequests = () => setShowFriendRequests(true);
+  
+  const handleOpenFriendRequests = async () => {
+    // Refresh friend request count when opening the modal
+    try {
+      const response = await friendService.getFriendRequests();
+      const count = response.data?.count || 0;
+      setFriendRequestCount(count);
+    } catch (error) {
+      console.error('Error refreshing friend request count:', error);
+    }
+    setShowFriendRequests(true);
+  };
+  
   const handleCloseFriendRequests = () => setShowFriendRequests(false);
-  const handleFriendRequestCountChange = (count) => setFriendRequestCount(count);
+  
+  const handleFriendRequestCountChange = (count) => {
+    setFriendRequestCount(count);
+  };
 
   const handleMoreClick = (event) => {
     setAnchorEl(event.currentTarget);

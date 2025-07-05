@@ -45,6 +45,11 @@ function App() {
                         <CustomizeTrip />
                       </ProtectedRoute>
                     } />
+                    <Route path="/trip-planner/:id" element={
+                      <ProtectedRoute>
+                        <TripPlanner />
+                      </ProtectedRoute>
+                    } />
                     <Route path="/trip-planner/result" element={
                       <ProtectedRoute>
                         <TripPlanner />
