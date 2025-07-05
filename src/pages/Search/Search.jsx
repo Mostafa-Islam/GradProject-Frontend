@@ -510,7 +510,7 @@ function Search() {
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', flex: 1 }}>
                     <Avatar
-                      src={user.avatar}
+                      src={user.profile_picture}
                       alt={user.name}
                       sx={{
                         width: 48,

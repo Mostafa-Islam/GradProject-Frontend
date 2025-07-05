@@ -31,11 +31,15 @@ export default function People(props) {
       setLoading(true);
       friendService.getFriendSuggestions()
         .then(res => {
+          console.log('Friend suggestions response:', res);
+          console.log('Suggestions data:', res.data);
+          console.log('Suggestions array:', res.data?.data);
           setSuggestions(res.data?.data || []);
           setError(null);
           setVisibleCount(5);
         })
-        .catch(() => {
+        .catch((error) => {
+          console.error('Error fetching suggestions:', error);
           setError('Failed to load suggestions');
           setSuggestions([]);
           setVisibleCount(5);
@@ -47,11 +51,15 @@ export default function People(props) {
       if (currentUserId) {
         friendService.getFriends(currentUserId)
           .then(res => {
+            console.log('Friends response:', res);
+            console.log('Friends data:', res.data);
+            console.log('Friends array:', res.data?.data);
             setSuggestions(res.data?.data || []);
             setError(null);
             setVisibleCount(5);
           })
-          .catch(() => {
+          .catch((error) => {
+            console.error('Error fetching friends:', error);
             setError('Failed to load friends');
             setSuggestions([]);
             setVisibleCount(5);
@@ -92,11 +100,11 @@ export default function People(props) {
           ) : (
             suggestions.slice(0, visibleCount).map((s, i, arr) => (
               <Box key={i} display="flex" alignItems="center" mb={i === arr.length - 1 ? 0 : 2}>
-                <Avatar 
-                  src={s.avatar || ''} 
-                  sx={{ 
-                    width: 35, 
-                    height: 35, 
+                <Avatar
+                  src={s.profile_picture || ''}
+                  sx={{
+                    width: 35,
+                    height: 35,
                     mr: 1.5,
                     cursor: 'pointer',
                     '&:hover': {
@@ -107,11 +115,11 @@ export default function People(props) {
                   }}
                   onClick={() => handleProfileClick(s.id || s.userId || s._id)}
                 />
-                <Typography 
-                  variant="body2" 
-                  sx={{ 
-                    flex: 1, 
-                    textAlign: 'left', 
+                <Typography
+                  variant="body2"
+                  sx={{
+                    flex: 1,
+                    textAlign: 'left',
                     ml: 0,
                     cursor: 'pointer',
                     '&:hover': {
@@ -138,11 +146,11 @@ export default function People(props) {
           ) : (
             suggestions.slice(0, visibleCount).map((s, i, arr) => (
               <Box key={i} display="flex" alignItems="center" mb={i === arr.length - 1 ? 0 : 2}>
-                <Avatar 
-                  src={s.profile_picture || ''} 
-                  sx={{ 
-                    width: 35, 
-                    height: 35, 
+                <Avatar
+                  src={s.profile_picture || ''}
+                  sx={{
+                    width: 35,
+                    height: 35,
                     mr: 1.5,
                     cursor: 'pointer',
                     '&:hover': {
@@ -153,11 +161,11 @@ export default function People(props) {
                   }}
                   onClick={() => handleProfileClick(s.id)}
                 />
-                <Typography 
-                  variant="body2" 
-                  sx={{ 
-                    flex: 1, 
-                    textAlign: 'left', 
+                <Typography
+                  variant="body2"
+                  sx={{
+                    flex: 1,
+                    textAlign: 'left',
                     ml: 0,
                     cursor: 'pointer',
                     '&:hover': {
