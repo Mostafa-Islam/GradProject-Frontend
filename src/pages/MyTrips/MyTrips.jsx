@@ -70,9 +70,12 @@ const MyTrips = () => {
 
     // Helper function to get destination from trip data
     const getDestinationFromTrip = (trip) => {
-        // Prefer explicit city and country fields if available
-        if (trip.city && trip.country) {
-            return `${trip.city}, ${trip.country}`;
+        // Use the first place's city and country if available
+        if (trip.Places && trip.Places.length > 0) {
+            const firstPlace = trip.Places[0];
+            const city = firstPlace.city || "Unknown City";
+            const country = firstPlace.country || "Unknown Country";
+            return `${city}, ${country}`;
         }
         // Fallback: Parse trip_description as 'City Country'
         if (trip.trip_description) {
@@ -80,7 +83,7 @@ const MyTrips = () => {
             if (words.length >= 2) {
                 return `${words[0]}, ${words[1]}`;
             } else if (words.length === 1) {
-                return `${words[0]}, Unknown`;
+                return `${words[0]}, Unknown Country`;
             }
         }
         return 'Unknown City, Unknown Country';
@@ -252,7 +255,10 @@ const MyTrips = () => {
 
                                     {/* Action Buttons */}
                                     <div className="flex space-x-2">
-                                        <button className="flex-1 bg-gradient-to-r from-blue-500 to-purple-600 text-white py-2 px-4 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-200 flex items-center justify-center space-x-2">
+                                        <button 
+                                            onClick={() => navigate(`/trip-planner/${userTrip.Trip.id}`)}
+                                            className="flex-1 bg-gradient-to-r from-blue-500 to-purple-600 text-white py-2 px-4 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-200 flex items-center justify-center space-x-2"
+                                        >
                                             <Eye className="h-4 w-4" />
                                             <span>View Trip</span>
                                         </button>
