@@ -20,9 +20,12 @@ import ProtectedRoute from './components/ProtectedRoute';
 
 import MyTrips from './pages/MyTrips/MyTrips.jsx';
 import PlaceProfile from './components/Place/Place.jsx';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 function App() {
   return (
+
     <UserProvider>
       <PostProvider>
         <ThemeProvider>
@@ -50,11 +53,13 @@ function App() {
                         <TripPlanner />
                       </ProtectedRoute>
                     } />
+
                     <Route path="/trip-planner/result" element={
                       <ProtectedRoute>
                         <TripPlanner />
                       </ProtectedRoute>
                     } />
+
                     <Route path="/trip-planner/result/:id" element={
                       <ProtectedRoute>
                         <TripPlanner />
