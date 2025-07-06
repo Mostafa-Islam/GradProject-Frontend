@@ -33,6 +33,7 @@ import {
   DirectionsCar as DirectionsCarIcon,
   Restaurant as RestaurantIcon
 } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
 
 const Hero = ({ country = {} }) => {
   const theme = useTheme();
@@ -41,6 +42,7 @@ const Hero = ({ country = {} }) => {
   const [saved, setSaved] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [scrollIndicator, setScrollIndicator] = useState(true);
+  const navigate = useNavigate();
   
   // Default values if country object is incomplete
   const countryName = country.name || "This Country";
@@ -224,40 +226,6 @@ const Hero = ({ country = {} }) => {
         }}
       />
       
-      {/* Travel badge */}
-      <Fade in={loaded} timeout={1000}>
-        <Box
-          sx={{
-            position: 'absolute',
-            top: 24,
-            right: 24,
-            zIndex: 3,
-            display: { xs: 'none', md: 'block' }
-          }}
-        >
-          <Paper
-            elevation={4}
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              p: 1.5,
-              borderRadius: '12px',
-              bgcolor: 'rgba(255,255,255,0.85)',
-              backdropFilter: 'blur(5px)',
-            }}
-          >
-            <Rating value={rating} precision={0.1} readOnly size="small" />
-            <Typography variant="caption" fontWeight="bold" color="text.secondary" mt={0.5}>
-              TRAVELER'S CHOICE
-            </Typography>
-            <Typography variant="body2" fontWeight="bold" color="primary">
-              {rating}/5
-            </Typography>
-          </Paper>
-        </Box>
-      </Fade>
-      
       {/* Main content */}
       <Container 
         maxWidth="xl"
@@ -414,106 +382,11 @@ const Hero = ({ country = {} }) => {
                     },
                     transition: 'all 0.2s ease-in-out'
                   }}
+                  onClick={() => navigate('/trip-planner')}
                 >
                   Plan Your Trip
                 </Button>
               </Fade>
-              
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <Fade in={loaded} timeout={2600}>
-                  <Button
-                    variant="outlined"
-                    startIcon={<HotelIcon />}
-                    sx={{
-                      color: 'white',
-                      borderColor: 'rgba(255,255,255,0.6)',
-                      bgcolor: 'rgba(255,255,255,0.1)',
-                      backdropFilter: 'blur(5px)',
-                      '&:hover': {
-                        borderColor: 'white',
-                        bgcolor: 'rgba(255,255,255,0.2)',
-                      }
-                    }}
-                  >
-                    {isMedium ? '' : 'Find Hotels'}
-                  </Button>
-                </Fade>
-                
-                <Fade in={loaded} timeout={2800}>
-                  <Button
-                    variant="outlined"
-                    startIcon={<RestaurantIcon />}
-                    sx={{
-                      color: 'white',
-                      borderColor: 'rgba(255,255,255,0.6)',
-                      bgcolor: 'rgba(255,255,255,0.1)',
-                      backdropFilter: 'blur(5px)',
-                      '&:hover': {
-                        borderColor: 'white',
-                        bgcolor: 'rgba(255,255,255,0.2)',
-                      }
-                    }}
-                  >
-                    {isMedium ? '' : 'Restaurants'}
-                  </Button>
-                </Fade>
-                
-                <Fade in={loaded} timeout={3000}>
-                  <Button
-                    variant="outlined"
-                    startIcon={<DirectionsCarIcon />}
-                    sx={{
-                      color: 'white',
-                      borderColor: 'rgba(255,255,255,0.6)',
-                      bgcolor: 'rgba(255,255,255,0.1)',
-                      backdropFilter: 'blur(5px)',
-                      '&:hover': {
-                        borderColor: 'white',
-                        bgcolor: 'rgba(255,255,255,0.2)',
-                      },
-                      display: { xs: 'none', sm: 'flex' }
-                    }}
-                  >
-                    {isMedium ? '' : 'Car Rental'}
-                  </Button>
-                </Fade>
-              </Box>
-              
-              <Box sx={{ ml: 'auto', display: 'flex', gap: 1 }}>
-                <Fade in={loaded} timeout={3200}>
-                  <IconButton 
-                    aria-label={saved ? 'remove from favorites' : 'save destination'} 
-                    onClick={toggleSaved}
-                    sx={{ 
-                      bgcolor: 'rgba(255,255,255,0.15)',
-                      backdropFilter: 'blur(5px)',
-                      color: saved ? '#f44336' : 'white',
-                      '&:hover': {
-                        bgcolor: 'rgba(255,255,255,0.25)',
-                      },
-                      transition: 'all 0.2s ease'
-                    }}
-                  >
-                    {saved ? <BookmarkIcon /> : <BookmarkBorderIcon />}
-                  </IconButton>
-                </Fade>
-                
-                <Fade in={loaded} timeout={3400}>
-                  <IconButton 
-                    aria-label="share destination" 
-                    sx={{ 
-                      bgcolor: 'rgba(255,255,255,0.15)',
-                      backdropFilter: 'blur(5px)',
-                      color: 'white',
-                      '&:hover': {
-                        bgcolor: 'rgba(255,255,255,0.25)',
-                      }
-                    }}
-                  >
-                    <ShareIcon />
-                  </IconButton>
-                </Fade>
-              </Box>
             </Box>
           </Box>
         </Slide>

@@ -4,6 +4,7 @@ import { CalendarDays, MapPin, DollarSign, Zap, Globe, Search, PlaneTakeoff,
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { tripService } from '../../services/networkService';
+import citiesData from '../../data/citiesData';
 import {
   Select,
   SelectTrigger,
@@ -21,7 +22,7 @@ const tripPreferences = [
 const styles = ["budget", "moderate", "luxury"];
 const paces = ["slow-pace", "moderate", "fast-pace"];
 
-// Fallback data in case API fails
+// Fallback data in case API fails - only includes countries that have cities data
 const fallbackDestinations = [
   { country: "Egypt", code: "EG", cities: [
     "Cairo", "Luxor", "Aswan", "Alexandria", "Sharm El Sheikh", "Hurghada", "Dahab", "Abydos", "Siwa Oasis", "El Gouna"
@@ -42,6 +43,9 @@ const fallbackDestinations = [
   { country: "United States", code: "US", cities: ["New York", "Los Angeles", "Chicago", "Miami", "San Francisco"] },
 ];
 
+// Filter fallback destinations to only include countries that have cities data
+const filteredFallbackDestinations = fallbackDestinations.filter(dest => citiesData[dest.code]);
+
 // For the destination country dropdown, filter to only these codes
 const DESTINATION_CODES = ["EG", "CH", "GR", "TR"];
 
@@ -59,6 +63,40 @@ const COUNTRY_EMOJIS = {
 };
 
 const MAIN_DEST_CODES = ["EG", "CH", "GR", "TR"];
+
+// Helper function to get major cities for a country
+const getMajorCitiesByCountry = (countryCode) => {
+  // Use comprehensive cities data first
+  if (citiesData[countryCode.toUpperCase()]) {
+    return citiesData[countryCode.toUpperCase()];
+  }
+  
+  // Fallback to hardcoded data for countries not in our comprehensive list
+  const majorCities = {
+    'EG': ['Cairo', 'Alexandria', 'Luxor', 'Aswan', 'Sharm El Sheikh', 'Hurghada', 'Giza', 'Port Said', 'Suez', 'Dahab', 'El Gouna', 'Marsa Alam', 'Abu Simbel', 'Siwa Oasis', 'El Minya', 'Asyut', 'Sohag', 'Qena', 'Beni Suef', 'Fayoum', 'Minya', 'Assiut', 'Sohag', 'Qena', 'Beni Suef', 'Fayoum'],
+    'CH': ['Zurich', 'Geneva', 'Bern', 'Basel', 'Lausanne', 'Lucerne', 'St. Gallen', 'Winterthur', 'Lugano', 'Biel', 'Thun', 'Köniz', 'La Chaux-de-Fonds', 'Fribourg', 'Schaffhausen', 'Vernier', 'Chur', 'Uster', 'Sion', 'Neuchâtel', 'Zug', 'Yverdon-les-Bains', 'Rapperswil-Jona', 'Schwyz', 'Baden', 'Wil'],
+    'GR': ['Athens', 'Thessaloniki', 'Patras', 'Piraeus', 'Larissa', 'Heraklion', 'Peristeri', 'Kallithea', 'Acharnes', 'Kalamaria', 'Nikaia', 'Glyfada', 'Volos', 'Ioannina', 'Kavala', 'Chania', 'Chalcis', 'Lamia', 'Rhodes', 'Serres', 'Drama', 'Katerini', 'Trikala', 'Veroia', 'Kozani', 'Alexandroupoli'],
+    'TR': ['Istanbul', 'Ankara', 'Izmir', 'Bursa', 'Antalya', 'Adana', 'Konya', 'Gaziantep', 'Mersin', 'Diyarbakir', 'Samsun', 'Denizli', 'Eskişehir', 'Urfa', 'Malatya', 'Erzurum', 'Van', 'Batman', 'Elazig', 'Sivas', 'Kayseri', 'Tokat', 'Manisa', 'Balikesir', 'Kahramanmaras', 'Aydin'],
+    'FR': ['Paris', 'Marseille', 'Lyon', 'Toulouse', 'Nice', 'Nantes', 'Strasbourg', 'Montpellier', 'Bordeaux', 'Lille', 'Rennes', 'Reims', 'Saint-Étienne', 'Toulon', 'Le Havre', 'Grenoble', 'Dijon', 'Angers', 'Nîmes', 'Saint-Denis', 'Villeurbanne', 'Le Mans', 'Aix-en-Provence', 'Brest', 'Nantes', 'Limoges'],
+    'IT': ['Rome', 'Milan', 'Naples', 'Turin', 'Palermo', 'Genoa', 'Bologna', 'Florence', 'Bari', 'Catania', 'Venice', 'Verona', 'Messina', 'Padua', 'Trieste', 'Brescia', 'Parma', 'Taranto', 'Prato', 'Modena', 'Reggio Emilia', 'Perugia', 'Livorno', 'Ravenna', 'Foggia', 'Rimini'],
+    'JP': ['Tokyo', 'Yokohama', 'Osaka', 'Nagoya', 'Sapporo', 'Kobe', 'Kyoto', 'Fukuoka', 'Kawasaki', 'Saitama', 'Hiroshima', 'Sendai', 'Chiba', 'Kitakyushu', 'Sakai', 'Niigata', 'Hamamatsu', 'Kumamoto', 'Sagamihara', 'Shizuoka', 'Okayama', 'Kagoshima', 'Matsuyama', 'Utsunomiya', 'Matsudo', 'Kanazawa'],
+    'BR': ['São Paulo', 'Rio de Janeiro', 'Brasília', 'Salvador', 'Fortaleza', 'Belo Horizonte', 'Manaus', 'Curitiba', 'Recife', 'Porto Alegre', 'Belém', 'Goiânia', 'Guarulhos', 'Campinas', 'Nova Iguaçu', 'São Luís', 'Maceió', 'Teresina', 'Natal', 'Campo Grande', 'João Pessoa', 'Teresina', 'Aracaju', 'Cuiabá', 'Porto Velho', 'Boa Vista'],
+    'US': ['New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'San Diego', 'Dallas', 'San Jose', 'Austin', 'Jacksonville', 'Fort Worth', 'Columbus', 'Charlotte', 'San Francisco', 'Indianapolis', 'Seattle', 'Denver', 'Washington', 'Boston', 'El Paso', 'Nashville', 'Detroit', 'Oklahoma City', 'Portland'],
+    'CA': ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Edmonton', 'Ottawa', 'Winnipeg', 'Quebec City', 'Hamilton', 'Kitchener', 'London', 'Victoria', 'Halifax', 'Windsor', 'Saskatoon', 'Oshawa', 'Barrie', 'St. Catharines', 'Guelph', 'Abbotsford', 'Kingston', 'Kelowna', 'Nanaimo', 'Prince George', 'Whitehorse', 'Yellowknife'],
+    'GB': ['London', 'Birmingham', 'Leeds', 'Glasgow', 'Sheffield', 'Bradford', 'Edinburgh', 'Liverpool', 'Manchester', 'Bristol', 'Wakefield', 'Cardiff', 'Coventry', 'Nottingham', 'Leicester', 'Belfast', 'Newcastle', 'Brighton', 'Plymouth', 'Southampton', 'Reading', 'Derby', 'Stoke-on-Trent', 'Wolverhampton', 'Preston', 'Sunderland'],
+    'DE': ['Berlin', 'Hamburg', 'Munich', 'Cologne', 'Frankfurt', 'Stuttgart', 'Düsseldorf', 'Dortmund', 'Essen', 'Leipzig', 'Bremen', 'Dresden', 'Hannover', 'Nuremberg', 'Duisburg', 'Bochum', 'Wuppertal', 'Bielefeld', 'Bonn', 'Münster', 'Karlsruhe', 'Mannheim', 'Augsburg', 'Wiesbaden', 'Gelsenkirchen', 'Mönchengladbach'],
+    'ES': ['Madrid', 'Barcelona', 'Valencia', 'Seville', 'Zaragoza', 'Málaga', 'Murcia', 'Palma', 'Las Palmas', 'Bilbao', 'Alicante', 'Córdoba', 'Valladolid', 'Vigo', 'Gijón', 'L\'Hospitalet', 'A Coruña', 'Vitoria-Gasteiz', 'Granada', 'Oviedo', 'Badalona', 'Cartagena', 'Jerez de la Frontera', 'Sabadell', 'Alcalá de Henares', 'Pamplona'],
+    'NL': ['Amsterdam', 'Rotterdam', 'The Hague', 'Utrecht', 'Eindhoven', 'Tilburg', 'Groningen', 'Almere', 'Breda', 'Nijmegen', 'Enschede', 'Haarlem', 'Arnhem', 'Zaanstad', 'Amersfoort', 'Apeldoorn', 'Haarlemmermeer', 'Den Bosch', 'Zwolle', 'Leiden', 'Maastricht', 'Ede', 'Leeuwarden', 'Zoetermeer', 'Dordrecht', 'Emmen'],
+    'AU': ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide', 'Gold Coast', 'Newcastle', 'Canberra', 'Sunshine Coast', 'Wollongong', 'Geelong', 'Hobart', 'Townsville', 'Cairns', 'Toowoomba', 'Darwin', 'Ballarat', 'Bendigo', 'Albury-Wodonga', 'Maitland', 'Mackay', 'Rockhampton', 'Bunbury', 'Coffs Harbour', 'Bundaberg', 'Hervey Bay'],
+    'IN': ['Mumbai', 'Delhi', 'Bangalore', 'Hyderabad', 'Chennai', 'Kolkata', 'Pune', 'Ahmedabad', 'Surat', 'Jaipur', 'Lucknow', 'Kanpur', 'Nagpur', 'Indore', 'Thane', 'Bhopal', 'Visakhapatnam', 'Pimpri-Chinchwad', 'Patna', 'Vadodara', 'Ghaziabad', 'Ludhiana', 'Agra', 'Nashik', 'Faridabad', 'Meerut'],
+    'CN': ['Shanghai', 'Beijing', 'Guangzhou', 'Shenzhen', 'Tianjin', 'Chongqing', 'Chengdu', 'Nanjing', 'Wuhan', 'Xi\'an', 'Hangzhou', 'Dongguan', 'Foshan', 'Shenyang', 'Qingdao', 'Dalian', 'Jinan', 'Zhengzhou', 'Changsha', 'Kunming', 'Fuzhou', 'Shijiazhuang', 'Harbin', 'Nanchang', 'Guiyang', 'Xiamen'],
+    'KR': ['Seoul', 'Busan', 'Incheon', 'Daegu', 'Daejeon', 'Gwangju', 'Suwon', 'Ulsan', 'Changwon', 'Seongnam', 'Goyang', 'Bucheon', 'Ansan', 'Jeonju', 'Anyang', 'Pohang', 'Jeju', 'Jeonju', 'Cheongju', 'Jinju', 'Mokpo', 'Yeosu', 'Gunsan', 'Iksan', 'Jeongeup', 'Naju'],
+    'MX': ['Mexico City', 'Guadalajara', 'Monterrey', 'Puebla', 'Tijuana', 'Toluca', 'León', 'Juárez', 'Torreón', 'Querétaro', 'San Luis Potosí', 'Mérida', 'Aguascalientes', 'Cuernavaca', 'Chihuahua', 'Saltillo', 'Hermosillo', 'Morelia', 'Culiacán', 'Tampico', 'Acapulco', 'Durango', 'Tlaxcala', 'Campeche', 'Colima', 'Zacatecas'],
+    'AR': ['Buenos Aires', 'Córdoba', 'Rosario', 'Mendoza', 'La Plata', 'San Miguel de Tucumán', 'Mar del Plata', 'Salta', 'Santa Fe', 'San Juan', 'Resistencia', 'Santiago del Estero', 'Corrientes', 'Posadas', 'Neuquén', 'Formosa', 'La Rioja', 'Catamarca', 'San Luis', 'Tierra del Fuego', 'Chubut', 'Río Negro', 'Chaco', 'Entre Ríos', 'Misiones', 'Jujuy']
+  };
+  
+  return majorCities[countryCode.toUpperCase()] || [];
+};
 
 const TripPlannerForm = () => {
   const navigate = useNavigate();
@@ -101,7 +139,10 @@ const TripPlannerForm = () => {
       try {
         // Using the REST Countries API
         const response = await axios.get('https://restcountries.com/v3.1/all?fields=name,cca2,flags');
-        const sortedCountries = response.data
+        
+        // Filter countries to only include those that have cities data
+        const availableCountries = response.data
+          .filter(country => citiesData[country.cca2])
           .map(country => ({
             name: country.name.common,
             code: country.cca2,
@@ -109,15 +150,16 @@ const TripPlannerForm = () => {
           }))
           .sort((a, b) => a.name.localeCompare(b.name));
         
-        setCountries(sortedCountries);
+        setCountries(availableCountries);
       } catch (error) {
         console.error("Failed to fetch countries:", error);
-        // Fallback to static data if API fails
-        const staticCountries = fallbackDestinations.map(dest => ({
-          name: dest.country,
-          code: dest.code,
-          flag: null
-        }));
+        // Fallback to static data if API fails - only include countries with cities data
+        const staticCountries = filteredFallbackDestinations
+          .map(dest => ({
+            name: dest.country,
+            code: dest.code,
+            flag: null
+          }));
         setCountries(staticCountries);
       } finally {
         setLoading(prev => ({ ...prev, countries: false }));
@@ -139,29 +181,86 @@ const TripPlannerForm = () => {
       
       try {
         let cityList = [];
-        const fallbackCountry = fallbackDestinations.find(dest => dest.code === countryCode.toUpperCase());
+        const fallbackCountry = filteredFallbackDestinations.find(dest => dest.code === countryCode.toUpperCase());
         const countryName = fallbackCountry?.country || (countries.find(c => c.code === countryCode)?.name);
+        
         if (type === 'source') {
-          // Always fetch from API for source country
-          if (countryName) {
-            const res = await fetch('https://countriesnow.space/api/v0.1/countries/cities', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ country: countryName })
-            });
-            const data = await res.json();
-            if (data && data.data && Array.isArray(data.data) && data.data.length > 0) {
-              cityList = data.data; // Use all cities
+          // Use comprehensive cities data for source cities
+          if (countryCode && citiesData[countryCode.toUpperCase()]) {
+            cityList = citiesData[countryCode.toUpperCase()];
+          } else {
+            // Fallback to API if not in our data
+            try {
+              const citiesResponse = await fetch(`https://api.api-ninjas.com/v1/city?country=${countryCode}&limit=50`, {
+                method: 'GET',
+                headers: {
+                  'X-Api-Key': '', // Free tier - no key needed for limited requests
+                  'Content-Type': 'application/json'
+                }
+              });
+              
+              if (citiesResponse.ok) {
+                const apiCitiesData = await citiesResponse.json();
+                if (Array.isArray(apiCitiesData) && apiCitiesData.length > 0) {
+                  cityList = apiCitiesData.map(city => city.name);
+                }
+              }
+              
+              // If no cities from API, try another alternative
+              if (!cityList || cityList.length === 0) {
+                // Try using a different approach with country name
+                const countryResponse = await fetch(`https://restcountries.com/v3.1/alpha/${countryCode}`);
+                if (countryResponse.ok) {
+                  const countryData = await countryResponse.json();
+                  if (countryData[0] && countryData[0].name) {
+                    // Use the original API with country name
+                    const originalResponse = await fetch(`https://countriesnow.space/api/v0.1/countries/cities`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ country: countryData[0].name.common })
+                    });
+                    
+                    if (originalResponse.ok) {
+                      const originalData = await originalResponse.json();
+                      if (originalData && originalData.data && Array.isArray(originalData.data)) {
+                        cityList = originalData.data; // Use all cities without limiting
+                      }
+                    }
+                  }
+                }
+              }
+              
+              // If still no cities, use our curated list
+              if (!cityList || cityList.length === 0) {
+                const majorCities = getMajorCitiesByCountry(countryCode);
+                if (majorCities.length > 0) {
+                  cityList = majorCities; // Use all curated cities
+                }
+              }
+              
+            } catch (apiError) {
+              console.log('Cities API failed, using curated list...');
+              
+              // Fallback to our curated list
+              const majorCities = getMajorCitiesByCountry(countryCode);
+              if (majorCities.length > 0) {
+                cityList = majorCities; // Use all curated cities
+              }
             }
           }
         } else if (MAIN_DEST_CODES.includes(countryCode.toUpperCase())) {
           // Use static list for destination country if it's one of the 4
           cityList = fallbackCountry?.cities || [];
+        } else if (citiesData[countryCode.toUpperCase()]) {
+          // Use comprehensive cities data for destination cities
+          cityList = citiesData[countryCode.toUpperCase()];
         }
+        
         // Fallback if no cities found
         if (!cityList || cityList.length === 0) {
           cityList = ["Capital City", "Major City 1", "Major City 2", "Tourist City", "Business Hub"];
         }
+        
         if (type === 'source') {
           setSourceCities(cityList);
         } else {
@@ -308,8 +407,8 @@ const TripPlannerForm = () => {
     setIsSubmitting(true);
     
     // Find the country names from the codes
-    const sourceCountryData = fallbackDestinations.find(dest => dest.code === formData.sourceCountry.toUpperCase());
-    const destinationCountryData = fallbackDestinations.find(dest => dest.code === formData.destinationCountry.toUpperCase());
+    const sourceCountryData = filteredFallbackDestinations.find(dest => dest.code === formData.sourceCountry.toUpperCase());
+    const destinationCountryData = filteredFallbackDestinations.find(dest => dest.code === formData.destinationCountry.toUpperCase());
     
     // Prepare API payload
     const travelData = {
@@ -516,7 +615,7 @@ const TripPlannerForm = () => {
                           <SelectValue placeholder="Select destination country" />
                         </SelectTrigger>
                         <SelectContent className="bg-white max-h-60 overflow-y-auto">
-                          {countries.filter(country => DESTINATION_CODES.includes(country.code) && country.name.toLowerCase() !== 'israel').map(country => (
+                          {countries.filter(country => DESTINATION_CODES.includes(country.code) && citiesData[country.code] && country.name.toLowerCase() !== 'israel').map(country => (
                             <SelectItem key={country.code} value={country.code}>
                               {country.flag && (
                                 <img src={country.flag} alt={country.name + ' flag'} style={{ width: 20, display: 'inline', verticalAlign: 'middle', marginRight: 8 }} />

@@ -118,7 +118,7 @@ const TripCard = ({ trip, onDelete }) => {
                         />
                     )}
                     {trip.trip_pace && (
-                        <Chip
+                        <Chip   
                             label={`${trip.trip_pace.charAt(0).toUpperCase() + trip.trip_pace.slice(1)} Pace`}
                             size="small"
                             sx={{

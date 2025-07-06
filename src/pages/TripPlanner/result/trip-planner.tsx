@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect, useRef, lazy, Suspense } from "react"
-import { useLocation, useParams } from "react-router-dom"
+import { useLocation, useParams, useNavigate } from "react-router-dom"
 // import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car } from "lucide-react"
-import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car, Luggage, Info, AlertTriangle, Save } from "lucide-react"
+import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car, Luggage, Info, AlertTriangle, Save, Loader } from "lucide-react"
 import { Badge } from "../../../components/ui/badge"
 import { Card, CardContent, CardHeader } from "../../../components/ui/card"
 import CountryInfoModal from "./country-info-modal"
@@ -13,6 +13,8 @@ import { Button } from "../../../components/ui/button"
 import type { RouteInfo } from "./trip-map"
 import { tripService } from "../../../services/networkService"
 import "./globals.css";
+import { toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 // Add global type for Leaflet Routing Machine
 declare global {
@@ -141,6 +143,8 @@ export default function TripPlanner() {
   const [isPackingListModalOpen, setIsPackingListModalOpen] = useState(false);
   const [routeInfos, setRouteInfos] = useState<RouteInfo[]>([]);
   const scriptLoadAttemptedRef = useRef(false);
+  const navigate = useNavigate();
+  const [isSaving, setIsSaving] = useState(false);
 
   // Initialize data from either API or state
   useEffect(() => {
@@ -152,22 +156,22 @@ export default function TripPlanner() {
           console.log('Full API Response:', response); // Debug log
           console.log('API Response Data:', response.data); // Debug log
           console.log('API Response Status:', response.status); // Debug log
-          
+
           // Check if response is empty or has error
           if (!response.data) {
             console.error('Empty API response');
             throw new Error('No data received from API');
           }
-          
+
           // Check response status
           if (response.status !== 200) {
             console.error('API returned non-200 status:', response.status);
             throw new Error(`API returned status ${response.status}`);
           }
-          
+
           // Handle different possible response structures
           let tripDetails, itinerary, destination;
-          
+
           if (response.data.data) {
             // Structure: { success: true, data: { tripDetails: {...}, tripPlan: {data: {...}}, destination: {...} } }
             tripDetails = response.data.data.tripDetails;
@@ -184,7 +188,7 @@ export default function TripPlanner() {
             itinerary = response.data.itinerary;
             destination = response.data.destination;
           }
-          
+
           // Validate required data
           if (!tripDetails || !itinerary) {
             console.error('Missing required data in API response:', response.data);
@@ -192,9 +196,9 @@ export default function TripPlanner() {
             console.error('Itinerary:', itinerary);
             throw new Error('Missing required trip data in API response');
           }
-          
+
           console.log('Extracted data:', { tripDetails, itinerary, destination });
-          
+
           // Transform API response to match the expected format
           const transformedData: LocationState = {
             tripDetails: {
@@ -232,7 +236,7 @@ export default function TripPlanner() {
               weather: destination?.weather
             }
           };
-          
+
           setTripData(transformedData);
         } else if (location.state) {
           // Use state data if available
@@ -344,9 +348,10 @@ export default function TripPlanner() {
   };
 
   const handleSave = async () => {
+    setIsSaving(true);
     try {
       // Transform the trip data to match the expected format
-      const places = tripData.tripPlan.data.itinerary.flatMap((day: { day: number; activities: any[] }) => 
+      const places = tripData.tripPlan.data.itinerary.flatMap((day: { day: number; activities: any[] }) =>
         day.activities.map((activity: { id: number; notes: string; time: string }) => ({
           id: activity.id,
           notes: activity.notes || "",
@@ -361,18 +366,35 @@ export default function TripPlanner() {
         endTime: tripData.tripDetails.end_date || location.state?.endDate,
         tripStyle: (location.state?.tripStyle || tripData.tripPlan.data.trip_style).toLowerCase(),
         tripPace: tripData.tripPlan.data.pace.toLowerCase(),
-        places: places
+        places: places,
+        destinationCountry: tripData.destination.country,
+        destinationCity: tripData.destination.city
       };
 
       const response = await tripService.createTrip(tripDataToSave);
       if (response.data.success) {
-        alert("Trip saved successfully!");
+        toast.success("🎉 Trip saved successfully!", {
+          position: "top-right",
+          autoClose: 3000,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          progress: undefined,
+          theme: "colored",
+        });
+        setTimeout(() => {
+          navigate('/my-trips');
+        }, 1200); // Delay to allow toast to show
+        // Do not re-enable button, user is leaving
       } else {
+        setIsSaving(false);
         throw new Error("Failed to save trip");
       }
     } catch (error) {
+      setIsSaving(false);
       console.error('Error saving trip:', error);
-      alert("Failed to save trip. Please try again.");
+      toast.error("Failed to save trip. Please try again.");
     }
   };
 
@@ -414,14 +436,18 @@ export default function TripPlanner() {
                 </button>
               </div>
             </div>
-            <Button
-              onClick={handleSave}
-              size="sm"
-              className="bg-black hover:bg-black/90 text-white flex items-center gap-2"
-            >
-              <Save className="h-4 w-4" />
-              Save Trip
-            </Button>
+            {!id && (
+              <Button
+                onClick={handleSave}
+                size="sm"
+                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white flex items-center gap-2 shadow-md hover:scale-105 transition-transform duration-150 font-semibold px-6 py-2 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
+                disabled={isSaving}
+              >
+                {isSaving && <Loader className="animate-spin mr-2 w-4 h-4" />}
+                <Save className="h-4 w-4" />
+                Save Trip
+              </Button>
+            )}
           </div>
         </div>
       </header>
@@ -482,7 +508,7 @@ export default function TripPlanner() {
                       <div className="text-2xl font-bold">{Math.round(tripData.destination.weather.data.main.temp)}°C</div>
                       <div className="text-sm text-slate-500">{tripData.destination.weather.data.weather[0].description}</div>
                     </div>
-                    <img 
+                    <img
                       src={`http://openweathermap.org/img/w/${tripData.destination.weather.data.weather[0].icon}.png`}
                       alt={tripData.destination.weather.data.weather[0].description}
                       className="w-16 h-16"
@@ -581,9 +607,8 @@ export default function TripPlanner() {
                   return (
                     <Card
                       key={activity.id}
-                      className={`overflow-hidden transition-all ${
-                        selectedActivity === activity.id ? "ring-2 ring-primary" : ""
-                      }`}
+                      className={`overflow-hidden transition-all ${selectedActivity === activity.id ? "ring-2 ring-primary" : ""
+                        }`}
                       onClick={() => handleActivityClick(activity.id)}
                     >
                       <CardHeader className="p-0">
