@@ -2,14 +2,15 @@ import axios, { AxiosInstance } from 'axios';
 import authInterceptor from './authInterceptor';
 import { requestLogger, responseLogger, errorLogger } from './loggingInterceptor';
 
-//const BASE_URL = 'https://alr7la-backend-production.up.railway.app';
-const BASE_URL = 'http://localhost:3000';
+const BASE_URL = 'https://alr7la-backend-production-ff41.up.railway.app';
+//const BASE_URL = 'http://localhost:3000';
 const api: AxiosInstance = axios.create({
     baseURL: BASE_URL,
     headers: {
         'Content-Type': 'multipart/form-data',
     },
-});
+}); 
+  
 
 // Add interceptors
 api.interceptors.request.use(authInterceptor);

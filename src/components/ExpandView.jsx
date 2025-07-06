@@ -16,8 +16,6 @@ import {
   ListItemText,
   Snackbar,
   Alert,
-  useTheme,
-  useMediaQuery
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
@@ -419,9 +417,6 @@ const ExpandView = ({
     );
   };
 
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-
   return (
     <>
       {/* Expanded View Dialog */}
@@ -447,7 +442,7 @@ const ExpandView = ({
           }, 
         }} 
       >
-        <Box sx={{ display: 'flex', width: '100%', height: '100%', flexDirection: isMobile ? 'column' : 'row' }}>
+        <Box sx={{ display: 'flex', width: '100%', height: '100%' }}>
           {/* Media Section - FULL HEIGHT */}
           <Box sx={{ 
             flex: contentType === 'text' ? '0 0 0%' : '1 1 65%', 
