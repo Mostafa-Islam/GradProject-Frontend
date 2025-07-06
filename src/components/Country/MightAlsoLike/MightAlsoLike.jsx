@@ -28,6 +28,7 @@ import {
   Place as PlaceIcon,
   EmojiFlags as EmojiFlagsIcon
 } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
 
 // Individual Country Card Component
 const CountryCard = ({ country, index }) => {
@@ -244,6 +245,7 @@ const CountryCard = ({ country, index }) => {
 // Main MightAlsoLike Component
 const MightAlsoLike = ({ country = {} }) => {
   const theme = useTheme();
+  const navigate = useNavigate();
   
   // Default recommended countries if none provided
   const defaultRecommendations = [
@@ -340,6 +342,7 @@ const MightAlsoLike = ({ country = {} }) => {
             px: 3,
             py: 1
           }}
+          onClick={() => navigate('/discover')}
         >
           Discover More Destinations
         </Button>

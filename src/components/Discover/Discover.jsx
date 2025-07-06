@@ -111,6 +111,11 @@ function Discover() {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
+  // Scroll to top on mount
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
   // Show/hide scroll to top button based on scroll position
   useEffect(() => {
     const handleScroll = () => {

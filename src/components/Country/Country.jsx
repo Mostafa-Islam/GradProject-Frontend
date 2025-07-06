@@ -28,7 +28,9 @@ import {
   CircularProgress,
   Link,
   CardActionArea,
-  CardActions
+  CardActions,
+  InputAdornment,
+  TextField
 } from '@mui/material';
 import {
   Public as PublicIcon,
@@ -50,7 +52,8 @@ import {
   Explore as ExploreIcon,
   Star as StarIcon,
   ArrowForward as ArrowForwardIcon,
-  ArrowBack as ArrowBackIcon
+  ArrowBack as ArrowBackIcon,
+  Search as SearchIcon
 } from '@mui/icons-material';
 import Hero from './Hero/Hero';
 import Weather from './Weather/Weather';
@@ -283,38 +286,50 @@ const ScrollablePlaces = ({ country }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  const [search, setSearch] = useState("");
   const placesPerPage = 12; // Load 12 places at a time
-  
+
+  // Filtered places based on search
+  const filteredPlaces = country.places && country.places.length > 0 ? country.places.filter(place => {
+    const query = search.toLowerCase();
+    return (
+      place.name.toLowerCase().includes(query) ||
+      (place.city && place.city.toLowerCase().includes(query)) ||
+      (place.labels && place.labels.some(label => label.toLowerCase().includes(query)))
+    );
+  }) : [];
+
   const handlePlaceClick = (place) => {
     navigate(`/place/${place.id}`);
   };
   
   // Initialize with first batch of places
   useEffect(() => {
-    if (country.places && country.places.length > 0) {
-      const initialPlaces = country.places.slice(0, placesPerPage);
+    if (filteredPlaces.length > 0) {
+      const initialPlaces = filteredPlaces.slice(0, placesPerPage);
       setVisiblePlaces(initialPlaces);
-      setHasMore(country.places.length > placesPerPage);
+      setCurrentIndex(0);
+      setHasMore(filteredPlaces.length > placesPerPage);
+    } else {
+      setVisiblePlaces([]);
+      setCurrentIndex(0);
+      setHasMore(false);
     }
-  }, [country.places]);
+  }, [country.places, search]);
   
   // Load more places function
   const loadMorePlaces = useCallback(() => {
     if (loading || !hasMore) return;
-    
     setLoading(true);
-    
-    // Simulate API delay
     setTimeout(() => {
       const nextIndex = currentIndex + placesPerPage;
-      const nextPlaces = country.places.slice(nextIndex, nextIndex + placesPerPage);
-      
+      const nextPlaces = filteredPlaces.slice(nextIndex, nextIndex + placesPerPage);
       setVisiblePlaces(prev => [...prev, ...nextPlaces]);
       setCurrentIndex(nextIndex);
-      setHasMore(nextIndex + placesPerPage < country.places.length);
+      setHasMore(nextIndex + placesPerPage < filteredPlaces.length);
       setLoading(false);
     }, 500);
-  }, [currentIndex, loading, hasMore, country.places]);
+  }, [currentIndex, loading, hasMore, filteredPlaces]);
   
   // Intersection Observer for infinite scroll
   useEffect(() => {
@@ -328,12 +343,10 @@ const ScrollablePlaces = ({ country }) => {
       },
       { threshold: 0.1 }
     );
-    
     const sentinel = document.getElementById('scroll-sentinel');
     if (sentinel) {
       observer.observe(sentinel);
     }
-    
     return () => {
       if (sentinel) {
         observer.unobserve(sentinel);
@@ -356,20 +369,36 @@ const ScrollablePlaces = ({ country }) => {
   
   return (
     <Box>
+      {/* Search Bar */}
+      <Box sx={{ mb: 3, maxWidth: 400 }}>
+        <TextField
+          fullWidth
+          variant="outlined"
+          size="small"
+          placeholder="Search places..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon />
+              </InputAdornment>
+            ),
+          }}
+        />
+      </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
         <ExploreIcon sx={{ fontSize: 28, color: theme.palette.primary.main, mr: 1.5 }} />
         <Typography variant="h4" component="h2" fontWeight="bold">
           Places to Explore
         </Typography>
       </Box>
-      
       <Typography variant="subtitle1" color="text.secondary" paragraph>
-        Discover {country.places.length} amazing places in {country.name} and find your perfect adventure.
+        Discover {filteredPlaces.length} amazing places in {country.name} and find your perfect adventure.
         {visiblePlaces.length > 0 && (
-          <span> Showing {visiblePlaces.length} of {country.places.length} places.</span>
+          <span> Showing {visiblePlaces.length} of {filteredPlaces.length} places.</span>
         )}
       </Typography>
-      
       <Box sx={{ 
         maxHeight: '70vh', 
         overflowY: 'auto',
@@ -393,7 +422,7 @@ const ScrollablePlaces = ({ country }) => {
             <Grid item xs={12} sm={6} md={4} lg={3} key={place.id}>
               <Card 
                 sx={{ 
-                  height: '100%',
+                  height: 460,
                   display: 'flex',
                   flexDirection: 'column',
                   transition: 'transform 0.3s ease, box-shadow 0.3s ease',
@@ -403,21 +432,20 @@ const ScrollablePlaces = ({ country }) => {
                   }
                 }}
               >
-                <CardActionArea sx={{ flexGrow: 1 }} onClick={() => handlePlaceClick(place)}>
+                <CardActionArea sx={{ flexGrow: 0 }} onClick={() => handlePlaceClick(place)}>
                   <CardMedia
                     component="img"
-                    height="200"
+                    height="220"
                     image={place.images && place.images.length > 0 
                       ? place.images[0] 
                       : "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf"}
                     alt={place.name}
-                    sx={{ objectFit: 'cover' }}
+                    sx={{ objectFit: 'cover', height: 220 }}
                   />
-                  <CardContent sx={{ flexGrow: 1 }}>
+                  <CardContent sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start' }}>
                     <Typography variant="h6" fontWeight="bold" gutterBottom>
                       {place.name}
                     </Typography>
-                    
                     {place.rating && (
                       <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                         <StarIcon sx={{ color: '#FFC107', fontSize: 18, mr: 0.5 }} />
@@ -431,7 +459,6 @@ const ScrollablePlaces = ({ country }) => {
                         )}
                       </Box>
                     )}
-                    
                     {place.labels && place.labels.length > 0 && (
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
                         {place.labels.slice(0, 3).map((label, idx) => (
@@ -445,13 +472,11 @@ const ScrollablePlaces = ({ country }) => {
                         ))}
                       </Box>
                     )}
-                    
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 'auto' }}>
                       {place.city && `${place.city}, `}{country.name}
                     </Typography>
                   </CardContent>
                 </CardActionArea>
-                
                 <CardActions sx={{ p: 2, pt: 0 }}>
                   <Button 
                     size="small" 
@@ -462,6 +487,7 @@ const ScrollablePlaces = ({ country }) => {
                       justifyContent: 'space-between',
                       py: 1
                     }}
+                    onClick={() => handlePlaceClick(place)}
                   >
                     Explore {place.name}
                   </Button>
@@ -470,23 +496,20 @@ const ScrollablePlaces = ({ country }) => {
             </Grid>
           ))}
         </Grid>
-        
         {/* Loading indicator */}
         {loading && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
             <CircularProgress size={40} />
           </Box>
         )}
-        
         {/* End of content indicator */}
         {!hasMore && visiblePlaces.length > 0 && (
           <Box sx={{ textAlign: 'center', py: 4 }}>
             <Typography variant="body2" color="text.secondary">
-              You've reached the end! All {country.places.length} places have been loaded.
+              You've reached the end! All {filteredPlaces.length} places have been loaded.
             </Typography>
           </Box>
         )}
-        
         {/* Scroll sentinel for infinite scroll */}
         <Box 
           id="scroll-sentinel"
