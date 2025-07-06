@@ -19,9 +19,12 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { BlockedUsersProvider } from './context/BlockedUsersContext';
 import MyTrips from './pages/MyTrips/MyTrips.jsx';
 import PlaceProfile from './components/Place/Place.jsx';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 function App() {
   return (
+
     <UserProvider>
       <PostProvider>
         <BlockedUsersProvider>
@@ -30,6 +33,7 @@ function App() {
               <SavedPostProvider>
                 <Router>
                   <ResponsiveAppBar />
+                  <ToastContainer />
                   <Routes>
                     <Route path="/" element={<Navigate to="/Home" replace />} />
                     <Route path="/Home" element={<Home />} />
@@ -50,11 +54,13 @@ function App() {
                         <TripPlanner />
                       </ProtectedRoute>
                     } />
+
                     <Route path="/trip-planner/result" element={
                       <ProtectedRoute>
                         <TripPlanner />
                       </ProtectedRoute>
                     } />
+
                     <Route path="/trip-planner/result/:id" element={
                       <ProtectedRoute>
                         <TripPlanner />
@@ -104,7 +110,7 @@ function App() {
           </ThemeProvider>
         </BlockedUsersProvider>
       </PostProvider>
-    </UserProvider>
+    </UserProvider >
   );
 }
 

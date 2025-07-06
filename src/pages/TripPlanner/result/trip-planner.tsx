@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect, useRef, lazy, Suspense } from "react"
-import { useLocation, useParams } from "react-router-dom"
+import { useLocation, useParams, useNavigate } from "react-router-dom"
 // import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car } from "lucide-react"
-import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car, Luggage, Info, AlertTriangle, Save } from "lucide-react"
+import { ChevronLeft, ChevronRight, Calendar, Clock, Compass, Activity, Car, Luggage, Info, AlertTriangle, Save, Loader } from "lucide-react"
 import { Badge } from "../../../components/ui/badge"
 import { Card, CardContent, CardHeader } from "../../../components/ui/card"
 import CountryInfoModal from "./country-info-modal"
@@ -13,6 +13,8 @@ import { Button } from "../../../components/ui/button"
 import type { RouteInfo } from "./trip-map"
 import { tripService } from "../../../services/networkService"
 import "./globals.css";
+import { toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 // Add global type for Leaflet Routing Machine
 declare global {
@@ -141,6 +143,8 @@ export default function TripPlanner() {
   const [isPackingListModalOpen, setIsPackingListModalOpen] = useState(false);
   const [routeInfos, setRouteInfos] = useState<RouteInfo[]>([]);
   const scriptLoadAttemptedRef = useRef(false);
+  const navigate = useNavigate();
+  const [isSaving, setIsSaving] = useState(false);
 
   // Initialize data from either API or state
   useEffect(() => {
@@ -344,6 +348,7 @@ export default function TripPlanner() {
   };
 
   const handleSave = async () => {
+    setIsSaving(true);
     try {
       // Transform the trip data to match the expected format
       const places = tripData.tripPlan.data.itinerary.flatMap((day: { day: number; activities: any[] }) =>
@@ -368,13 +373,28 @@ export default function TripPlanner() {
 
       const response = await tripService.createTrip(tripDataToSave);
       if (response.data.success) {
-        alert("Trip saved successfully!");
+        toast.success("🎉 Trip saved successfully!", {
+          position: "top-right",
+          autoClose: 3000,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          progress: undefined,
+          theme: "colored",
+        });
+        setTimeout(() => {
+          navigate('/my-trips');
+        }, 1200); // Delay to allow toast to show
+        // Do not re-enable button, user is leaving
       } else {
+        setIsSaving(false);
         throw new Error("Failed to save trip");
       }
     } catch (error) {
+      setIsSaving(false);
       console.error('Error saving trip:', error);
-      alert("Failed to save trip. Please try again.");
+      toast.error("Failed to save trip. Please try again.");
     }
   };
 
@@ -416,14 +436,18 @@ export default function TripPlanner() {
                 </button>
               </div>
             </div>
-            <Button
-              onClick={handleSave}
-              size="sm"
-              className="bg-black hover:bg-black/90 text-white flex items-center gap-2"
-            >
-              <Save className="h-4 w-4" />
-              Save Trip
-            </Button>
+            {!id && (
+              <Button
+                onClick={handleSave}
+                size="sm"
+                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white flex items-center gap-2 shadow-md hover:scale-105 transition-transform duration-150 font-semibold px-6 py-2 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
+                disabled={isSaving}
+              >
+                {isSaving && <Loader className="animate-spin mr-2 w-4 h-4" />}
+                <Save className="h-4 w-4" />
+                Save Trip
+              </Button>
+            )}
           </div>
         </div>
       </header>

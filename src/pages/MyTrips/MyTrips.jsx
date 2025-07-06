@@ -19,7 +19,7 @@ const MyTrips = () => {
             try {
                 setLoading(true);
                 const userId = authService.getUserId();
-                
+
                 if (!userId) {
                     setError('User not authenticated');
                     setLoading(false);
@@ -27,22 +27,23 @@ const MyTrips = () => {
                 }
 
                 const response = await tripService.getUserTrips(userId);
-                
+
                 if (response.data.success) {
+                    console.log("TESTTTTT", response.data);
                     // Transform backend data to match frontend structure
                     const transformedTrips = response.data.userTrips?.map(userTrip => ({
                         id: userTrip.id,
                         Trip: {
                             id: userTrip.Trip.id,
                             title: userTrip.Trip.trip_description || 'Untitled Trip',
-                            destination: getDestinationFromTrip(userTrip.Trip),
+                            destination: (userTrip.Trip.city || '') + ',' + ' ' + (userTrip.Trip.country || ''),
                             startDate: userTrip.Trip.start_time,
                             endDate: userTrip.Trip.end_time,
                             status: userTrip.Trip.trip_status || 'planning',
-                            image: getTripImage(userTrip.Trip)
+                            image: getTripImage(userTrip.Trip.country)
                         }
                     })) || []; // Default to empty array if userTrips is null/undefined
-                    
+
                     setTrips(transformedTrips);
                 } else {
                     // Check if it's a "no trips" scenario vs actual error
@@ -68,44 +69,21 @@ const MyTrips = () => {
         fetchTrips();
     }, []);
 
-    // Helper function to get destination from trip data
-    const getDestinationFromTrip = (trip) => {
-        // Use the first place's city and country if available
-        if (trip.Places && trip.Places.length > 0) {
-            const firstPlace = trip.Places[0];
-            const city = firstPlace.city || "Unknown City";
-            const country = firstPlace.country || "Unknown Country";
-            return `${city}, ${country}`;
-        }
-        // Fallback: Parse trip_description as 'City Country'
-        if (trip.trip_description) {
-            const words = trip.trip_description.split(' ');
-            if (words.length >= 2) {
-                return `${words[0]}, ${words[1]}`;
-            } else if (words.length === 1) {
-                return `${words[0]}, Unknown Country`;
-            }
-        }
-        return 'Unknown City, Unknown Country';
-    };
-
     // Helper function to get trip image
-    const getTripImage = (trip) => {
-        // Default images based on trip style or random selection
-        const defaultImages = [
-            "https://images.unsplash.com/photo-1537953773345-d172ccf13cf1?w=400&h=250&fit=crop",
-            "https://images.unsplash.com/photo-1502602898536-47ad22581b52?w=400&h=250&fit=crop",
-            "https://images.unsplash.com/photo-1464207687429-7505649dae38?w=400&h=250&fit=crop",
-            "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=250&fit=crop"
-        ];
-        
-        return defaultImages[Math.floor(Math.random() * defaultImages.length)];
+    const countryImages = {
+        "Egypt": "https://images.unsplash.com/photo-1666203598975-3bc09959a746?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+        "Switzerland": "https://images.unsplash.com/photo-1618493075021-1bbe5deebedf?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+        "Greece": "https://images.unsplash.com/photo-1603288986817-7973bc90d346?q=80&w=2068&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+        "Turkey": "https://images.unsplash.com/photo-1662584772997-01a8be747ad6?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    };
+    const getTripImage = (country) => {
+        return countryImages[country] || "https://default-image-link.jpg";
     };
 
     const handleDeleteTrip = async (tripId) => {
         try {
             const response = await tripService.deleteTrip(tripId);
-            
+
             if (response.data.success) {
                 setTrips(prevTrips => prevTrips.filter(trip => trip.Trip.id !== tripId));
             } else {
@@ -119,8 +97,8 @@ const MyTrips = () => {
 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', { 
-            month: 'short', 
+        return date.toLocaleDateString('en-US', {
+            month: 'short',
             day: 'numeric',
             year: 'numeric'
         });
@@ -128,7 +106,7 @@ const MyTrips = () => {
 
     const filteredTrips = trips.filter(trip => {
         const matchesSearch = trip.Trip.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                            trip.Trip.destination.toLowerCase().includes(searchTerm.toLowerCase());
+            trip.Trip.destination.toLowerCase().includes(searchTerm.toLowerCase());
         return matchesSearch;
     });
 
@@ -170,7 +148,7 @@ const MyTrips = () => {
                                 <p className="text-gray-600 mt-1">Manage and explore your travel adventures</p>
                             </div>
                         </div>
-                        <button 
+                        <button
                             onClick={() => navigate('/trip-planner')}
                             className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl flex items-center space-x-2"
                         >
@@ -215,7 +193,7 @@ const MyTrips = () => {
                         <div className="text-gray-400 text-6xl mb-4">✈️</div>
                         <h3 className="text-2xl font-semibold text-gray-700 mb-2">No trips found</h3>
                         <p className="text-gray-500 mb-8">Start planning your next adventure!</p>
-                        <button 
+                        <button
                             onClick={() => navigate('/trip-planner')}
                             className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-8 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl"
                         >
@@ -240,7 +218,7 @@ const MyTrips = () => {
                                     <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2">
                                         {userTrip.Trip.title}
                                     </h3>
-                                    
+
                                     <div className="flex items-center text-gray-600 mb-3">
                                         <MapPin className="h-4 w-4 mr-2" />
                                         <span className="text-sm">{userTrip.Trip.destination}</span>
@@ -255,7 +233,7 @@ const MyTrips = () => {
 
                                     {/* Action Buttons */}
                                     <div className="flex space-x-2">
-                                        <button 
+                                        <button
                                             onClick={() => navigate(`/trip-planner/${userTrip.Trip.id}`)}
                                             className="flex-1 bg-gradient-to-r from-blue-500 to-purple-600 text-white py-2 px-4 rounded-lg font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-200 flex items-center justify-center space-x-2"
                                         >
@@ -278,7 +256,7 @@ const MyTrips = () => {
                     </div>
                 )}
             </div>
-            
+
             {/* Delete Confirmation Dialog */}
             {deleteDialogOpen && (
                 <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-40">
