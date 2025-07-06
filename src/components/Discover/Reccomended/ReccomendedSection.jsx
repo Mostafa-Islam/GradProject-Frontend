@@ -152,7 +152,20 @@ const RecommendedSection = ({ title, subtitle, country = "Greece", isPopular = f
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
-  const cardsPerView = 4;
+  // Responsive cards per view
+  const theme = useTheme();
+  const isXl = useMediaQuery(theme.breakpoints.up('xl'));
+  const isLg = useMediaQuery(theme.breakpoints.up('lg'));
+  const isMd = useMediaQuery(theme.breakpoints.up('md'));
+  const isSm = useMediaQuery(theme.breakpoints.up('sm'));
+
+  let cardsPerView = 1;
+  if (isXl) cardsPerView = 4;
+  else if (isLg) cardsPerView = 4;
+  else if (isMd) cardsPerView = 3;
+  else if (isSm) cardsPerView = 2;
+  else cardsPerView = 1;
+
   const totalWidth = 100; // viewport width percentage
   const gapWidth = 3; // percentage gap between cards
   const cardWidth = (totalWidth - (gapWidth * (cardsPerView - 1))) / cardsPerView;
@@ -172,6 +185,13 @@ const RecommendedSection = ({ title, subtitle, country = "Greece", isPopular = f
     
     fetchPlaces();
   }, [country]);
+
+  // Adjust currentIndex if cardsPerView changes and would cause overflow
+  useEffect(() => {
+    if (currentIndex > Math.max(0, places.length - cardsPerView)) {
+      setCurrentIndex(Math.max(0, places.length - cardsPerView));
+    }
+  }, [cardsPerView, places.length]);
 
   const handleNext = useCallback(() => {
     if (isAnimating || currentIndex >= places.length - cardsPerView) return;
