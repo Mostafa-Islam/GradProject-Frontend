@@ -9,7 +9,8 @@ const api: AxiosInstance = axios.create({
     headers: {
         'Content-Type': 'multipart/form-data',
     },
-});
+}); 
+  
 
 // Add interceptors
 api.interceptors.request.use(authInterceptor);
