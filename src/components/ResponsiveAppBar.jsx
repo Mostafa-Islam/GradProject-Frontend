@@ -40,7 +40,6 @@ const pages = [
 ];
 
 const moreMenuItems = [
-  { label: 'Trending Trips', path: '/trending-trips' },
   { label: 'My Trips', path: '/my-trips' },
   { label: 'Currency Converter', action: 'currency' },
 ];
