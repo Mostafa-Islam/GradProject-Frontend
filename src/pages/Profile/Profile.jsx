@@ -324,6 +324,16 @@ function Profile() {
     fetchUserPosts();
   }, [userId]);
 
+  // Always scroll to top when viewing a new profile
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [userId]);
+
+  // Always reset the tab to "Posts" default on profile ID change
+  useEffect(() => {
+    setActiveTab(0);
+  }, [userId]);
+
   useEffect(() => {
     if (!userId) return;
     setLoading(true);
