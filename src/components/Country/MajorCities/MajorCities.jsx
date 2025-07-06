@@ -58,7 +58,7 @@ const CityCard = ({ city, index, onPlaceClick }) => {
       <Card 
         elevation={3}
         sx={{
-          height: '100%',
+          height: 460,
           display: 'flex',
           flexDirection: 'column',
           transition: 'transform 0.3s ease, box-shadow 0.3s ease',
@@ -68,7 +68,7 @@ const CityCard = ({ city, index, onPlaceClick }) => {
           }
         }}
       >
-        <CardActionArea onClick={handleCardClick}>
+        <CardActionArea onClick={handleCardClick} sx={{ flexGrow: 0 }}>
           <Box sx={{ position: 'relative' }}>
             {!imageLoaded && (
               <Skeleton 
@@ -88,6 +88,7 @@ const CityCard = ({ city, index, onPlaceClick }) => {
                 display: imageLoaded ? 'block' : 'none',
                 objectFit: 'cover',
                 objectPosition: 'center',
+                height: 220
               }}
             />
             <IconButton
@@ -146,7 +147,7 @@ const CityCard = ({ city, index, onPlaceClick }) => {
           </Box>
         </CardActionArea>
         
-        <CardContent sx={{ flexGrow: 1, pb: 1 }}>
+        <CardContent sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', pb: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', mr: 2 }}>
               <StarIcon sx={{ color: '#FFC107', fontSize: 20, mr: 0.5 }} />
@@ -212,6 +213,7 @@ const CityCard = ({ city, index, onPlaceClick }) => {
               justifyContent: 'space-between',
               py: 1
             }}
+            onClick={() => onPlaceClick(city)}
           >
             Explore {city.name}
           </Button>
