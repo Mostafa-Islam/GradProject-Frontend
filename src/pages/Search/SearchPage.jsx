@@ -16,7 +16,8 @@ function SearchPage() {
         display: 'flex',
         minHeight: '100vh',
         bgcolor: isDarkMode ? '#18191a' : 'background.default',
-        pt: 12 // Increased padding top to move content down
+        pt: 12, // Increased padding top to move content down
+        paddingBottom: { xs: '5rem', md: '0' }, // Add bottom padding for mobile
       }}>
         {/* Left Sidebar */}
         <LeftSider>

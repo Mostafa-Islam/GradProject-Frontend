@@ -48,6 +48,7 @@ function Feed() {
           maxWidth: 1280,
           margin: '0 auto',
           padding: '2rem',
+          paddingBottom: { xs: '5rem', md: '2rem' }, // Add bottom padding for mobile
           textAlign: 'center',
         }}
       >
