@@ -159,6 +159,7 @@ function SavedPosts() {
       bgcolor: isDarkMode ? '#242526' : '#ffffff', 
       ml: 5,
       color: isDarkMode ? '#e4e6eb' : 'inherit',
+      paddingBottom: { xs: '5rem', md: '0' }, // Add bottom padding for mobile
     }}>
       {/* Header - Fixed at top */}
       <Box sx={{ position: 'sticky', top: 0, zIndex: 1100 }}>

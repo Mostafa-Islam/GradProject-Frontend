@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Home, Search, PersonAdd, AddBox, BookmarkBorder,
-  NotificationsNone, MoreHoriz, Block
+  Home, Search, PersonAdd, AddBox, BookmarkBorder
 } from '@mui/icons-material';
 import {
   Box,
@@ -15,35 +14,27 @@ import {
   useTheme,
   Avatar,
   Badge,
-  IconButton,
-  Menu,
-  MenuItem
+  Switch,
+  FormControlLabel
 } from '@mui/material';
 import UserAvatar from './UserAvatar';
 import CreatePost from './CreatePost';
 import FriendRequests from './FriendRequests';
-import BlockedUsers from './BlockedUsers';
 import { usePostContext } from '../context/PostContext';
-import { useNotification } from '../context/NotificationContext';
 import { useTheme as useCustomTheme } from '../context/ThemeContext';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
-import { useBlockedUsers } from '../context/BlockedUsersContext';
 import { friendService } from '../services/networkService';
 
 function Sidebar({ page }) {
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [showFriendRequests, setShowFriendRequests] = useState(false);
-  const [showBlockedUsers, setShowBlockedUsers] = useState(false);
   const [friendRequestCount, setFriendRequestCount] = useState(0);
   const { addPost } = usePostContext();
-  const { unreadCount, openNotificationModal } = useNotification();
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
   const { mode, toggleColorMode } = useCustomTheme();
-  const [anchorEl, setAnchorEl] = useState(null);
-  const { blockedUsers, removeBlockedUser } = useBlockedUsers();
 
   // Fetch friend request count when component mounts and set up periodic refresh
   useEffect(() => {
@@ -87,14 +78,6 @@ function Sidebar({ page }) {
   
   const handleFriendRequestCountChange = (count) => {
     setFriendRequestCount(count);
-  };
-
-  const handleMoreClick = (event) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleMoreClose = () => {
-    setAnchorEl(null);
   };
 
   const getHoverStyle = (isSelected = false) => ({
@@ -169,33 +152,7 @@ function Sidebar({ page }) {
             </ListItemButton>
           </ListItem>
 
-          {/* Notification */}
-          <ListItem disablePadding>
-            <ListItemButton
-              onClick={openNotificationModal}
-              sx={getHoverStyle()}
-            >
-              <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
-                <Badge
-                  badgeContent={unreadCount}
-                  color="error"
-                  sx={{
-                    '& .MuiBadge-badge': {
-                      backgroundColor: '#FF4458',
-                      color: 'white',
-                      fontWeight: 700,
-                      minWidth: '18px',
-                      height: '18px',
-                      fontSize: '11px'
-                    }
-                  }}
-                >
-                  <NotificationsNone />
-                </Badge>
-              </ListItemIcon>
-              <ListItemText primary="Notification" sx={{ display: { xs: 'none', md: 'block' } }} />
-            </ListItemButton>
-          </ListItem>
+
 
           {/* Friend Requests */}
           <ListItem disablePadding>
@@ -281,18 +238,52 @@ function Sidebar({ page }) {
           </ListItem>
         </List>
 
-        {/* Bottom Section with More Button */}
+        {/* Bottom Section with Dark Mode Toggle */}
         <List sx={{ mt: 'auto', mb: 2 }}>
           <ListItem disablePadding>
-            <ListItemButton
-              onClick={handleMoreClick}
-              sx={getHoverStyle()}
-            >
-              <ListItemIcon sx={{ minWidth: { xs: '40px', sm: '40px', md: '40px' } }}>
-                <MoreHoriz />
-              </ListItemIcon>
-              <ListItemText primary="More" sx={{ display: { xs: 'none', md: 'block' } }} />
-            </ListItemButton>
+            <Box sx={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              px: 2, 
+              py: 1,
+              width: '100%',
+              justifyContent: { xs: 'center', md: 'flex-start' }
+            }}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={mode === 'dark'}
+                    onChange={toggleColorMode}
+                    sx={{
+                      '& .MuiSwitch-switchBase.Mui-checked': {
+                        color: '#1877f2',
+                        '&:hover': {
+                          backgroundColor: 'rgba(24, 119, 242, 0.08)',
+                        },
+                      },
+                      '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                        backgroundColor: '#1877f2',
+                      },
+                    }}
+                  />
+                }
+                label={
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
+                    <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+                      {mode === 'dark' ? 'Light' : 'Dark'}
+                    </Box>
+                  </Box>
+                }
+                sx={{
+                  margin: 0,
+                  '& .MuiFormControlLabel-label': {
+                    fontSize: '0.875rem',
+                    color: theme.palette.mode === 'dark' ? '#e4e6eb' : '#1c1e21',
+                  }
+                }}
+              />
+            </Box>
           </ListItem>
         </List>
       </Box>
@@ -316,58 +307,7 @@ function Sidebar({ page }) {
         onRequestCountChange={handleFriendRequestCountChange}
       />
 
-      {/* More Menu */}
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMoreClose}
-        PaperProps={{
-          sx: {
-            mt: 1,
-            borderRadius: 2,
-            boxShadow: 3,
-            bgcolor: theme.palette.mode === 'dark' ? '#242526' : '#fff',
-            '& .MuiMenuItem-root': {
-              color: theme.palette.mode === 'dark' ? '#e4e6eb' : '#1c1e21',
-              '&:hover': {
-                bgcolor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)'
-              }
-            }
-          },
-        }}
-      >
-        <MenuItem
-          onClick={() => {
-            toggleColorMode();
-            handleMoreClose();
-          }}
-        >
-          <ListItemIcon>
-            {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
-          </ListItemIcon>
-          <ListItemText primary={mode === 'dark' ? 'Light Mode' : 'Dark Mode'} />
-        </MenuItem>
 
-        <MenuItem
-          onClick={() => {
-            setShowBlockedUsers(true);
-            handleMoreClose();
-          }}
-        >
-          <ListItemIcon>
-            <Block />
-          </ListItemIcon>
-          <ListItemText primary="Blocked Users" />
-        </MenuItem>
-      </Menu>
-
-      {/* Blocked Users Modal */}
-      <BlockedUsers
-        open={showBlockedUsers}
-        onClose={() => setShowBlockedUsers(false)}
-        blockedUsers={blockedUsers}
-        onUnblock={removeBlockedUser}
-      />
     </Box>
   );
 }
