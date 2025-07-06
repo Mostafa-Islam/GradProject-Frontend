@@ -368,7 +368,8 @@ export default function TripPlanner() {
         tripPace: tripData.tripPlan.data.pace.toLowerCase(),
         places: places,
         destinationCountry: tripData.destination.country,
-        destinationCity: tripData.destination.city
+        destinationCity: tripData.destination.city,
+        packingList: tripData.packingList
       };
 
       const response = await tripService.createTrip(tripDataToSave);
