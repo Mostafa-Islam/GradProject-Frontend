@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Plane, MapPin, Calendar, Plus, Search, Trash2, Edit3, Heart, Share2, Eye } from 'lucide-react';
+import { Plane, MapPin, Calendar, Plus, Search, Trash2, Edit3, Heart, Share2, Eye, Luggage } from 'lucide-react';
 import { tripService } from '../../services/networkService';
 import authService from '../../services/authService';
 import { useNavigate } from 'react-router-dom';
+import PackingListModal from '../TripPlanner/result/packing-list-modal';
 
 const MyTrips = () => {
     const navigate = useNavigate();
@@ -12,6 +13,8 @@ const MyTrips = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [tripToDelete, setTripToDelete] = useState(null);
+    const [isPackingListModalOpen, setIsPackingListModalOpen] = useState(false);
+    const [selectedTripData, setSelectedTripData] = useState(null);
 
     // Fetch trips from backend
     useEffect(() => {
@@ -92,6 +95,19 @@ const MyTrips = () => {
         } catch (error) {
             console.error('Error deleting trip:', error);
             setError('Failed to delete trip. Please try again.');
+        }
+    };
+
+    const handleOpenPackingList = async (tripId) => {
+        try {
+            const response = await tripService.getTrip(tripId);
+            if (response.data.success) {
+                setSelectedTripData(response.data.data);
+                setIsPackingListModalOpen(true);
+            }
+        } catch (error) {
+            console.error('Error fetching trip data:', error);
+            setError('Failed to load trip data for packing list.');
         }
     };
 
@@ -241,6 +257,13 @@ const MyTrips = () => {
                                             <span>View Trip</span>
                                         </button>
                                         <button
+                                            onClick={() => handleOpenPackingList(userTrip.Trip.id)}
+                                            className="p-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-colors"
+                                            title="Packing List"
+                                        >
+                                            <Luggage className="h-4 w-4" />
+                                        </button>
+                                        <button
                                             onClick={() => {
                                                 setTripToDelete(userTrip.Trip.id);
                                                 setDeleteDialogOpen(true);
@@ -286,6 +309,21 @@ const MyTrips = () => {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* Packing List Modal */}
+            {selectedTripData && (
+                <PackingListModal
+                    isOpen={isPackingListModalOpen}
+                    onClose={() => {
+                        setIsPackingListModalOpen(false);
+                        setSelectedTripData(null);
+                    }}
+                    packingList={selectedTripData.packingList}
+                    tripId={selectedTripData.tripDetails?.id}
+                    userId={authService.getUserId()}
+                    showSaveButton={true}
+                />
             )}
         </div>
     );
