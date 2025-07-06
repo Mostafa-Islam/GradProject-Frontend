@@ -90,7 +90,7 @@ const TourCard = ({ place }) => {
             fontWeight: 500,
             alignSelf: 'flex-start'
           }}
-        />
+        /> 
         
         <Typography 
           variant="h6" 

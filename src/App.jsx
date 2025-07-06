@@ -7,16 +7,17 @@ import SearchPage from './pages/Search/SearchPage';
 import { PostProvider } from './context/PostContext';
 import { SavedPostProvider } from './context/SavedPostContext';
 import UserProvider from './context/UserContext';
-import { NotificationProvider } from './context/NotificationContext';
+
 import { ThemeProvider } from './context/ThemeContext';
 import CustomizeTrip from './pages/TripPlanner/CustomizeTrip.jsx'
 import TripPlanner from './pages/TripPlanner/result/trip-planner.tsx'
 import ResponsiveAppBar from './components/ResponsiveAppBar';
+import BottomNav from './components/BottomNavigation';
 import Home from './pages/Home/Home.jsx';
 import Discover from './components/Discover/Discover.jsx';
 import CountryProfile from './components/Country/Country.jsx';
 import ProtectedRoute from './components/ProtectedRoute';
-import { BlockedUsersProvider } from './context/BlockedUsersContext';
+
 import MyTrips from './pages/MyTrips/MyTrips.jsx';
 import PlaceProfile from './components/Place/Place.jsx';
 import { ToastContainer } from 'react-toastify';
@@ -27,13 +28,11 @@ function App() {
 
     <UserProvider>
       <PostProvider>
-        <BlockedUsersProvider>
-          <ThemeProvider>
-            <NotificationProvider>
-              <SavedPostProvider>
+        <ThemeProvider>
+          <SavedPostProvider>
                 <Router>
                   <ResponsiveAppBar />
-                  <ToastContainer />
+                  <BottomNav />
                   <Routes>
                     <Route path="/" element={<Navigate to="/Home" replace />} />
                     <Route path="/Home" element={<Home />} />
@@ -105,12 +104,22 @@ function App() {
                     } />
                   </Routes>
                 </Router>
+                <ToastContainer
+                  position="top-right"
+                  autoClose={5000}
+                  hideProgressBar={false}
+                  newestOnTop={false}
+                  closeOnClick
+                  rtl={false}
+                  pauseOnFocusLoss
+                  draggable
+                  pauseOnHover
+                  theme="light"
+                />
               </SavedPostProvider>
-            </NotificationProvider>
           </ThemeProvider>
-        </BlockedUsersProvider>
-      </PostProvider>
-    </UserProvider >
+        </PostProvider>
+      </UserProvider>
   );
 }
 

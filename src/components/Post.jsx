@@ -27,6 +27,7 @@ import {
   InputLabel,
   Select,
   Button,
+  useMediaQuery,
 } from '@mui/material';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import FavoriteIcon from '@mui/icons-material/Favorite';
@@ -48,6 +49,7 @@ import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { usePostContext } from '../context/PostContext';
 import { useSavedPostContext } from '../context/SavedPostContext';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
@@ -79,6 +81,7 @@ const privacyBackendToUI = (value) => {
 function PostCard({ post, onPostUpdated, onPostDeleted }) {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
+  const isSmallScreen = useMediaQuery(theme.breakpoints.down('md'));
   const { user, time, contentType, contentSrc, isFirstPost } = post;
   const { updatePost, deletePost } = usePostContext();
   const { savedPosts, addSavedPost, removeSavedPost } = useSavedPostContext();
@@ -98,6 +101,8 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [slideDirection, setSlideDirection] = useState('next');
   const [isSaved, setIsSaved] = useState(false);
+  const [showLikeAnimation, setShowLikeAnimation] = useState(false);
+  const [clickTimeout, setClickTimeout] = useState(null);
 
   // Comment management states
   const [comments, setComments] = useState([]);
@@ -198,7 +203,14 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
     setCommentCount(post.commentCount || 0);
     setLiked(!!post.isLiked);
     setLikeCount(post.number_of_likes || post.likes || 0);
-  }, [post, post.isLiked, post.number_of_likes, post.likes]);
+    
+    // Cleanup timeout on unmount
+    return () => {
+      if (clickTimeout) {
+        clearTimeout(clickTimeout);
+      }
+    };
+  }, [post, clickTimeout]);
 
   useEffect(() => {
     if (savedPosts) {
@@ -341,8 +353,36 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
     }
   };
 
-  const handleExpandClick = () => {
-    setExpandedView(true);
+  const handleMediaClick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    // Clear any existing timeout
+    if (clickTimeout) {
+      clearTimeout(clickTimeout);
+      setClickTimeout(null);
+      
+      // This is a double click
+      if (isSmallScreen) {
+        // On small screens, like the post instead of expanding
+        handleLike();
+        // Show like animation
+        setShowLikeAnimation(true);
+        setTimeout(() => setShowLikeAnimation(false), 1000);
+      } else {
+        // On larger screens, expand the image
+        setExpandedView(true);
+      }
+    } else {
+      // This is a single click - wait to see if it becomes a double click
+      const timeout = setTimeout(() => {
+        // Single click confirmed - expand the image
+        setExpandedView(true);
+        setClickTimeout(null);
+      }, 300); // 300ms delay to detect double click
+      
+      setClickTimeout(timeout);
+    }
   };
 
   const handleSeeMore = (e) => {
@@ -640,13 +680,14 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
     return (
       <Box
         position="relative"
-        onClick={handleExpandClick}
+        onClick={handleMediaClick}
         ref={carouselRef}
         sx={{
           overflow: 'hidden',
           width: '100%',
           height: '450px',
           cursor: 'pointer',
+          userSelect: 'none', // Prevent text selection on double-click
         }}
       >
         {contentType === 'image' || images.length > 0 ? (
@@ -768,6 +809,62 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
             }}
           >
             {currentImageIndex + 1} / {totalImages}
+          </Box>
+        )}
+
+        {/* Like animation overlay for small screens */}
+        {isSmallScreen && showLikeAnimation && (
+          <Box
+            sx={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              zIndex: 10,
+              animation: 'likePulse 1s ease-out',
+              '@keyframes likePulse': {
+                '0%': {
+                  transform: 'translate(-50%, -50%) scale(0)',
+                  opacity: 0,
+                },
+                '50%': {
+                  transform: 'translate(-50%, -50%) scale(1.2)',
+                  opacity: 1,
+                },
+                '100%': {
+                  transform: 'translate(-50%, -50%) scale(1)',
+                  opacity: 0,
+                },
+              },
+            }}
+          >
+            <FavoriteIcon
+              sx={{
+                fontSize: '4rem',
+                color: '#ff4757',
+                filter: 'drop-shadow(0 0 10px rgba(255, 71, 87, 0.5))',
+              }}
+            />
+          </Box>
+        )}
+
+        {/* Small screen hint */}
+        {isSmallScreen && (
+          <Box
+            sx={{
+              position: 'absolute',
+              bottom: 8,
+              left: 8,
+              bgcolor: 'rgba(0, 0, 0, 0.6)',
+              color: '#fff',
+              px: 1,
+              py: 0.5,
+              borderRadius: 1,
+              fontSize: '0.75rem',
+              opacity: 0.8,
+            }}
+          >
+            Double-tap to like
           </Box>
         )}
       </Box>
@@ -937,7 +1034,7 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
           </IconButton>
 
           {contentType !== 'text' && (
-            <IconButton onClick={handleExpandClick} sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}>
+            <IconButton onClick={() => setExpandedView(true)} sx={{ color: isDarkMode ? 'rgba(255, 255, 255, 0.7)' : '#65676b' }}>
               <OpenInFullIcon />
             </IconButton>
           )}

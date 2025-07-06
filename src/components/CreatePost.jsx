@@ -20,7 +20,7 @@ import {
 import CloseIcon from '@mui/icons-material/Close';
 import ImageIcon from '@mui/icons-material/Image';
 import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
-import PersonAddIcon from '@mui/icons-material/PersonAdd';
+
 import PublicIcon from '@mui/icons-material/Public';
 import PeopleIcon from '@mui/icons-material/People';
 import LockIcon from '@mui/icons-material/Lock';
@@ -594,9 +594,6 @@ const CreatePost = ({ open, onClose, onPostCreated, userData }) => {
                   disabled={isPosting}
                 >
                   <ImageIcon />
-                </IconButton>
-                <IconButton color="primary" disabled={isPosting}>
-                  <PersonAddIcon />
                 </IconButton>
                 <Tooltip title="Emoji">
                   <IconButton

@@ -26,7 +26,7 @@ import OtpModal from '../pages/Auth/Otp/OtpModal.jsx';
 import ResetPasswordModal from '../pages/Auth/Otp/ResetPasswordModal.jsx';
 import UserAvatar from './UserAvatar';
 import CurrencyConverter from './Currency';
-import NotificationIcon from './Notification';
+
 import localStorageService from '../services/localStorageService';
 import authService from '../services/authService';
 import { useUserContext } from '../context/UserContext';
@@ -40,7 +40,6 @@ const pages = [
 ];
 
 const moreMenuItems = [
-  { label: 'Trending Trips', path: '/trending-trips' },
   { label: 'My Trips', path: '/my-trips' },
   { label: 'Currency Converter', action: 'currency' },
 ];
@@ -418,9 +417,6 @@ function ResponsiveAppBar() {
           }}>
             {isAuthenticated ? (
               <>
-                {/* Responsive Notification Icon */}
-                <NotificationIcon iconButtonProps={{ size: isSmall ? 'small' : 'medium' }} />
-
                 <Tooltip title="Open settings">
                   <IconButton onClick={handleOpenUserMenu} sx={{ p: 0 }}>
                     <UserAvatar size={40} />
