@@ -48,6 +48,7 @@ import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { usePostContext } from '../context/PostContext';
 import { useSavedPostContext } from '../context/SavedPostContext';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
@@ -79,6 +80,7 @@ const privacyBackendToUI = (value) => {
 function PostCard({ post, onPostUpdated, onPostDeleted }) {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user, time, contentType, contentSrc, isFirstPost } = post;
   const { updatePost, deletePost } = usePostContext();
   const { savedPosts, addSavedPost, removeSavedPost } = useSavedPostContext();
@@ -342,7 +344,7 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
   };
 
   const handleExpandClick = () => {
-    setExpandedView(true);
+    if (!isMobile) setExpandedView(true);
   };
 
   const handleSeeMore = (e) => {
