@@ -47,7 +47,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { useTheme } from '@mui/material/styles';
 import { usePostContext } from '../context/PostContext';
 import { useSavedPostContext } from '../context/SavedPostContext';
@@ -202,7 +202,7 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
     setCommentCount(post.commentCount || 0);
     setLiked(!!post.isLiked);
     setLikeCount(post.number_of_likes || post.likes || 0);
-    
+
     // Cleanup timeout on unmount
     return () => {
       if (clickTimeout) {
@@ -355,12 +355,12 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
   const handleMediaClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    
+
     // Clear any existing timeout
     if (clickTimeout) {
       clearTimeout(clickTimeout);
       setClickTimeout(null);
-      
+
       // This is a double click
       if (isSmallScreen) {
         // On small screens, like the post instead of expanding
@@ -379,7 +379,7 @@ function PostCard({ post, onPostUpdated, onPostDeleted }) {
         setExpandedView(true);
         setClickTimeout(null);
       }, 300); // 300ms delay to detect double click
-      
+
       setClickTimeout(timeout);
     }
   };

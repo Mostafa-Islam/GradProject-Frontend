@@ -52,6 +52,59 @@ const countryData: Record<string, CountryDetails> = {
     phoneCode: "+20",
     bestTimeToVisit: "October to April"
   },
+  "Switzerland": {
+    capital: "Bern",
+    languages: ["German", "French", "Italian", "Romansh"],
+    currency: {
+      name: "Swiss Franc",
+      code: "CHF",
+      symbol: "CHF"
+    },
+    electricity: {
+      voltage: "230V",
+      frequency: "50Hz",
+      plugTypes: ["C", "J"]
+    },
+    timeZone: "UTC+1",
+    phoneCode: "+41",
+    bestTimeToVisit: "June to September"
+  },
+
+  "Turkey": {
+    capital: "Ankara",
+    languages: ["Turkish"],
+    currency: {
+      name: "Turkish Lira",
+      code: "TRY",
+      symbol: "₺"
+    },
+    electricity: {
+      voltage: "230V",
+      frequency: "50Hz",
+      plugTypes: ["C", "F"]
+    },
+    timeZone: "UTC+3",
+    phoneCode: "+90",
+    bestTimeToVisit: "April to May and September to October"
+  },
+
+  "Greece": {
+    capital: "Athens",
+    languages: ["Greek"],
+    currency: {
+      name: "Euro",
+      code: "EUR",
+      symbol: "€"
+    },
+    electricity: {
+      voltage: "230V",
+      frequency: "50Hz",
+      plugTypes: ["C", "F"]
+    },
+    timeZone: "UTC+2",
+    phoneCode: "+30",
+    bestTimeToVisit: "April to June and September to October"
+  }
   // Add more countries as needed
 };
 const CountryInfoModal: React.FC<CountryInfoModalProps> = ({ isOpen, onClose, country, city }) => {
