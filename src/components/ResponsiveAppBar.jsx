@@ -95,9 +95,22 @@ function ResponsiveAppBar() {
       }
     };
 
+    const handleAuthStateChanged = () => {
+      // When auth state changes (like after login), fetch user data immediately
+      const userId = localStorageService.getItem('id');
+      if (userId) {
+        fetchUserData(userId);
+      }
+    };
+
     checkAuth();
     window.addEventListener('storage', checkAuth);
-    return () => window.removeEventListener('storage', checkAuth);
+    window.addEventListener('authStateChanged', handleAuthStateChanged);
+    
+    return () => {
+      window.removeEventListener('storage', checkAuth);
+      window.removeEventListener('authStateChanged', handleAuthStateChanged);
+    };
   }, [isAuthenticated, updateUserFromBackend]);
 
   // Initial fetch of user data if already authenticated
