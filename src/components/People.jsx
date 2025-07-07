@@ -74,7 +74,7 @@ export default function People(props) {
   }, [props.type]);
 
   return (
-    <Card sx={{ borderRadius: 3, minWidth: 250, margin: 'auto' }}>
+    <Card sx={{ borderRadius: 3, minWidth: 250, margin: 'auto', position: 'relative', zIndex: 1000 }}>
       <Box display="flex" justifyContent="space-between" alignItems="center" px={2} py={1}>
         <Typography variant="subtitle1" fontWeight="bold">{props.type === "suggestions" ? "Suggestions +" : "Friends"}</Typography>
       </Box>
