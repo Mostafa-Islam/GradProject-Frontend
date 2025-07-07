@@ -1,25 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { 
+import {
   Box, 
   CssBaseline, 
   ThemeProvider, 
   createTheme, 
   Typography, 
   Container,
-  Divider,
-  Button,
   useMediaQuery,
-  Fab,
   Backdrop,
-  CircularProgress
+  CircularProgress,
+  Grid,
+  Card,
+  CardContent,
+  CardMedia,
+  Chip,
+  Skeleton,
+  Divider
 } from '@mui/material';
 import Hero from './Hero/Hero';
-import TrendingPlaces from './TrendingPlaces/TrendingPlaces';
 import RecommendedSection from "./Reccomended/ReccomendedSection";
-import Collage from "./Collage/Collage";
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import TravelingBanner from './banner/banner';
+import { countryService } from '../../services/networkService';
+import { useNavigate } from 'react-router-dom';
+
 // Enhanced theme with more personality
 const theme = createTheme({
   palette: {
@@ -108,29 +110,50 @@ const theme = createTheme({
 
 function Discover() {
   const [loading, setLoading] = useState(false);
-  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [countries, setCountries] = useState([]);
+  const [countriesLoading, setCountriesLoading] = useState(true);
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const navigate = useNavigate();
 
   // Scroll to top on mount
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  // Show/hide scroll to top button based on scroll position
+  // Fetch countries data
   useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 500);
+    const fetchCountries = async () => {
+      setCountriesLoading(true);
+      try {
+        const response = await countryService.getAllCountries();
+        console.log('Countries response:', response.data);
+        // Filter for the 4 specific countries
+        const targetCountries = ['Egypt', 'Turkey', 'Greece', 'Switzerland'];
+        const filteredCountries = response.data.filter(country => 
+          targetCountries.includes(country.name)
+        );
+        console.log('Filtered countries:', filteredCountries);
+        setCountries(filteredCountries);
+      } catch (error) {
+        console.error('Error fetching countries:', error);
+        // Fallback to hardcoded countries if API fails
+        const fallbackCountries = [
+          { id: 52, name: 'Egypt', iso_alpha2: 'EG' },
+          { id: 181, name: 'Turkey', iso_alpha2: 'TR' },
+          { id: 67, name: 'Greece', iso_alpha2: 'GR' },
+          { id: 170, name: 'Switzerland', iso_alpha2: 'CH' }
+        ];
+        setCountries(fallbackCountries);
+      } finally {
+        setCountriesLoading(false);
+      }
     };
-    
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+
+    fetchCountries();
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+  const handleCountryClick = (country) => {
+    navigate(`/country/${country.id}`);
   };
 
   return (
@@ -143,7 +166,6 @@ function Discover() {
         <Box 
           sx={{ 
             position: 'relative',
-            // overflow: 'hidden',
             '&::after': {
               content: '""',
               position: 'absolute',
@@ -152,7 +174,6 @@ function Discover() {
               right: 0,
               height: '100px',
               background: 'linear-gradient(to top, rgba(248,249,250,1), rgba(248,249,250,0))',
-              // zIndex: 2,
             }
           }}
         >
@@ -165,132 +186,9 @@ function Discover() {
           sx={{ 
             mt: -5, 
             position: 'relative', 
-            // zIndex: 3,
           }}
         >
-          {/* Welcome Message */}
-          <Box
-            sx={{
-              bgcolor: 'background.paper',
-              borderRadius: 4,
-              p: { xs: 3, md: 5 },
-              mb: 6,
-              boxShadow: '0 8px 24px rgba(0,0,0,0.05)',
-              border: '1px solid',
-              borderColor: 'divider',
-            }}
-          >
-            <Typography 
-              variant="h4" 
-              component="h1" 
-              gutterBottom
-              sx={{
-                fontWeight: 700,
-                color: 'text.primary',
-                mb: 2,
-              }}
-            >
-              Welcome to your travel discovery hub
-            </Typography>
-            <Typography 
-              variant="body1" 
-              color="text.secondary"
-              sx={{ mb: 3, maxWidth: '800px' }}
-            >
-              Explore personalized recommendations, trending destinations, and unique experiences 
-              curated just for you. Start your journey to extraordinary places loved by travelers worldwide.
-            </Typography>
-            <Button 
-              variant="contained" 
-              color="primary" 
-              endIcon={<ArrowForwardIcon />}
-              sx={{ 
-                px: 4, 
-                py: 1.5,
-                fontWeight: 600,
-              }}
-            >
-              Start exploring
-            </Button>
-          </Box>
-          
-          {/* Trending Places Section */}
-          <Box 
-            sx={{ 
-              py: 4, 
-              mb: 6,
-              position: 'relative',
-            }}
-          >
-            <Box 
-              sx={{ 
-                position: 'absolute', 
-                left: -32, 
-                top: '50%', 
-                width: 64, 
-                height: 64, 
-                borderRadius: '50%', 
-                bgcolor: 'primary.light', 
-                opacity: 0.1,
-                transform: 'translateY(-50%)',
-                display: { xs: 'none', lg: 'block' }
-              }} 
-            />
-            <TrendingPlaces />
-          </Box>
-          
-          {/* Visual Divider */}
-          <Box sx={{ textAlign: 'center', my: 8, opacity: 0.7 }}>
-            <Divider>
-              <Typography 
-                variant="overline" 
-                sx={{ 
-                  px: 2, 
-                  color: 'text.secondary',
-                  letterSpacing: 2,
-                }}
-              >
-                CURATED FOR YOU
-              </Typography>
-            </Divider>
-          </Box>
-          
-          {/* Recommended Section with Visual Enhancement */}
-          <Box 
-            sx={{ 
-              position: 'relative',
-              py: 3,
-              '&::before': {
-                content: '""',
-                position: 'absolute',
-                top: 0,
-                left: -16,
-                bottom: 0,
-                width: 6,
-                bgcolor: 'primary.main',
-                borderRadius: 8,
-              }
-            }}
-          >
-            <RecommendedSection
-              title="Recommended for you"
-              subtitle="Browsing Greece? We think you'll love these handpicked experiences."
-              filter="Crete"
-            />
-          </Box>
-            
-          {/* Collage Section */}
-          <Box 
-           >
-            <Collage
-              title="Recommended for you"
-              subtitle="Browsing Greece? We think you'll love these handpicked experiences."
-              filter="Crete"
-            />
-          </Box>
-          {/* Banner Section */}
-          <TravelingBanner />
-          {/* Featured Section with Card Styles */}
+          {/* Countries Section */}
           <Box 
             sx={{ 
               mt: 8, 
@@ -299,114 +197,263 @@ function Discover() {
               borderRadius: 4,
               boxShadow: '0 10px 30px rgba(0,0,0,0.08)',
               background: 'linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)',
+              mb: 6
             }}
           >
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
-              <Box>
-                <Typography variant="h4" component="h2" fontWeight="bold">
-                  Popular Experiences
-                </Typography>
-                <Typography variant="body1" color="text.secondary">
-                  Top-rated activities loved by travelers worldwide
-                </Typography>
+            <Box sx={{ mb: 4 }}>
+              <Typography variant="h4" component="h2" fontWeight="bold">
+                Popular Destinations
+              </Typography>
+              <Typography variant="body1" color="text.secondary">
+                Explore our top-rated travel destinations
+              </Typography>
+            </Box>
+            
+            <Grid container spacing={3}>
+              {countriesLoading ? (
+                // Loading skeletons
+                Array(4).fill(0).map((_, index) => (
+                  <Grid item xs={12} sm={6} md={3} key={index}>
+                    <Card sx={{ height: '100%' }}>
+                      <Skeleton variant="rectangular" height={200} />
+                      <CardContent>
+                        <Skeleton variant="text" width="60%" height={24} />
+                        <Skeleton variant="text" width="40%" height={20} />
+                      </CardContent>
+                    </Card>
+                  </Grid>
+                ))
+              ) : countries.length > 0 ? (
+                countries.map((country) => (
+                  <Grid item xs={12} sm={6} md={3} key={country.id}>
+                    <Card 
+                      sx={{ 
+                        cursor: 'pointer',
+                        height: '100%',
+                        transition: 'transform 0.2s ease',
+                        '&:hover': {
+                          transform: 'translateY(-5px)'
+                        }
+                      }}
+                      onClick={() => handleCountryClick(country)}
+                    >
+                      <CardMedia
+                        component="img"
+                        height="200"
+                        image={`https://flagcdn.com/${country.iso_alpha2.toLowerCase()}.svg`}
+                        alt={`${country.name} flag`}
+                        sx={{ 
+                          objectFit: 'cover',
+                          objectPosition: 'center',
+                          width: '100%',
+                          aspectRatio: '3/2',
+                          backgroundColor: '#f5f5f5'
+                        }}
+                      />
+                      <CardContent>
+                        <Typography variant="h6" component="h3" fontWeight="bold" gutterBottom>
+                          {country.name}
+                        </Typography>
+                        <Chip 
+                          label="Explore" 
+                          size="small"
+                          sx={{ 
+                            bgcolor: 'primary.main',
+                            color: 'white',
+                            fontWeight: 500
+                          }}
+                        />
+                      </CardContent>
+                    </Card>
+                  </Grid>
+                ))
+              ) : (
+                // Fallback countries if API fails
+                [
+                  { id: 52, name: 'Egypt', iso_alpha2: 'EG' },
+                  { id: 181, name: 'Turkey', iso_alpha2: 'TR' },
+                  { id: 67, name: 'Greece', iso_alpha2: 'GR' },
+                  { id: 170, name: 'Switzerland', iso_alpha2: 'CH' }
+                ].map((country) => (
+                  <Grid item xs={12} sm={6} md={3} key={country.id}>
+                    <Card 
+                      sx={{ 
+                        cursor: 'pointer',
+                        height: '100%',
+                        transition: 'transform 0.2s ease',
+                        '&:hover': {
+                          transform: 'translateY(-5px)'
+                        }
+                      }}
+                      onClick={() => handleCountryClick(country)}
+                    >
+                      <CardMedia
+                        component="img"
+                        height="200"
+                        image={`https://flagcdn.com/${country.iso_alpha2.toLowerCase()}.svg`}
+                        alt={`${country.name} flag`}
+                        sx={{ 
+                          objectFit: 'cover',
+                          objectPosition: 'center',
+                          width: '100%',
+                          aspectRatio: '3/2',
+                          backgroundColor: '#f5f5f5'
+                        }}
+                      />
+                      <CardContent>
+                        <Typography variant="h6" component="h3" fontWeight="bold" gutterBottom>
+                          {country.name}
+                        </Typography>
+                        <Chip 
+                          label="Explore" 
+                          size="small"
+                          sx={{ 
+                            bgcolor: 'primary.main',
+                            color: 'white',
+                            fontWeight: 500
+                          }}
+                        />
+                      </CardContent>
+                    </Card>
+                  </Grid>
+                ))
+              )}
+            </Grid>
+          </Box>
+
+          {/* Animated Red Stripe */}
+          <Box sx={{
+            my: 6,
+            position: 'relative',
+            overflow: 'hidden',
+            width: '100%',
+            height: 64,
+            display: 'flex',
+            alignItems: 'center',
+            background: 'linear-gradient(90deg, #ff5a5f 0%, #ff5a5f 100%)',
+            borderRadius: 2,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+          }}>
+            {/* Left gradient fade */}
+            <Box sx={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 80,
+              background: 'linear-gradient(90deg, #ff5a5f 60%, transparent)',
+              zIndex: 2,
+            }} />
+            {/* Right gradient fade */}
+            <Box sx={{
+              position: 'absolute',
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: 80,
+              background: 'linear-gradient(270deg, #ff5a5f 60%, transparent)',
+              zIndex: 2,
+            }} />
+            {/* Marquee content */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                whiteSpace: 'nowrap',
+                animation: 'marquee 30s linear infinite',
+                fontWeight: 700,
+                fontSize: { xs: 18, md: 22 },
+                color: 'white',
+                width: 'max-content',
+                zIndex: 1,
+              }}
+            >
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="cultures" style={{ fontSize: 28, marginRight: 8 }}>🌍</span>
+                Different cultures
               </Box>
-              <Button 
-                variant="outlined" 
-                endIcon={<ArrowForwardIcon />}
-                sx={{ display: { xs: 'none', sm: 'flex' } }}
-              >
-                View all
-              </Button>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="luxury" style={{ fontSize: 28, marginRight: 8 }}>🛏️</span>
+                Relax in luxury
+              </Box>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="gems" style={{ fontSize: 28, marginRight: 8 }}>🧭</span>
+                Discover hidden gems
+              </Box>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="cities" style={{ fontSize: 28, marginRight: 8 }}>🏙️</span>
+                Visit iconic cities
+              </Box>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="world" style={{ fontSize: 28, marginRight: 8 }}>🌐</span>
+                Explore the world
+              </Box>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="adventure" style={{ fontSize: 28, marginRight: 8 }}>🥾</span>
+                Adventure
+              </Box>
+              {/* Repeat for smooth marquee */}
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="cultures" style={{ fontSize: 28, marginRight: 8 }}>🌍</span>
+                Different cultures
+              </Box>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="luxury" style={{ fontSize: 28, marginRight: 8 }}>🛏️</span>
+                Relax in luxury
+              </Box>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="gems" style={{ fontSize: 28, marginRight: 8 }}>🧭</span>
+                Discover hidden gems
+              </Box>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="cities" style={{ fontSize: 28, marginRight: 8 }}>🏙️</span>
+                Visit iconic cities
+              </Box>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="world" style={{ fontSize: 28, marginRight: 8 }}>🌐</span>
+                Explore the world
+              </Box>
+              <Box sx={{ display: 'inline-flex', alignItems: 'center', mx: 4 }}>
+                <span role="img" aria-label="adventure" style={{ fontSize: 28, marginRight: 8 }}>🥾</span>
+                Adventure
+              </Box>
+            </Box>
+            {/* Marquee animation keyframes */}
+            <style>{`
+              @keyframes marquee {
+                0% { transform: translateX(0); }
+                100% { transform: translateX(-50%); }
+              }
+            `}</style>
+          </Box>
+
+          {/* Popular Experiences Section */}
+          <Box 
+            sx={{ 
+              p: 4, 
+              bgcolor: 'background.paper', 
+              borderRadius: 4,
+              boxShadow: '0 10px 30px rgba(0,0,0,0.08)',
+              background: 'linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%)',
+            }}
+          >
+            <Box sx={{ mb: 4 }}>
+              <Typography variant="h4" component="h2" fontWeight="bold">
+                Popular Experiences
+              </Typography>
+              <Typography variant="body1" color="text.secondary">
+                Top-rated activities loved by travelers worldwide
+              </Typography>
             </Box>
             
             <RecommendedSection
               isPopular={true}
+              title=""
+              subtitle=""
             />
-            
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-              <Button 
-                variant="outlined" 
-                endIcon={<ArrowForwardIcon />}
-                sx={{ display: { xs: 'flex', sm: 'none' } }}
-              >
-                View all
-              </Button>
-            </Box>
-          </Box>
-          
-          {/* Newsletter Section */}
-          <Box 
-            sx={{ 
-              mt: 8, 
-              p: { xs: 3, md: 6 },
-              bgcolor: 'primary.main',
-              color: 'white',
-              borderRadius: 4,
-              backgroundImage: 'linear-gradient(135deg, rgba(255,90,95,1) 0%, rgba(224,41,46,1) 100%)',
-              boxShadow: '0 15px 35px rgba(255,90,95,0.2)',
-              textAlign: 'center',
-            }}
-          >
-            <Typography 
-              variant="h3" 
-              component="h2"
-              sx={{ 
-                mb: 2,
-                fontWeight: 700,
-                textShadow: '0 2px 4px rgba(0,0,0,0.1)'
-              }}
-            >
-              Get travel inspiration delivered to your inbox
-            </Typography>
-            <Typography 
-              variant="subtitle1"
-              sx={{ 
-                mb: 4,
-                maxWidth: 700,
-                mx: 'auto',
-                opacity: 0.9,
-              }}
-            >
-              Join our newsletter for exclusive deals, travel tips, and personalized recommendations.
-            </Typography>
-            <Button 
-              variant="contained" 
-              size="large"
-              sx={{ 
-                bgcolor: 'white',
-                color: 'primary.dark',
-                px: 4,
-                py: 1.5,
-                fontWeight: 600,
-                '&:hover': {
-                  bgcolor: 'rgba(255,255,255,0.9)',
-                }
-              }}
-            >
-              Subscribe now
-            </Button>
           </Box>
         </Container>
       </Box>
-      
-      {/* Scroll to Top Button */}
-      <Fab 
-        color="primary" 
-        size="medium" 
-        aria-label="scroll to top"
-        onClick={scrollToTop}
-        sx={{
-          position: 'fixed',
-          bottom: 20,
-          right: 20,
-          opacity: showScrollTop ? 1 : 0,
-          transition: 'opacity 0.3s',
-          pointerEvents: showScrollTop ? 'all' : 'none',
-          zIndex: 1000,
-        }}
-      >
-        <KeyboardArrowUpIcon />
-      </Fab>
       
       {/* Loading Overlay */}
       <Backdrop

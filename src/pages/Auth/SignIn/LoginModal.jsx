@@ -55,6 +55,12 @@ const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp, onLoginS
                     updateUserFromBackend(userResponse.data);
                 }
                 
+                // Store user data in localStorage for persistence
+                localStorageService.setItem('userData', JSON.stringify(userResponse.data));
+                
+                // Dispatch custom event to notify other components about auth state change
+                window.dispatchEvent(new Event('authStateChanged'));
+                
                 resetForm();
                 onClose();
                 onLoginSuccess();

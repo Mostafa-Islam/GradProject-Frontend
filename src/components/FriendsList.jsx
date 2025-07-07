@@ -223,7 +223,9 @@ function FriendsList({ userId, friends: friendsProp, isOwnProfile }) {
                         width: 48,
                         height: 48,
                         border: `2px solid ${alpha(theme.palette.primary.main, 0.10)}`,
+                        cursor: 'pointer'
                       }}
+                      onClick={() => navigate(`/profile/${friend.id}`)}
                     />
                   </ListItemAvatar>
                   <ListItemText

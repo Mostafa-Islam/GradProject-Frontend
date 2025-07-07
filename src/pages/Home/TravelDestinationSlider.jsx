@@ -8,7 +8,7 @@ const TravelDestinationSlider = () => {
   const navigate = useNavigate();
 
   const handleDiscoverClick = () => {
-    navigate('/feed');
+    navigate('/discover');
   };
 
   useEffect(() => {

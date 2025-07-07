@@ -340,7 +340,7 @@ function Search() {
         bgcolor: 'background.paper',
         borderBottom: 1,
         borderColor: 'divider',
-        px: 3,
+        px: { xs: 2, sm: 3 }, // Reduced padding on mobile
         py: 2
       }}>
         <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
@@ -350,31 +350,43 @@ function Search() {
           </Box>
         </Box>
 
-        <SearchInput
-          id="search-input"
-          fullWidth
-          size="medium"
-          placeholder="Search for people by name or username..."
-          value={searchQuery}
-          onChange={handleSearch}
-          onKeyDown={handleSubmitSearch}
-          autoComplete="off"
-          inputRef={searchInputRef}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon />
-              </InputAdornment>
-            ),
-            endAdornment: searchQuery && (
-              <InputAdornment position="end">
-                <IconButton onClick={handleClearSearch} edge="end" size="small">
-                  <Clear />
-                </IconButton>
-              </InputAdornment>
-            )
-          }}
-        />
+        {/* Centered search input container */}
+        <Box sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          width: '100%'
+        }}>
+          <SearchInput
+            id="search-input"
+            fullWidth
+            size="medium"
+            placeholder="Search for people by name or username..."
+            value={searchQuery}
+            onChange={handleSearch}
+            onKeyDown={handleSubmitSearch}
+            autoComplete="off"
+            inputRef={searchInputRef}
+            sx={{
+              maxWidth: { xs: '100%', sm: 'none' }, // Full width on mobile
+              mx: 'auto' // Center horizontally
+            }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+              endAdornment: searchQuery && (
+                <InputAdornment position="end">
+                  <IconButton onClick={handleClearSearch} edge="end" size="small">
+                    <Clear />
+                  </IconButton>
+                </InputAdornment>
+              )
+            }}
+          />
+        </Box>
       </Box>
 
       <Box sx={{

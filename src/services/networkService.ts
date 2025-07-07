@@ -3,7 +3,7 @@ import authInterceptor from './authInterceptor';
 import { requestLogger, responseLogger, errorLogger } from './loggingInterceptor';
 
 const BASE_URL = 'https://alr7la-backend-production-ff41.up.railway.app/';
-//const BASE_URL = 'http://localhost:3000/';
+
 
 const api: AxiosInstance = axios.create({
     baseURL: BASE_URL,
@@ -169,6 +169,9 @@ export const placeService = {
 
     deletePlace: (id: string) =>
         api.delete(`/places/${id}`),
+
+    searchPlacesByName: (name: string) =>
+        api.get(`/places?name=${encodeURIComponent(name)}`),
 };
 
 // Reviews Services
@@ -250,6 +253,18 @@ export const countryService = {
 
     getCountryStats: (countryId: string) =>
         api.get(`/countries/${countryId}/stats`),
+};
+
+// Packing List Services
+export const packingListService = {
+    getPackingList: (userId: string, tripId: string) =>
+        api.get(`/packing-list/user/${userId}/trip/${tripId}`),
+
+    updatePackingList: (userId: string, tripId: string, sections: any) =>
+        api.put(`/packing-list/user/${userId}/trip/${tripId}`, { sections }),
+
+    deletePackingList: (userId: string, tripId: string) =>
+        api.delete(`/packing-list/user/${userId}/trip/${tripId}`),
 };
 
 export { api };

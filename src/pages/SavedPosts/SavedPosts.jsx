@@ -8,10 +8,10 @@ import {
   Avatar, 
   IconButton,
   Dialog,
-  DialogContent,
-  Paper,
-  TextField,
-  Button,
+  // DialogContent,  // not used
+  // Paper,          // not used
+  // TextField,      // not used
+  // Button,         // not used
   useTheme,
 } from '@mui/material';
 import BookmarkIcon from '@mui/icons-material/Bookmark';
@@ -33,10 +33,11 @@ import { useSavedPostContext } from '../../context/SavedPostContext';
 import ResponsiveAppBar from '../../components/ResponsiveAppBar';
 import LeftSider from '../../components/LeftSider';
 
+
 function SavedPosts() {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
-  
+
   const { savedPosts, removeSavedPost } = useSavedPostContext();
   const [selectedPost, setSelectedPost] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
@@ -108,19 +109,16 @@ function SavedPosts() {
   const getImageSrc = (post) => {
     try {
       if (!post.contentSrc) return null;
-      // Use a direct reference to the image instead of trying to require it dynamically
       let mediaSrc = post.contentSrc;
       try {
         if (post.contentSrc.startsWith('/')) {
           mediaSrc = require(`${post.contentSrc}`);
         }
       } catch (error) {
-        console.error("Error requiring image:", error);
         mediaSrc = post.contentSrc; // Fallback to direct path
       }
       return mediaSrc;
     } catch (error) {
-      console.error("Error loading image:", error);
       return null;
     }
   };
@@ -128,7 +126,6 @@ function SavedPosts() {
   const handleCommentSubmit = (e) => {
     e.preventDefault();
     if (!comment.trim()) return;
-    
     const newComment = {
       id: Date.now(),
       user: { name: 'You', avatar: '/path/to/your/avatar.jpg' },
@@ -136,7 +133,6 @@ function SavedPosts() {
       time: new Date(),
       replies: []
     };
-    
     setComments(prev => [...prev, newComment]);
     setComment('');
   };
@@ -157,54 +153,55 @@ function SavedPosts() {
       flexDirection: 'column', 
       minHeight: '100vh', 
       bgcolor: isDarkMode ? '#242526' : '#ffffff', 
-      ml: 5,
+      ml: { xs: 0, md: 5 },
       color: isDarkMode ? '#e4e6eb' : 'inherit',
-      paddingBottom: { xs: '5rem', md: '0' }, // Add bottom padding for mobile
+      paddingBottom: { xs: '5rem', md: '0' },
     }}>
       {/* Header - Fixed at top */}
-      <Box sx={{ position: 'sticky', top: 0, zIndex: 1100 }}>
+      <Box sx={{ position: 'sticky', top: 0, zIndex: 1100, width: '100vw', left: 0 }}>
         <ResponsiveAppBar />
       </Box>
       
       <Container 
+        disableGutters
         maxWidth="lg" 
         sx={{ 
           display: 'flex', 
           flexGrow: 1,
           p: 0,
           pt: 2,
+          flexDirection: 'row'
         }}
       >
-        {/* Left sidebar - Fixed position similar to feed page */}
-        <LeftSider>
+        {/* Left sidebar - Hidden on mobile */}
+        <LeftSider sx={{ display: { xs: 'none', md: 'block' } }}>
           <Sidebar page="SavedPosts" />
         </LeftSider>
   
-        
         {/* Main content */}
         <Box sx={{
-            ml: { md: '40px', xs: 0 },
-            pt: 2,
-            px: { xs: 1, sm: 2, md: 3 },
-            maxWidth: { xs: '100%', md: '100%' },
-            width: '100%',
-            mx: 'auto',
-          }}
-        >
+          ml: { md: '40px', xs: 0 },
+          pt: 2,
+          mt: { xs: 4, md: 2 },
+          px: { xs: 1, sm: 2, md: 3 },
+          maxWidth: { xs: '100%', md: '100%' },
+          width: '100%',
+          mx: 'auto',
+        }}>
           <Box sx={{ 
             display: 'flex', 
             alignItems: 'center',
-            p: 2.5,
-            mt: 5,
-            mb: 3,
+            p: { xs: 1.2, sm: 2.5 },
+            mt: { xs: 2, md: 5 },
+            mb: { xs: 2, md: 3 },
             bgcolor: isDarkMode ? '#1a1a1a' : 'white',
             borderRadius: 3,
             boxShadow: isDarkMode 
               ? '0 2px 12px rgba(0,0,0,0.2)' 
               : '0 2px 12px rgba(0,0,0,0.08)',
           }}>
-            <BookmarkIcon sx={{ fontSize: 28, mr: 2, color: '#1877f2' }} />
-            <Typography variant="h5" fontWeight="bold" color={isDarkMode ? '#e4e6eb' : '#1c1e21'}>
+            <BookmarkIcon sx={{ fontSize: { xs: 24, sm: 28 }, mr: 2, color: '#1877f2' }} />
+            <Typography variant="h5" fontWeight="bold" color={isDarkMode ? '#e4e6eb' : '#1c1e21'} sx={{ fontSize: { xs: 21, sm: 24 } }}>
               Saved
             </Typography>
           </Box>
@@ -216,45 +213,46 @@ function SavedPosts() {
                 flexDirection: 'column', 
                 alignItems: 'center', 
                 justifyContent: 'center',
-                minHeight: '300px',
+                minHeight: { xs: '200px', sm: '300px' },
                 bgcolor: isDarkMode ? '#242526' : 'white',
                 borderRadius: 3,
-                p: 5,
+                p: { xs: 3, sm: 5 },
                 boxShadow: isDarkMode 
                   ? '0 2px 12px rgba(0,0,0,0.2)' 
                   : '0 2px 12px rgba(0,0,0,0.08)',
               }}
             >
-              <BookmarkIcon sx={{ fontSize: 72, color: isDarkMode ? '#4e4f50' : '#ddd', mb: 3 }} />
-              <Typography variant="h5" color={isDarkMode ? 'rgba(255,255,255,0.8)' : 'text.secondary'} align="center" fontWeight="medium">
+              <BookmarkIcon sx={{ fontSize: { xs: 48, sm:72 }, color: isDarkMode ? '#4e4f50' : '#ddd', mb: 3 }} />
+              <Typography variant="h5" color={isDarkMode ? 'rgba(255,255,255,0.8)' : 'text.secondary'} align="center" fontWeight="medium" sx={{ fontSize: { xs: 17, sm: 22 } }}>
                 No saved items
               </Typography>
-              <Typography variant="body1" color={isDarkMode ? 'rgba(255,255,255,0.65)' : 'text.secondary'} align="center" sx={{ mt: 2, maxWidth: 400 }}>
+              <Typography variant="body1" color={isDarkMode ? 'rgba(255,255,255,0.65)' : 'text.secondary'} align="center" sx={{ mt: 2, maxWidth: 400, fontSize: { xs: '14px', sm: '16px' } }}>
                 To save photos and posts, tap the bookmark icon beneath posts.
               </Typography>
             </Box>
           ) : (
-            <Box sx={{ 
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', // Increased from 300px
-              gap: 3, // Increased gap from 2
-              width: '100%',
-              pb: 4 // Add padding at bottom
-            }}>
+            <Box 
+              sx={{ 
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(auto-fill, minmax(340px, 1fr))' },
+                gap: { xs: 2, sm: 3 },
+                width: '100%',
+                pb: { xs: 6, md: 4 }
+              }}>
               {savedPosts.map((post, index) => (
                 <Card 
                   key={post.id || index} 
                   onClick={() => handleOpenPost(post)}
                   elevation={0}
                   sx={{ 
-                    borderRadius: 3, // Increased from 2 for smoother corners
+                    borderRadius: 3,
                     cursor: 'pointer',
                     boxShadow: isDarkMode ? '0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.08)',
                     bgcolor: isDarkMode ? '#1a1a1a' : '#ffffff',
                     transition: 'all 0.3s cubic-bezier(0.17, 0.67, 0.83, 0.67)',
                     height: '100%',
                     display: 'flex',
-                    flexDirection: 'column',
+                    flexDirection: { xs: 'column', sm: 'row' },
                     border: isDarkMode ? '1px solid #3a3b3c' : '1px solid #f0f0f0',
                     overflow: 'hidden',
                     transform: 'translateY(0)',
@@ -272,8 +270,16 @@ function SavedPosts() {
                     }
                   }}
                 >
-                  <Box sx={{ display: 'flex', p: 3, flex: 1 }}>
-                    {/* Thumbnail on the left with improved styling */}
+                  <Box 
+                    sx={{
+                      display: 'flex',
+                      flexDirection: { xs: 'column', sm: 'row' },
+                      alignItems: { xs: 'flex-start', sm: 'stretch' },
+                      p: { xs: 1.5, sm: 3 },
+                      flex: 1
+                    }}
+                  >
+                    {/* Thumbnail on the left/top */}
                     {(post.contentType === 'image' || post.contentType === 'video') && (
                       <Box 
                         className="thumbnail-wrapper"
@@ -282,9 +288,10 @@ function SavedPosts() {
                           overflow: 'hidden',
                           position: 'relative',
                           flexShrink: 0,
-                          mr: 2.5,
-                          width: '140px', // Increased from 120px
-                          height: '140px', // Increased from 120px
+                          mr: { xs: 0, sm: 2.5 },
+                          mb: { xs: 2, sm: 0 },
+                          width: { xs: '100%', sm: '140px' },
+                          height: { xs: '160px', sm: '140px' },
                           boxShadow: isDarkMode ? '0 3px 10px rgba(0,0,0,0.4)' : '0 3px 10px rgba(0,0,0,0.1)',
                           border: isDarkMode ? '1px solid #3a3b3c' : '1px solid #f0f0f0',
                         }}
@@ -310,7 +317,6 @@ function SavedPosts() {
                             />
                           </Box>
                         )}
-                        
                         {post.contentType === 'video' && (
                           <Box 
                             sx={{ 
@@ -339,14 +345,15 @@ function SavedPosts() {
                     {post.contentType === 'text' && !post.contentSrc && (
                       <Box 
                         sx={{ 
-                          width: '140px', // Increased from 120px
-                          height: '140px', // Increased from 120px
+                          width: { xs: '100%', sm: '140px' },
+                          height: { xs: '100px', sm: '140px' },
                           borderRadius: 2,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           flexShrink: 0,
-                          mr: 2.5,
+                          mr: { xs: 0, sm: 2.5 },
+                          mb: { xs: 2, sm: 0 },
                           background: isDarkMode 
                             ? 'linear-gradient(135deg, #2c2d2e 0%, #3e4042 100%)'
                             : 'linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%)',
@@ -363,7 +370,7 @@ function SavedPosts() {
                         <Typography 
                           variant="body2" 
                           color={isDarkMode ? 'rgba(255,255,255,0.8)' : 'text.secondary'} 
-                          sx={{ p: 1.5, textAlign: 'center', fontWeight: 500 }}
+                          sx={{ p: 1.5, textAlign: 'center', fontWeight: 500, fontSize: { xs: '13px', sm: '14px' } }}
                         >
                           Text Post
                         </Typography>
@@ -386,6 +393,7 @@ function SavedPosts() {
                           color: isDarkMode ? '#e4e6eb' : '#1c1e21',
                           textAlign: 'left',
                           transition: 'color 0.3s ease',
+                          fontSize: { xs: '15px', sm: '16px' }
                         }}
                       >
                         {post.text || "No caption"}
@@ -463,20 +471,21 @@ function SavedPosts() {
         </Box>
       </Container>
 
-      {/* Post View Dialog with dark mode styling */}
+      {/* Post View Dialog with dark mode styling & responsive stacking */}
       <Dialog
         open={openDialog}
         onClose={handleCloseDialog}
         maxWidth={false}
         PaperProps={{
           sx: {
-            width: '90vw',
-            height: '90vh',
-            margin: '20px auto',
-            borderRadius: '12px',  // Increased for smoother corners
+            width: { xs: '100vw', md: '90vw' },
+            height: { xs: '100vh', md: '90vh' },
+            margin: { xs: 0, md: '20px auto' },
+            borderRadius: { xs: 0, md: '12px' },
             overflow: 'hidden',
             display: 'flex',
             backgroundColor: isDarkMode ? '#000' : '#fff',
+            flexDirection: 'row',
           },
         }}
         BackdropProps={{
@@ -487,57 +496,65 @@ function SavedPosts() {
         }}
       >
         {selectedPost && (
-          <Box sx={{ 
-            display: 'flex', 
-            width: '100%', 
-            height: '100%',
-          }}>
-            {/* Media side (left) */}
-            <Box sx={{ 
-              flex: selectedPost.contentType === 'text' ? '0 0 0%' : '1 1 65%', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              backgroundColor: '#000',
-            }}>
+          <Box
+            sx={{
+              display: { xs: 'block', md: 'flex' },
+              width: '100%',
+              height: '100%',
+            }}
+          >
+            {/* Media side (image/video left on desktop, top on xs) */}
+            <Box
+              sx={{
+                width: { xs: '100%', md: '65%' },
+                height: { xs: 260, md: '100%' },
+                display: selectedPost.contentType === 'text' ? 'none' : 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: '#000',
+                p: 0,
+              }}
+            >
               {selectedPost.contentType === 'image' && selectedPost.contentSrc && (
-                <Box 
+                <Box
                   component="img"
                   src={getImageSrc(selectedPost)}
                   alt={selectedPost.text || "Post content"}
-                  sx={{ 
-                    maxWidth: '100%', 
-                    maxHeight: '100%', 
-                    objectFit: 'contain' 
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
                   }}
                 />
               )}
-              
               {selectedPost.contentType === 'video' && selectedPost.contentSrc && (
-                <Box 
+                <Box
                   component="video"
                   controls
                   src={getImageSrc(selectedPost)}
-                  sx={{ 
-                    maxWidth: '100%', 
-                    maxHeight: '100%' 
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
                   }}
                 />
               )}
             </Box>
 
-            {/* Info and comments side (right) */}
+            {/* Info/comments side (right for md+, below for xs) */}
             <Box sx={{ 
-              flex: selectedPost.contentType === 'text' ? '1 1 100%' : '1 1 35%',  
+              flex: selectedPost.contentType === 'text' ? { xs: '1 1 100%', md: '1 1 100%' } : { xs: 'unset', md: '1 1 35%' },
+              width: { xs: '100vw', md: '35%' },
+              minHeight: { xs: 'calc(100vh - 260px)', md: '100%' },
               display: 'flex', 
               flexDirection: 'column',
               bgcolor: isDarkMode ? '#1a1a1a' : '#fff',
               borderLeft: selectedPost.contentType !== 'text' ? 
-                isDarkMode ? '1px solid #3a3b3c' : '1px solid #ddd' : 'none',
+                { xs: 'none', md: isDarkMode ? '1px solid #3a3b3c' : '1px solid #ddd' } : 'none',
             }}>
               {/* Header with user info */}
               <Box sx={{ 
-                p: 2, 
+                p: { xs: 1.2, sm: 2 }, 
                 borderBottom: isDarkMode ? '1px solid #3a3b3c' : '1px solid #eee',
                 display: 'flex', 
                 alignItems: 'center' 
@@ -560,7 +577,7 @@ function SavedPosts() {
                     {selectedPost.user?.name || "Unknown user"}
                   </Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                    {getPrivacyIcon(selectedPost.privacy)} {/* Display privacy icon */}
+                    {getPrivacyIcon(selectedPost.privacy)}
                     <Typography 
                       variant="caption" 
                       color={isDarkMode ? '#b0b3b8' : 'text.secondary'} 
@@ -588,7 +605,7 @@ function SavedPosts() {
 
               {/* Caption/text */}
               <Box sx={{ 
-                p: 3, 
+                p: { xs: 2, sm: 3 }, 
                 borderBottom: isDarkMode ? '1px solid #3a3b3c' : '1px solid #eee', 
                 textAlign: 'left' 
               }}>
@@ -609,8 +626,8 @@ function SavedPosts() {
                     sx={{ ml: 0.5 }}
                   >
                     {selectedPost.privacy === 'public' ? 'Public' : 
-                     selectedPost.privacy === 'friends' ? 'Friends only' : 
-                     selectedPost.privacy === 'only me' ? 'Only me' : 'Public'}
+                      selectedPost.privacy === 'friends' ? 'Friends only' : 
+                      selectedPost.privacy === 'only me' ? 'Only me' : 'Public'}
                   </Typography>
                 </Box>
               </Box>
@@ -618,7 +635,7 @@ function SavedPosts() {
               {/* Action buttons */}
               <Box sx={{ 
                 display: 'flex', 
-                p: 1.5, 
+                p: { xs: 1.2, sm: 1.5 }, 
                 borderBottom: isDarkMode ? '1px solid #3a3b3c' : '1px solid #eee',
                 alignItems: 'center',
               }}>
@@ -692,8 +709,9 @@ function SavedPosts() {
                 flexDirection: 'column',
                 overflowY: 'auto',
                 bgcolor: isDarkMode ? '#18191a' : '#fafafa',
+                minHeight: 0
               }}>
-                <Box sx={{ flex: 1, p: 2 }}>
+                <Box sx={{ flex: 1, p: { xs: 1, sm: 2 } }}>
                   <CommentSection comments={comments} setComments={setComments} />
                 </Box>
               </Box>

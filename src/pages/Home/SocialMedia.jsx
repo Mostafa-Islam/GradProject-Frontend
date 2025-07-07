@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Globe, Share2, UserPlus, Users, ArrowRight, Sparkles, Heart, MessageCircle, Zap } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import authService from '../../services/authService';
+import LoginModal from '../Auth/SignIn/LoginModal';
+import localStorageService from '../../services/localStorageService';
 
 const data = [
     {
@@ -39,10 +42,56 @@ const floatingElements = [
 export default function AmazingSocialSection() {
     const [hoveredCard, setHoveredCard] = useState(null);
     const [isVisible, setIsVisible] = useState(false);
+    const [showLoginModal, setShowLoginModal] = useState(false);
+    const [isAuthenticated, setIsAuthenticated] = useState(!!localStorageService.getItem('token'));
+    const navigate = useNavigate();
 
     useEffect(() => {
         setIsVisible(true);
     }, []);
+
+    // Check authentication status on component mount and when localStorage changes
+    useEffect(() => {
+        const checkAuth = () => {
+            const token = localStorageService.getItem('token');
+            const currentAuth = !!token;
+            if (currentAuth !== isAuthenticated) {
+                setIsAuthenticated(currentAuth);
+            }
+        };
+
+        checkAuth();
+        
+        // Listen for custom auth change events
+        const handleAuthChange = () => {
+            checkAuth();
+        };
+        
+        window.addEventListener('authStateChanged', handleAuthChange);
+        window.addEventListener('storage', checkAuth);
+        
+        return () => {
+            window.removeEventListener('authStateChanged', handleAuthChange);
+            window.removeEventListener('storage', checkAuth);
+        };
+    }, [isAuthenticated]);
+
+    const handleStartJourneyClick = () => {
+        if (isAuthenticated) {
+            // User is logged in, navigate to feed
+            navigate('/feed');
+        } else {
+            // User is not logged in, show login modal
+            setShowLoginModal(true);
+        }
+    };
+
+    const handleLoginSuccess = () => {
+        // Update authentication state immediately
+        setIsAuthenticated(true);
+        // After successful login, navigate to feed
+        navigate('/feed');
+    };
 
     return (
         <div className="relative bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 overflow-hidden text-[.97rem]">
@@ -94,13 +143,14 @@ export default function AmazingSocialSection() {
                         </p>
                         {/* CTA Button */}
                         <div className="pt-4">
-                            <Link to="/feed">
-                                <button className="group relative inline-flex items-center gap-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold py-4 px-8 xs:py-5 xs:px-10 rounded-2xl transition-all duration-300 hover:scale-[1.035] hover:shadow-2xl hover:shadow-purple-500/25 text-lg xs:text-xl">
-                                    <span className="">Start Your Journey</span>
-                                    <ArrowRight size={24} className="group-hover:translate-x-1 transition-transform duration-300" />
-                                    <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300"></div>
-                                </button>
-                            </Link>
+                            <button 
+                                onClick={handleStartJourneyClick}
+                                className="group relative inline-flex items-center gap-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold py-4 px-8 xs:py-5 xs:px-10 rounded-2xl transition-all duration-300 hover:scale-[1.035] hover:shadow-2xl hover:shadow-purple-500/25 text-lg xs:text-xl"
+                            >
+                                <span className="">Start Your Journey</span>
+                                <ArrowRight size={24} className="group-hover:translate-x-1 transition-transform duration-300" />
+                                <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300"></div>
+                            </button>
                         </div>
                     </div>
                     
@@ -150,6 +200,15 @@ export default function AmazingSocialSection() {
                 .animate-float { animation: float 3s ease-in-out infinite; }
                 .animate-spin-slow { animation: spin-slow 18s linear infinite; }
             `}</style>
+            
+            {/* Login Modal */}
+            <LoginModal
+                open={showLoginModal}
+                onClose={() => setShowLoginModal(false)}
+                onLoginSuccess={handleLoginSuccess}
+                onSwitchToRegister={() => setShowLoginModal(false)}
+                onSwitchToOtp={() => setShowLoginModal(false)}
+            />
         </div>
     );
 }

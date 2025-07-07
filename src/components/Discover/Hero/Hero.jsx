@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -11,35 +11,95 @@ import {
   ListItem,
   ListItemAvatar,
   ListItemText,
-  CircularProgress
+  CircularProgress,
+  Chip
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import { alpha } from '@mui/material/styles';
 import { api } from "../../../services/api";
-import { placeService } from '../../../services/networkService';
+import { placeService, countryService } from '../../../services/networkService';
+import { useNavigate } from 'react-router-dom';
 
 const Hero = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [countries, setCountries] = useState([]);
+  const [showResults, setShowResults] = useState(false);
+  const navigate = useNavigate();
+  const searchRef = useRef(null);
   
+  // Fetch countries data
+  useEffect(() => {
+    const fetchCountries = async () => {
+      try {
+        const response = await countryService.getAllCountries();
+        // Filter for the 4 specific countries
+        const targetCountries = ['Egypt', 'Turkey', 'Greece', 'Switzerland'];
+        const filteredCountries = response.data.filter(country => 
+          targetCountries.includes(country.name)
+        );
+        setCountries(filteredCountries);
+      } catch (error) {
+        console.error('Error fetching countries:', error);
+      }
+    };
+
+    fetchCountries();
+  }, []);
+
+  // Handle click outside to close search results
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
+        setShowResults(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
   const handleSearchChange = async (e) => {
     const query = e.target.value;
     setSearchQuery(query);
     
     if (query.length > 2) {
       setIsSearching(true);
+      setShowResults(true);
+      
       try {
-        const response = await placeService.getPlacesByCountry(query);
-        setSearchResults(response.data);
+        const response = await placeService.searchPlacesByName(query);
+        console.log('Search response:', response);
+        if (response.data && Array.isArray(response.data)) {
+          setSearchResults(response.data);
+        } else {
+          setSearchResults([]);
+        }
       } catch (error) {
+        console.error('Search error:', error);
         setSearchResults([]);
       } finally {
         setIsSearching(false);
       }
     } else {
       setSearchResults([]);
+      setShowResults(false);
     }
+  };
+
+  const handleCountryClick = (country) => {
+    // Navigate to country page or search for places in that country
+    navigate(`/country/${country.id}`);
+  };
+
+  const handlePlaceClick = (place) => {
+    // Navigate to place details page
+    setShowResults(false);
+    setSearchQuery('');
+    navigate(`/place/${place.id}`);
   };
 
   return (
@@ -87,7 +147,7 @@ const Hero = () => {
           Book traveler-backed things to do
         </Typography>
         
-        <Box sx={{ position: 'relative', mb: 4 }}>
+        <Box sx={{ position: 'relative', mb: 4 }} ref={searchRef}>
           <Paper
             elevation={3}
             sx={{
@@ -111,7 +171,35 @@ const Hero = () => {
             />
           </Paper>
           
-          {isSearching && (
+          {/* Show specific countries when search is empty */}
+          {!searchQuery && countries.length > 0 && (
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="body2" sx={{ mb: 1, opacity: 0.8 }}>
+                Popular destinations:
+              </Typography>
+              <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, flexWrap: 'wrap' }}>
+                {countries.map((country) => (
+                  <Chip
+                    key={country.id}
+                    label={`${country.name}`}
+                    onClick={() => handleCountryClick(country)}
+                    sx={{
+                      bgcolor: 'rgba(255, 255, 255, 0.9)',
+                      color: 'text.primary',
+                      cursor: 'pointer',
+                      '&:hover': {
+                        bgcolor: 'rgba(255, 255, 255, 1)',
+                        transform: 'scale(1.05)'
+                      },
+                      transition: 'all 0.2s ease'
+                    }}
+                  />
+                ))}
+              </Box>
+            </Box>
+          )}
+          
+          {isSearching && showResults && (
             <Paper 
               sx={{ 
                 position: 'absolute', 
@@ -126,7 +214,8 @@ const Hero = () => {
                 color: 'text.secondary',
                 display: 'flex',
                 justifyContent: 'center',
-                alignItems: 'center'
+                alignItems: 'center',
+                zIndex: 10
               }}
             >
               <CircularProgress size={20} sx={{ mr: 1 }} />
@@ -134,7 +223,7 @@ const Hero = () => {
             </Paper>
           )}
           
-          {searchResults.length > 0 && (
+          {searchResults.length > 0 && showResults && (
             <Card
               sx={{
                 position: 'absolute',
@@ -146,12 +235,16 @@ const Hero = () => {
                 mt: 1,
                 maxHeight: 300,
                 overflow: 'auto',
-                // zIndex: 5
+                zIndex: 10
               }}
             >
               <List>
                 {searchResults.map(result => (
-                  <ListItem key={result.id} button>
+                  <ListItem 
+                    key={result.id} 
+                    button 
+                    onClick={() => handlePlaceClick(result)}
+                  >
                     <ListItemAvatar>
                       <Avatar
                         src={result.PlacesImages?.[0]?.img_url}
@@ -166,6 +259,28 @@ const Hero = () => {
                   </ListItem>
                 ))}
               </List>
+            </Card>
+          )}
+
+          {searchQuery.length > 2 && !isSearching && searchResults.length === 0 && showResults && (
+            <Card
+              sx={{
+                position: 'absolute',
+                top: '100%',
+                left: 0,
+                right: 0,
+                maxWidth: 600,
+                mx: 'auto',
+                mt: 1,
+                p: 2,
+                textAlign: 'center',
+                color: 'text.secondary',
+                zIndex: 10
+              }}
+            >
+              <Typography variant="body2">
+                No places found for "{searchQuery}"
+              </Typography>
             </Card>
           )}
         </Box>

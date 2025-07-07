@@ -28,13 +28,13 @@ const fallbackDestinations = [
     "Cairo", "Luxor", "Aswan", "Alexandria", "Sharm El Sheikh", "Hurghada", "Dahab", "Abydos", "Siwa Oasis", "El Gouna"
   ] },
   { country: "Switzerland", code: "CH", cities: [
-    "Zurich", "Geneva", "Lucerne", "Interlaken", "Zermatt", "Bern", "Lausanne", "Montreux", "Lugano", "Grindelwald"
+    "Bern", "Geneva", "Interlaken", "Lucerne", "Lugano", "Zermatt", "Zurich"
   ] },
   { country: "Greece", code: "GR", cities: [
-    "Athens", "Thessaloniki", "Santorini", "Mykonos", "Delphi", "Nafplio", "Meteora", "Zakynthos", "Chania", "Corfu"
+    "Athens", "Corfu", "Heraklion", "Kavala", "Mykonos", "Rhodes", "Santorini", "Thessaloniki", "Volos"
   ] },
   { country: "Turkey", code: "TR", cities: [
-    "Istanbul", "Cappadocia", "Ephesus", "Pamukkale", "Göreme", "Antalya", "Bodrum", "Troy", "Fethiye", "Ankara"
+    "Ankara", "Antalya", "Bodrum", "Bursa", "Cappadocia", "Gaziantep", "Istanbul", "Izmir", "Konya", "Trabzon"
   ] },
   { country: "France", code: "FR", cities: ["Paris", "Nice", "Lyon", "Marseille", "Bordeaux"] },
   { country: "Italy", code: "IT", cities: ["Rome", "Milan", "Venice", "Florence", "Naples"] },
@@ -65,6 +65,18 @@ const COUNTRY_EMOJIS = {
 const MAIN_DEST_CODES = ["EG", "CH", "GR", "TR"];
 
 // Helper function to get major cities for a country
+// Function to get destination cities for specific countries
+const getDestinationCitiesByCountry = (countryCode) => {
+  const destinationCities = {
+    'EG': ['Cairo', 'Alexandria', 'Luxor', 'Aswan', 'Sharm El Sheikh', 'Hurghada', 'Giza', 'Port Said', 'Suez', 'Dahab', 'El Gouna', 'Marsa Alam', 'Abu Simbel', 'Siwa Oasis', 'El Minya', 'Asyut', 'Sohag', 'Qena', 'Beni Suef', 'Fayoum', 'Minya', 'Assiut', 'Sohag', 'Qena', 'Beni Suef', 'Fayoum'],
+    'CH': ['Bern', 'Geneva', 'Interlaken', 'Lucerne', 'Lugano', 'Zermatt', 'Zurich'],
+    'GR': ['Athens', 'Corfu', 'Heraklion', 'Kavala', 'Mykonos', 'Rhodes', 'Santorini', 'Thessaloniki', 'Volos'],
+    'TR': ['Ankara', 'Antalya', 'Bodrum', 'Bursa', 'Cappadocia', 'Gaziantep', 'Istanbul', 'Izmir', 'Konya', 'Trabzon'],
+  };
+  
+  return destinationCities[countryCode.toUpperCase()] || [];
+};
+
 const getMajorCitiesByCountry = (countryCode) => {
   // Use comprehensive cities data first
   if (citiesData[countryCode.toUpperCase()]) {
@@ -249,8 +261,8 @@ const TripPlannerForm = () => {
             }
           }
         } else if (MAIN_DEST_CODES.includes(countryCode.toUpperCase())) {
-          // Use static list for destination country if it's one of the 4
-          cityList = fallbackCountry?.cities || [];
+          // Use specific destination cities for the main destination countries
+          cityList = getDestinationCitiesByCountry(countryCode);
         } else if (citiesData[countryCode.toUpperCase()]) {
           // Use comprehensive cities data for destination cities
           cityList = citiesData[countryCode.toUpperCase()];

@@ -15,6 +15,7 @@ import {
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import { placeService } from "../../../services/networkService";
+import { useNavigate } from 'react-router-dom';
 
 // Add keyframes for fadeIn animation
 const fadeInKeyframes = `
@@ -32,10 +33,15 @@ const fadeInKeyframes = `
 
 const DestinationCard = ({ destination }) => {
   const [isFavorite, setIsFavorite] = useState(false);
+  const navigate = useNavigate();
   
   const toggleFavorite = (e) => {
     e.stopPropagation();
     setIsFavorite(!isFavorite);
+  };
+
+  const handleCardClick = () => {
+    navigate(`/place/${destination.id}`);
   };
   
   return (
@@ -50,6 +56,7 @@ const DestinationCard = ({ destination }) => {
           transform: 'translateY(-5px)'
         }
       }}
+      onClick={handleCardClick}
     >
       <Box 
         sx={{ 
