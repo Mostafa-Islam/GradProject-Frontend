@@ -31,7 +31,8 @@ import {
   ArrowBackIos as ArrowBackIosIcon,
   Hotel as HotelIcon,
   DirectionsCar as DirectionsCarIcon,
-  Restaurant as RestaurantIcon
+  Restaurant as RestaurantIcon,
+  Explore as ExploreIcon
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 
@@ -367,7 +368,7 @@ const Hero = ({ country = {} }) => {
                 <Button 
                   variant="contained" 
                   size="large"
-                  startIcon={<FlightIcon />}
+                  startIcon={<ExploreIcon />}
                   endIcon={<ArrowForwardIcon />}
                   sx={{ 
                     bgcolor: theme.palette.primary.main,
@@ -382,9 +383,9 @@ const Hero = ({ country = {} }) => {
                     },
                     transition: 'all 0.2s ease-in-out'
                   }}
-                  onClick={() => navigate('/trip-planner')}
+                  onClick={() => navigate('/discover')}
                 >
-                  Plan Your Trip
+                  Discover Another Country
                 </Button>
               </Fade>
             </Box>

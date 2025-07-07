@@ -55,6 +55,9 @@ const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp, onLoginS
                     updateUserFromBackend(userResponse.data);
                 }
                 
+                // Dispatch custom event to notify other components about auth state change
+                window.dispatchEvent(new Event('authStateChanged'));
+                
                 resetForm();
                 onClose();
                 onLoginSuccess();

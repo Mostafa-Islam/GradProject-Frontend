@@ -49,7 +49,6 @@ import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { usePostContext } from '../context/PostContext';
 import { useSavedPostContext } from '../context/SavedPostContext';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';

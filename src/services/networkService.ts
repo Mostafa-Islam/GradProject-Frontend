@@ -169,6 +169,9 @@ export const placeService = {
 
     deletePlace: (id: string) =>
         api.delete(`/places/${id}`),
+
+    searchPlacesByName: (name: string) =>
+        api.get(`/places?name=${encodeURIComponent(name)}`),
 };
 
 // Reviews Services

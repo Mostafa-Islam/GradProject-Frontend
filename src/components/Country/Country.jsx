@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   Box, 
@@ -60,7 +60,7 @@ import Weather from './Weather/Weather';
 import MajorCities from './MajorCities/MajorCities';
 import Photos from './Photos/Photos';
 import MightAlsoLike from './MightAlsoLike/MightAlsoLike';
-import CurrencyExchange from '../Currency';
+import CurrencyConverter from '../Currency';
 import ParallaxBanner from './Banner/Banner';
 import Activities from './Activities/Activities';
 import { countryService } from '../../services/networkService';
@@ -79,6 +79,24 @@ const fetchCountryData = async (countryId) => {
     throw error;
   }
 };
+
+// Wrapper for country page: always USD as from, disables from select and swap
+function FixedUSDCurrencyConverter({ country }) {
+  // Always set USD as fromCurrency by passing a special prop to CurrencyConverter
+  // Overlay a div to hide the 'From' and 'To' selectors
+  return (
+    <div style={{ position: 'relative' }}>
+      <CurrencyConverter country={{ ...country, currencies: country.currencies }} />
+      {/* Hide the From/To selectors and swap button */}
+      <style>{`
+        /* Hide the grid containing From/To selectors and swap button */
+        .max-w-md .grid.grid-cols-5 {
+          display: none !important;
+        }
+      `}</style>
+    </div>
+  );
+}
 
 // Components
 
@@ -572,13 +590,13 @@ const CountryProfile = () => {
   }
   
   return (
-    <Box sx={{ bgcolor: 'background.default', minHeight: '100vh' }}>
+    <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', mb: 8 }}>
       {/* Country Hero Banner */}
       <Box>
         <Hero country={country} />
       </Box>
       {/* Main Content */}
-      <Container maxWidth="xl">
+      <Container maxWidth="xl" sx={{ mt: 8, mb: 8 }}>
         {/* Navigation Tabs */}
         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 4 }}>
           <Tabs 
@@ -622,20 +640,16 @@ const CountryProfile = () => {
               </Typography>
               <Divider sx={{ my: 4 }} />
             </Grid>
-            
-            <Grid item xs={12}>
+            <Grid item xs={12} sx={{ mb: 4 }}>
               <MajorCities country={country} />
             </Grid>
-            
-            <Grid item xs={12} md={6}>
+            <Grid item xs={12} md={6} sx={{ mb: 4 }}>
               <Weather country={country} />
             </Grid>
-            
-            <Grid item xs={12} md={6}>
-              <CurrencyExchange country={country} />
+            <Grid item xs={12} md={6} sx={{ mb: 4 }}>
+              <FixedUSDCurrencyConverter country={country} />
             </Grid>
-            
-            <Grid item xs={12}>
+            <Grid item xs={12} sx={{ mb: 4 }}>
               <CountryMap country={country} />
             </Grid>
           </Grid>
@@ -850,88 +864,8 @@ const CountryProfile = () => {
         )}
         
         {/* Photos Tab Content */}
-        <Photos country={country} />
-        
-        {/* Common Footer for all tabs - Related Countries */}
-        <MightAlsoLike country={country} />
-        {/* <ParallaxBanner></ParallaxBanner> */}
-
-        
-        {/* Travel Planning Tools */}
-        <Box sx={{ mt: 4, mb: 8 }}>
-          <Typography 
-            variant="h5" 
-            component="h2" 
-            gutterBottom
-            sx={{ fontWeight: 'bold', mb: 3 }}
-          >
-            Plan Your Trip to {country.name}
-          </Typography>
-          
-          <Grid container spacing={3}>
-            {[
-              { 
-                title: "Find Flights", 
-                description: "Compare prices from hundreds of airlines", 
-                icon: <FlightIcon fontSize="large" />,
-                color: "#2196f3"
-              },
-              { 
-                title: "Book Accommodations", 
-                description: "Hotels, ryokans, and vacation rentals", 
-                icon: <HotelIcon fontSize="large" />,
-                color: "#ff9800"
-              },
-              { 
-                title: "Discover Experiences", 
-                description: "Tours, activities, and unique local experiences", 
-                icon: <ExploreIcon fontSize="large" />,
-                color: "#4caf50"
-              },
-              { 
-                title: "Transportation", 
-                description: "Rail passes, car rentals, and airport transfers", 
-                icon: <DirectionsCarIcon fontSize="large" />,
-                color: "#f44336"
-              },
-            ].map((tool, index) => (
-              <Grid item xs={12} sm={6} md={3} key={index}>
-                <Paper
-                  sx={{
-                    p: 3,
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    textAlign: 'center',
-                    transition: 'transform 0.3s, box-shadow 0.3s',
-                    cursor: 'pointer',
-                    '&:hover': {
-                      transform: 'translateY(-8px)',
-                      boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-                    },
-                  }}
-                >
-                  <Avatar
-                    sx={{
-                      bgcolor: tool.color,
-                      width: 56,
-                      height: 56,
-                      mb: 2,
-                    }}
-                  >
-                    {tool.icon}
-                  </Avatar>
-                  <Typography variant="h6" fontWeight="bold" gutterBottom>
-                    {tool.title}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {tool.description}
-                  </Typography>
-                </Paper>
-              </Grid>
-            ))}
-          </Grid>
+        <Box sx={{ mt: 4 }}>
+          <Photos country={country} />
         </Box>
       </Container>
     </Box>

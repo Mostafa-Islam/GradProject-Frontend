@@ -74,7 +74,7 @@ const citiesData = {
   GE: ['Tbilisi', 'Batumi', 'Kutaisi', 'Rustavi', 'Gori', 'Zugdidi', 'Poti', 'Khashuri', 'Samtredia', 'Senaki', 'Zestaponi', 'Marneuli', 'Telavi', 'Akhaltsikhe', 'Ozurgeti'],
   DE: ['Berlin', 'Hamburg', 'Munich', 'Cologne', 'Frankfurt', 'Stuttgart', 'Düsseldorf', 'Dortmund', 'Essen', 'Leipzig', 'Bremen', 'Dresden', 'Hannover', 'Nuremberg', 'Duisburg'],
   GH: ['Accra', 'Kumasi', 'Tamale', 'Sekondi-Takoradi', 'Ashaiman', 'Sunyani', 'Cape Coast', 'Obuasi', 'Teshie', 'Tema', 'Madina', 'Koforidua', 'Wa', 'Ho', 'Techiman'],
-  GR: ['Athens', 'Thessaloniki', 'Patras', 'Piraeus', 'Larissa', 'Heraklion', 'Peristeri', 'Kallithea', 'Acharnes', 'Kalamaria', 'Nikaia', 'Glyfada', 'Volos', 'Ioannina', 'Kavala'],
+  GR: ['Athens', 'Corfu', 'Heraklion', 'Kavala', 'Mykonos', 'Rhodes', 'Santorini', 'Thessaloniki', 'Volos'],
   GD: ['St. George\'s', 'Gouyave', 'Grenville', 'Victoria', 'Hillsborough', 'Sauteurs', 'Woburn', 'St. David\'s', 'Carriacou', 'Petit Martinique', 'L\'Anse aux Épines'],
   GT: ['Guatemala City', 'Mixco', 'Villa Nueva', 'Petapa', 'San Juan Sacatepéquez', 'Quetzaltenango', 'Villa Canales', 'Escuintla', 'Chinautla', 'Chimaltenango', 'Chichicastenango', 'Antigua Guatemala', 'Cobán', 'Huehuetenango', 'Puerto Barrios'],
   GN: ['Conakry', 'Nzérékoré', 'Kankan', 'Kindia', 'Kissidougou', 'Gueckedou', 'Boké', 'Mamou', 'Faranah', 'Labé', 'Siguiri', 'Kouroussa', 'Tougué', 'Pita', 'Dalaba'],
@@ -184,7 +184,7 @@ const citiesData = {
   SD: ['Khartoum', 'Omdurman', 'Port Sudan', 'Kassala', 'El Obeid', 'Nyala', 'Wad Madani', 'El Fasher', 'Kosti', 'Gedaref', 'Sennar', 'El Geneina', 'Rabak', 'Singa', 'Dongola'],
   SR: ['Paramaribo', 'Lelydorp', 'Brokopondo', 'Nieuw Nickerie', 'Moengo', 'Nieuw Amsterdam', 'Mariënburg', 'Wageningen', 'Albina', 'Groningen', 'Onverwacht', 'Brownsweg', 'Totness', 'Nieuw Aurora', 'Apoera'],
   SE: ['Stockholm', 'Gothenburg', 'Malmö', 'Uppsala', 'Västerås', 'Örebro', 'Linköping', 'Helsingborg', 'Jönköping', 'Norrköping', 'Lund', 'Umeå', 'Gävle', 'Borås', 'Eskilstuna'],
-  CH: ['Zurich', 'Geneva', 'Bern', 'Basel', 'Lausanne', 'Lucerne', 'St. Gallen', 'Winterthur', 'Lugano', 'Biel', 'Thun', 'Köniz', 'La Chaux-de-Fonds', 'Fribourg', 'Schaffhausen'],
+  CH: ['Bern', 'Geneva', 'Interlaken', 'Lucerne', 'Lugano', 'Zermatt', 'Zurich'],
   SY: ['Damascus', 'Aleppo', 'Homs', 'Hama', 'Latakia', 'Deir ez-Zor', 'Raqqa', 'Al-Hasakah', 'Qamishli', 'Tartus', 'Idlib', 'Daraa', 'Al-Suwayda', 'Al-Qunaytirah', 'Al-Raqqah'],
   
   // T
@@ -197,7 +197,7 @@ const citiesData = {
   TO: ['Nuku\'alofa', 'Neiafu', 'Haveluloto', 'Vaini', 'Pangai', 'Ohonua', 'Hihifo', 'Kolovai', 'Nukunuku', 'Tatakamotonga', 'Ha\'ateiho', 'Puke', 'Fua\'amotu', 'Pea', 'Kolonga'],
   TT: ['Port of Spain', 'San Fernando', 'Arima', 'Point Fortin', 'Scarborough', 'Sangre Grande', 'Tunapuna', 'Couva', 'Chaguaramas', 'Diego Martin', 'San Juan', 'Laventille', 'Carenage', 'St. Joseph', 'St. Augustine'],
   TN: ['Tunis', 'Sfax', 'Sousse', 'Ettadhamen', 'Kairouan', 'Gabès', 'Bizerte', 'Ariana', 'Gafsa', 'Monastir', 'La Marsa', 'Béja', 'Jendouba', 'Zaghouan', 'Le Kef'],
-  TR: ['Istanbul', 'Ankara', 'Izmir', 'Bursa', 'Antalya', 'Adana', 'Konya', 'Gaziantep', 'Mersin', 'Diyarbakir', 'Samsun', 'Denizli', 'Eskişehir', 'Urfa', 'Malatya'],
+  TR: ['Ankara', 'Antalya', 'Bodrum', 'Bursa', 'Cappadocia', 'Gaziantep', 'Istanbul', 'Izmir', 'Konya', 'Trabzon'],
   TM: ['Ashgabat', 'Türkmenabat', 'Daşoguz', 'Mary', 'Balkanabat', 'Bayramaly', 'Türkmenbaşy', 'Tejen', 'Abadan', 'Kaakhka', 'Gyzylarbat', 'Bereket', 'Gumdag', 'Serdar', 'Hazar'],
   
   // U

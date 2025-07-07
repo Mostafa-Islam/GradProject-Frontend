@@ -7,31 +7,28 @@ import {
   CardContent,
   CardMedia,
   Chip,
-  IconButton,
-  Rating,
   Skeleton,
   Alert,
   Stack,
   Fab,
   useTheme,
-  useMediaQuery
+  useMediaQuery,
+  Rating
 } from '@mui/material';
-import FavoriteIcon from '@mui/icons-material/Favorite';
-import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
 import { placeService } from "../../../services/networkService";
+import { useNavigate } from 'react-router-dom';
 
 const CARDS_PER_PAGE = 4;
 const CARD_HEIGHT = 400;
 const TRANSITION_DURATION = 500;
 
 const TourCard = ({ place }) => {
-  const [isFavorite, setIsFavorite] = useState(false);
+  const navigate = useNavigate();
   
-  const toggleFavorite = (e) => {
-    e.stopPropagation();
-    setIsFavorite(!isFavorite);
+  const handleCardClick = () => {
+    navigate(`/place/${place.id}`);
   };
   
   return (
@@ -49,6 +46,7 @@ const TourCard = ({ place }) => {
           boxShadow: '0 8px 20px rgba(0,0,0,0.12)'
         }
       }}
+      onClick={handleCardClick}
     >
       <Box sx={{ position: 'relative', height: '220px' }}>
         <CardMedia
@@ -60,23 +58,6 @@ const TourCard = ({ place }) => {
           image={place.PlacesImages[0]?.img_url}
           alt={place.name}
         />
-        <IconButton
-          sx={{
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            bgcolor: 'white',
-            '&:hover': {
-              bgcolor: 'white'
-            }
-          }}
-          onClick={toggleFavorite}
-        >
-          {isFavorite ? 
-            <FavoriteIcon color="primary" /> : 
-            <FavoriteBorderIcon />
-          }
-        </IconButton>
       </Box>
       
       <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', p: 2 }}>
@@ -174,17 +155,45 @@ const RecommendedSection = ({ title, subtitle, country = "Greece", isPopular = f
   useEffect(() => {
     const fetchPlaces = async () => {
       try {
-        const response = await placeService.getPlacesByCountry(country);
-        setPlaces(response.data);
+        if (isPopular) {
+          // Fetch places from all 4 countries for Popular Experiences
+          const targetCountries = ['Egypt', 'Turkey', 'Greece', 'Switzerland'];
+          const allPlaces = [];
+          
+          for (const countryName of targetCountries) {
+            try {
+              const response = await placeService.getPlacesByCountry(countryName);
+              allPlaces.push(...response.data);
+            } catch (err) {
+              console.error(`Failed to load places from ${countryName}:`, err);
+            }
+          }
+          
+          // Sort by rating and number of ratings, then take top places
+          const sortedPlaces = allPlaces
+            .sort((a, b) => {
+              if (b.rating !== a.rating) {
+                return b.rating - a.rating;
+              }
+              return b.number_of_ratings - a.number_of_ratings;
+            })
+            .slice(0, 20); // Limit to top 20 places
+          
+          setPlaces(sortedPlaces);
+        } else {
+          // Fetch places from specific country
+          const response = await placeService.getPlacesByCountry(country);
+          setPlaces(response.data);
+        }
         setLoading(false);
       } catch (err) {
-        setError(`Failed to load places from ${country}`);
+        setError(`Failed to load places`);
         setLoading(false);
       }
     };
     
     fetchPlaces();
-  }, [country]);
+  }, [country, isPopular]);
 
   // Adjust currentIndex if cardsPerView changes and would cause overflow
   useEffect(() => {
@@ -209,27 +218,33 @@ const RecommendedSection = ({ title, subtitle, country = "Greece", isPopular = f
 
   return (
     <Box sx={{ mb: 6 }}>
-      <Box sx={{ mb: 3 }}>
-        <Typography 
-          variant="h4" 
-          component="h2" 
-          gutterBottom
-          sx={{ 
-            fontWeight: 'bold',
-            fontSize: '2rem',
-            color: 'text.primary'
-          }}
-        >
-          {title || `Recommended for you`}
-        </Typography>
-        <Typography 
-          variant="body1" 
-          color="text.secondary"
-          sx={{ fontSize: '1rem' }}
-        >
-          {subtitle || "Browsing Greece? We think you'll love these handpicked experiences."}
-        </Typography>
-      </Box>
+      {(title || subtitle) && (
+        <Box sx={{ mb: 3 }}>
+          {title && (
+            <Typography 
+              variant="h4" 
+              component="h2" 
+              gutterBottom
+              sx={{ 
+                fontWeight: 'bold',
+                fontSize: '2rem',
+                color: 'text.primary'
+              }}
+            >
+              {title}
+            </Typography>
+          )}
+          {subtitle && (
+            <Typography 
+              variant="body1" 
+              color="text.secondary"
+              sx={{ fontSize: '1rem' }}
+            >
+              {subtitle}
+            </Typography>
+          )}
+        </Box>
+      )}
 
       {loading && (
         <Grid container spacing={3}>

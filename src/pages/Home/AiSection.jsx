@@ -11,7 +11,10 @@ import {
   Target,
   ChefHat,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import authService from '../../services/authService';
+import LoginModal from '../Auth/SignIn/LoginModal';
+import localStorageService from '../../services/localStorageService';
 
 const features = [
   {
@@ -52,10 +55,56 @@ const floatingIcons = [
 export default function ResponsiveAiSection() {
   const [hoveredCard, setHoveredCard] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(!!localStorageService.getItem('token'));
+  const navigate = useNavigate();
 
   useEffect(() => {
     setIsVisible(true);
   }, []);
+
+  // Check authentication status on component mount and when localStorage changes
+  useEffect(() => {
+    const checkAuth = () => {
+      const token = localStorageService.getItem('token');
+      const currentAuth = !!token;
+      if (currentAuth !== isAuthenticated) {
+        setIsAuthenticated(currentAuth);
+      }
+    };
+
+    checkAuth();
+    
+    // Listen for custom auth change events
+    const handleAuthChange = () => {
+      checkAuth();
+    };
+    
+    window.addEventListener('authStateChanged', handleAuthChange);
+    window.addEventListener('storage', checkAuth);
+    
+    return () => {
+      window.removeEventListener('authStateChanged', handleAuthChange);
+      window.removeEventListener('storage', checkAuth);
+    };
+  }, [isAuthenticated]);
+
+  const handleExperienceAIClick = () => {
+    if (isAuthenticated) {
+      // User is logged in, navigate to trip planner
+      navigate('/trip-planner');
+    } else {
+      // User is not logged in, show login modal
+      setShowLoginModal(true);
+    }
+  };
+
+  const handleLoginSuccess = () => {
+    // Update authentication state immediately
+    setIsAuthenticated(true);
+    // After successful login, navigate to trip planner
+    navigate('/trip-planner');
+  };
 
   return (
     <div className="relative bg-gradient-to-br from-slate-50 via-indigo-50 to-purple-50 overflow-hidden w-full flex flex-col justify-center py-6 sm:py-8 md:py-12">
@@ -192,20 +241,19 @@ export default function ResponsiveAiSection() {
           <div className="relative mx-auto w-full max-w-md">
             {/* Glowing Background */}
             <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl blur opacity-60 group-hover:opacity-80 transition-opacity duration-300 pointer-events-none"></div>
-            <Link to="/trip-planner">
-              <button
-                className="relative group w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold px-6 py-3 sm:px-8 sm:py-4 rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-xl flex items-center justify-center gap-3 text-base sm:text-lg overflow-hidden"
-              >
-                <Brain size={18} className="group-hover:animate-pulse" />
-                <span>Experience AI Magic</span>
-                <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform duration-300" />
-                {/* Shine Effect */}
-                <div
-                  className="absolute inset-0 bg-gradient-to-r from-transparent via-white via-white to-transparent opacity-0 group-hover:opacity-20 transition-opacity duration-300 pointer-events-none"
-                  style={{ transform: 'skewX(-12deg)', animation: 'shine 1.5s ease-in-out' }}
-                ></div>
-              </button>
-            </Link>
+            <button
+              onClick={handleExperienceAIClick}
+              className="relative group w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold px-6 py-3 sm:px-8 sm:py-4 rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-xl flex items-center justify-center gap-3 text-base sm:text-lg overflow-hidden"
+            >
+              <Brain size={18} className="group-hover:animate-pulse" />
+              <span>Experience AI Magic</span>
+              <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform duration-300" />
+              {/* Shine Effect */}
+              <div
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white via-white to-transparent opacity-0 group-hover:opacity-20 transition-opacity duration-300 pointer-events-none"
+                style={{ transform: 'skewX(-12deg)', animation: 'shine 1.5s ease-in-out' }}
+              ></div>
+            </button>
             {/* Floating dots */}
             <div className="absolute -top-1 -left-1 w-3 h-3 bg-yellow-400 rounded-full animate-ping"></div>
             <div className="absolute -bottom-1 -right-1 w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '500ms' }}></div>
@@ -230,6 +278,15 @@ export default function ResponsiveAiSection() {
           }
         }
       `}</style>
+      
+      {/* Login Modal */}
+      <LoginModal
+        open={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        onLoginSuccess={handleLoginSuccess}
+        onSwitchToRegister={() => setShowLoginModal(false)}
+        onSwitchToOtp={() => setShowLoginModal(false)}
+      />
     </div>
   );
 }

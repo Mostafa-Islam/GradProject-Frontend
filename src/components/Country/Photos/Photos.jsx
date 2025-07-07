@@ -36,13 +36,17 @@ import {
 const PhotoItem = ({ photo, index, handleOpen }) => {
   const [loaded, setLoaded] = useState(false);
   const [hovered, setHovered] = useState(false);
-  
+
+  // Fixed dimensions for all boxes
+  const cardHeight = 220;
+
   return (
     <Card 
       elevation={2}
       sx={{
         position: 'relative',
-        height: '100%',
+        height: `${cardHeight}px`,
+        width: '100%',
         cursor: 'pointer',
         overflow: 'hidden',
         transition: 'transform 0.3s ease, box-shadow 0.3s ease',
@@ -63,7 +67,7 @@ const PhotoItem = ({ photo, index, handleOpen }) => {
           variant="rectangular"
           animation="wave"
           sx={{
-            height: index % 3 === 0 ? 300 : 220,
+            height: `${cardHeight}px`,
             width: '100%'
           }}
         />
@@ -73,9 +77,11 @@ const PhotoItem = ({ photo, index, handleOpen }) => {
         image={photo.imageUrl}
         alt={photo.title || 'Travel photo'}
         sx={{
-          height: index % 3 === 0 ? 300 : 220,
+          height: `${cardHeight}px`,
+          width: '100%',
           objectFit: 'cover',
-          display: loaded ? 'block' : 'none'
+          display: loaded ? 'block' : 'none',
+          background: '#f5f5f5'
         }}
         onLoad={() => setLoaded(true)}
       />
@@ -122,7 +128,10 @@ const PhotoItem = ({ photo, index, handleOpen }) => {
             background: 'linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.3) 70%, transparent 100%)',
             color: 'white',
             opacity: hovered ? 1 : 0.8,
-            transition: 'opacity 0.3s ease'
+            transition: 'opacity 0.3s ease',
+            pointerEvents: 'none',
+            maxHeight: '60%', // ensure overlay doesn't add height
+            overflow: 'hidden'
           }}
         >
           <Typography variant="subtitle1" sx={{ fontWeight: 500, textShadow: '1px 1px 2px rgba(0,0,0,0.5)' }}>
@@ -499,8 +508,8 @@ const Photos = ({ country = {} }) => {
               <Grid 
                 item 
                 xs={12} 
-                sm={index % 3 === 0 ? 12 : 6} 
-                md={index % 3 === 0 ? 6 : 3}
+                sm={6} 
+                md={3}
                 key={index}
               >
                 <PhotoItem 
