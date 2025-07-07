@@ -23,7 +23,19 @@ import PlaceProfile from './components/Place/Place.jsx';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
+// Add a hook to detect screen width
+function useIsWideScreen(breakpoint = 600) {
+  const [isWide, setIsWide] = React.useState(window.innerWidth >= breakpoint);
+  React.useEffect(() => {
+    const handleResize = () => setIsWide(window.innerWidth >= breakpoint);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [breakpoint]);
+  return isWide;
+}
+
 function App() {
+  const isWideScreen = useIsWideScreen(600);
   return (
 
     <UserProvider>
@@ -32,7 +44,7 @@ function App() {
           <SavedPostProvider>
                 <Router>
                   <ResponsiveAppBar />
-                  <BottomNav />
+                  {isWideScreen && <BottomNav />}
                   <Routes>
                     <Route path="/" element={<Navigate to="/Home" replace />} />
                     <Route path="/Home" element={<Home />} />
