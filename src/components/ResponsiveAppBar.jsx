@@ -31,6 +31,7 @@ import localStorageService from '../services/localStorageService';
 import authService from '../services/authService';
 import { useUserContext } from '../context/UserContext';
 import { profileService } from '../services/networkService';
+import { useAuth } from '../context/AuthContext';
 
 const pages = [
   { label: 'Discover', path: '/discover' },
@@ -63,8 +64,8 @@ function ResponsiveAppBar() {
   const [showRegister, setShowRegister] = React.useState(false);
   const [showOtp, setShowOtp] = React.useState(false);
   const [showResetPassword, setShowResetPassword] = React.useState(false);
-  const [isAuthenticated, setIsAuthenticated] = React.useState(!!localStorageService.getItem('token'));
   const { updateUserFromBackend } = useUserContext();
+  const { isAuthenticated, logout } = useAuth();
 
   // Function to fetch user data
   const fetchUserData = async (userId) => {
@@ -162,19 +163,10 @@ function ResponsiveAppBar() {
   const handleMenuItemClick = (setting) => {
     if (setting.action === 'currency') setConverterOpen(true);
     else if (setting.action === 'logout') {
-      // Use authService to logout
-      authService.logout();
-      
-      // Update authentication state
-      setIsAuthenticated(false);
-      
-      // Close all menus
+      logout();
       handleCloseUserMenu();
       handleCloseNavMenu();
       handleCloseMoreMenu();
-      
-      // Navigate to home page with replace to prevent back navigation
-      // Use setTimeout to ensure state updates are processed first
       setTimeout(() => {
         navigate('/', { replace: true });
       }, 0);

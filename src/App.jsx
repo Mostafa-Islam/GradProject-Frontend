@@ -22,6 +22,8 @@ import MyTrips from './pages/MyTrips/MyTrips.jsx';
 import PlaceProfile from './components/Place/Place.jsx';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import authService from './services/authService';
+import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Add a hook to detect screen width
 function useIsWideScreen(breakpoint = 600) {
@@ -34,104 +36,113 @@ function useIsWideScreen(breakpoint = 600) {
   return isWide;
 }
 
-function App() {
+function AppContent() {
+  const { isAuthenticated } = useAuth();
   const isWideScreen = useIsWideScreen(600);
-  return (
 
+  return (
+    <Router>
+      <ResponsiveAppBar />
+      {isAuthenticated && <BottomNav />}
+      <Routes>
+        <Route path="/" element={<Navigate to="/Home" replace />} />
+        <Route path="/Home" element={<Home />} />
+        <Route path="/Auth/" element={<Home />} />
+        <Route path="/trending-trips" element={<Home />} />
+        <Route path="/discover" element={<Discover />} />
+        <Route path="/country/:id" element={<CountryProfile />} />
+        <Route path="/place/:id" element={<PlaceProfile />} />
+
+        {/* Protected Routes */}
+        <Route path="/trip-planner" element={
+          <ProtectedRoute>
+            <CustomizeTrip />
+          </ProtectedRoute>
+        } />
+        <Route path="/trip-planner/:id" element={
+          <ProtectedRoute>
+            <TripPlanner />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/trip-planner/result" element={
+          <ProtectedRoute>
+            <TripPlanner />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/trip-planner/result/:id" element={
+          <ProtectedRoute>
+            <TripPlanner />
+          </ProtectedRoute>
+        } />
+
+        {/* Routes that need PostProvider */}
+        <Route path="/feed" element={
+          <ProtectedRoute>
+            <Feed />
+          </ProtectedRoute>
+        } />
+        <Route path="/my-trips" element={
+          <ProtectedRoute>
+            <MyTrips />
+          </ProtectedRoute>
+        } />
+        <Route path="/saved-posts" element={
+          <ProtectedRoute>
+            <SavedPosts />
+          </ProtectedRoute>
+        } />
+        <Route path="/profile/:id" element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/profile" element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/search" element={
+          <ProtectedRoute>
+            <SearchPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/my-trips" element={
+          <ProtectedRoute>
+            <MyTrips />
+          </ProtectedRoute>
+        } />
+      </Routes>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+      />
+    </Router>
+  );
+}
+
+function App() {
+  return (
     <UserProvider>
       <PostProvider>
         <ThemeProvider>
           <SavedPostProvider>
-                <Router>
-                  <ResponsiveAppBar />
-                  {isWideScreen && <BottomNav />}
-                  <Routes>
-                    <Route path="/" element={<Navigate to="/Home" replace />} />
-                    <Route path="/Home" element={<Home />} />
-                    <Route path="/Auth/" element={<Home />} />
-                    <Route path="/trending-trips" element={<Home />} />
-                    <Route path="/discover" element={<Discover />} />
-                    <Route path="/country/:id" element={<CountryProfile />} />
-                    <Route path="/place/:id" element={<PlaceProfile />} />
-
-                    {/* Protected Routes */}
-                    <Route path="/trip-planner" element={
-                      <ProtectedRoute>
-                        <CustomizeTrip />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/trip-planner/:id" element={
-                      <ProtectedRoute>
-                        <TripPlanner />
-                      </ProtectedRoute>
-                    } />
-
-                    <Route path="/trip-planner/result" element={
-                      <ProtectedRoute>
-                        <TripPlanner />
-                      </ProtectedRoute>
-                    } />
-
-                    <Route path="/trip-planner/result/:id" element={
-                      <ProtectedRoute>
-                        <TripPlanner />
-                      </ProtectedRoute>
-                    } />
-
-                    {/* Routes that need PostProvider */}
-                    <Route path="/feed" element={
-                      <ProtectedRoute>
-                        <Feed />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/my-trips" element={
-                      <ProtectedRoute>
-                        <MyTrips />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/saved-posts" element={
-                      <ProtectedRoute>
-                        <SavedPosts />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/profile/:id" element={
-                      <ProtectedRoute>
-                        <Profile />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/profile" element={
-                      <ProtectedRoute>
-                        <Profile />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/search" element={
-                      <ProtectedRoute>
-                        <SearchPage />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/my-trips" element={
-                      <ProtectedRoute>
-                        <MyTrips />
-                      </ProtectedRoute>
-                    } />
-                  </Routes>
-                </Router>
-                <ToastContainer
-                  position="top-right"
-                  autoClose={5000}
-                  hideProgressBar={false}
-                  newestOnTop={false}
-                  closeOnClick
-                  rtl={false}
-                  pauseOnFocusLoss
-                  draggable
-                  pauseOnHover
-                  theme="light"
-                />
-              </SavedPostProvider>
-          </ThemeProvider>
-        </PostProvider>
-      </UserProvider>
+            <AuthProvider>
+              <AppContent />
+            </AuthProvider>
+          </SavedPostProvider>
+        </ThemeProvider>
+      </PostProvider>
+    </UserProvider>
   );
 }
 

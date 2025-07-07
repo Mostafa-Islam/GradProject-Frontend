@@ -19,6 +19,7 @@ import PropTypes from 'prop-types';
 import { authService, profileService } from '../../../services/networkService'
 import localStorageService from '../../../services/localStorageService'
 import { useUserContext } from '../../../context/UserContext';
+import { useAuth } from '../../../context/AuthContext';
 const validationSchema = Yup.object({
     email: Yup.string()
         .email('Please enter a valid email address')
@@ -32,6 +33,7 @@ const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp, onLoginS
     const [loginError, setLoginError] = React.useState('');
     const [isLoading, setIsLoading] = React.useState(false);
     const { updateUserFromBackend } = useUserContext();
+    const { login } = useAuth();
     const formik = useFormik({
         initialValues: { email: '', password: '' },
         validationSchema,
@@ -60,6 +62,9 @@ const LoginModal = ({ open, onClose, onSwitchToRegister, onSwitchToOtp, onLoginS
                 
                 // Dispatch custom event to notify other components about auth state change
                 window.dispatchEvent(new Event('authStateChanged'));
+                
+                // Update AuthContext
+                login(loginResponse.data.token);
                 
                 resetForm();
                 onClose();
