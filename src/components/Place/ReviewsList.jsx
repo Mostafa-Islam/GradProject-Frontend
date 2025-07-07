@@ -20,9 +20,22 @@ import ReviewCard from './ReviewCard';
 import ReviewForm from './ReviewForm';
 
 const ReviewsList = ({ place, onReviewsUpdate }) => {
+    const rawUserData = localStorageService.getItem('userData');
+    let userData = null;
+    if (rawUserData) {
+        if (typeof rawUserData === 'string') {
+            try {
+                userData = JSON.parse(rawUserData);
+            } catch (e) {
+                userData = null;
+            }
+        } else if (typeof rawUserData === 'object') {
+            userData = rawUserData;
+        }
+    }
     const user = {
         id: localStorageService.getItem('id'),
-        name: localStorageService.getItem('userData') ? JSON.parse(localStorageService.getItem('userData')).name : 'User',
+        name: userData && userData.name ? userData.name : 'User',
         profile_picture: localStorageService.getItem('profile_picture')
     };
     const [reviews, setReviews] = useState([]);
