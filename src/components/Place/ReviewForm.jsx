@@ -24,9 +24,10 @@ const ReviewForm = ({
     editMode = false,
     existingReview = null
 }) => {
+    const userData = localStorageService.getItem('userData');
     const user = {
         id: localStorageService.getItem('id'),
-        name: localStorageService.getItem('userData') ? JSON.parse(localStorageService.getItem('userData')).name : 'User',
+        name: userData ? userData.name : 'User',
         profile_picture: localStorageService.getItem('profile_picture')
     };
     const [rating, setRating] = useState(editMode ? existingReview?.rating || 0 : 0);

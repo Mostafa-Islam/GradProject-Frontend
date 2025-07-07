@@ -29,9 +29,10 @@ import localStorageService from '../../services/localStorageService';
 import ReviewForm from './ReviewForm';
 
 const ReviewCard = ({ review, onReviewUpdated, onReviewDeleted }) => {
+    const userData = localStorageService.getItem('userData');
     const user = {
         id: localStorageService.getItem('id'),
-        name: localStorageService.getItem('userData') ? JSON.parse(localStorageService.getItem('userData')).name : 'User',
+        name: userData ? userData.name : 'User',
         profile_picture: localStorageService.getItem('profile_picture')
     };
     const [anchorEl, setAnchorEl] = useState(null);
