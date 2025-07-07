@@ -165,7 +165,7 @@ export const PostProvider = ({ children }) => {
           number_of_likes: post.number_of_likes || 0,
           isLiked: post.isLiked || false,
           commentCount: post.Comments?.length || 0,
-          privacy: post.visibility === 'private' ? 'only me' : (post.visibility || 'public'),
+          privacy: post.visibility,
           visibility: post.visibility,
           images: (post.PostsImages || []).map(img => ({
             id: img.id,
