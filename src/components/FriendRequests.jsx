@@ -16,7 +16,8 @@ import {
   useTheme,
   styled,
   Slide,
-  CircularProgress
+  CircularProgress,
+  useMediaQuery
 } from '@mui/material';
 import {
   PersonAdd,
@@ -26,6 +27,7 @@ import {
   Check
 } from '@mui/icons-material';
 import { friendService } from '../services/networkService';
+
 const FriendRequestsDialog = styled(Dialog)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
@@ -41,6 +43,14 @@ const FriendRequestsDialog = styled(Dialog)(({ theme }) => ({
     margin: '40px auto',
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     backgroundColor: theme.palette.background.paper,
+    [theme.breakpoints.down('sm')]: {
+      width: 'calc(100% - 32px)',
+      maxWidth: 'calc(100% - 32px)',
+      height: '85vh',
+      maxHeight: '85vh',
+      margin: '16px',
+      borderRadius: '16px',
+    },
   },
   '& .MuiBackdrop-root': {
     backgroundColor: theme.palette.mode === 'dark'
@@ -81,28 +91,42 @@ const SlideTransition = React.forwardRef(function Transition(props, ref) {
   return <Slide direction="down" ref={ref} {...props} />;
 });
 
-const EmptyState = ({ message, subtitle, icon }) => (
-  <Box sx={{
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    p: 4,
-    height: '60%',
-    minHeight: 200
-  }}>
-    {icon}
-    <Typography variant="h6" gutterBottom>
-      {message}
-    </Typography>
-    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', maxWidth: 300 }}>
-      {subtitle}
-    </Typography>
-  </Box>
-);
+const EmptyState = ({ message, subtitle, icon }) => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  
+  return (
+    <Box sx={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      p: isMobile ? 2 : 4,
+      height: '60%',
+      minHeight: isMobile ? 150 : 200
+    }}>
+      {icon}
+      <Typography variant={isMobile ? "body1" : "h6"} gutterBottom>
+        {message}
+      </Typography>
+      <Typography 
+        variant="body2" 
+        color="text.secondary" 
+        sx={{ 
+          textAlign: 'center', 
+          maxWidth: isMobile ? 250 : 300,
+          fontSize: isMobile ? '0.875rem' : undefined
+        }}
+      >
+        {subtitle}
+      </Typography>
+    </Box>
+  );
+};
 
 function FriendRequests({ open, onClose, onRequestCountChange }) {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [searchQuery, setSearchQuery] = useState('');
   const [friendRequests, setFriendRequests] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -188,19 +212,28 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
           bgcolor: 'background.paper',
           borderBottom: 1,
           borderColor: 'divider',
-          px: 2,
-          py: 1.5
+          px: isMobile ? 1.5 : 2,
+          py: isMobile ? 1 : 1.5
         }}>
           <Box display="flex" alignItems="center" justifyContent="space-between" mb={1}>
             <Box display="flex" alignItems="center">
-              <PersonAdd sx={{ mr: 1, color: 'primary.main' }} />
-              <Typography variant="h6">Friend Requests</Typography>
-              <Typography variant="caption" sx={{ ml: 1, color: 'text.secondary' }}>
+              <PersonAdd sx={{ mr: 1, color: 'primary.main', fontSize: isMobile ? 20 : 24 }} />
+              <Typography variant={isMobile ? "subtitle1" : "h6"} sx={{ fontWeight: 600 }}>
+                Friend Requests
+              </Typography>
+              <Typography 
+                variant="caption" 
+                sx={{ 
+                  ml: 1, 
+                  color: 'text.secondary',
+                  fontSize: isMobile ? '0.75rem' : undefined
+                }}
+              >
                 ({friendRequests.length} new)
               </Typography>
             </Box>
             <IconButton
-              size="small"
+              size={isMobile ? "medium" : "small"}
               onClick={onClose}
               sx={{
                 color: theme.palette.text.secondary,
@@ -211,13 +244,13 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                 }
               }}
             >
-              <CloseIcon fontSize="small" />
+              <CloseIcon fontSize={isMobile ? "medium" : "small"} />
             </IconButton>
           </Box>
 
           <SearchInput
             fullWidth
-            size="small"
+            size={isMobile ? "medium" : "small"}
             placeholder="Search friend requests..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -244,7 +277,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
         <Box sx={{
           flex: 1,
           overflowY: 'auto',
-          maxHeight: 'calc(85vh - 150px)',
+          maxHeight: isMobile ? 'calc(85vh - 180px)' : 'calc(85vh - 150px)',
           background: theme.palette.background.paper
         }}>
           {loading ? (
@@ -255,30 +288,30 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
             <EmptyState
               message="Error"
               subtitle={error}
-              icon={<CloseIcon sx={{ fontSize: 60, color: 'error.main', opacity: 0.4, mb: 2 }} />}
+              icon={<CloseIcon sx={{ fontSize: isMobile ? 50 : 60, color: 'error.main', opacity: 0.4, mb: 2 }} />}
             />
           ) : filteredRequests.length === 0 ? (
             searchQuery ? (
               <EmptyState
                 message="No matching requests"
                 subtitle={`No friend requests found for "${searchQuery}"`}
-                icon={<Search sx={{ fontSize: 60, color: 'text.secondary', opacity: 0.4, mb: 2 }} />}
+                icon={<Search sx={{ fontSize: isMobile ? 50 : 60, color: 'text.secondary', opacity: 0.4, mb: 2 }} />}
               />
             ) : (
               <EmptyState
                 message="No friend requests"
                 subtitle="You don't have any pending friend requests at the moment."
-                icon={<PersonAdd sx={{ fontSize: 60, color: 'text.secondary', opacity: 0.4, mb: 2 }} />}
+                icon={<PersonAdd sx={{ fontSize: isMobile ? 50 : 60, color: 'text.secondary', opacity: 0.4, mb: 2 }} />}
               />
             )
           ) : (
-            <List disablePadding sx={{ p: 1 }}>
+            <List disablePadding sx={{ p: isMobile ? 0.5 : 1 }}>
               {filteredRequests.map((request) => (
                 <ListItem
                   key={request.User.id}
                   sx={{
-                    py: 2,
-                    px: 1.5,
+                    py: isMobile ? 1.5 : 2,
+                    px: isMobile ? 1 : 1.5,
                     mb: 0.5,
                     borderRadius: 2,
                     backgroundColor: alpha(theme.palette.primary.main, 0.05),
@@ -296,30 +329,40 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                         src={request.User.profile_picture}
                         alt={request.User.name}
                         sx={{
-                          width: 48,
-                          height: 48,
+                          width: isMobile ? 40 : 48,
+                          height: isMobile ? 40 : 48,
                           border: `2px solid ${alpha(theme.palette.primary.main, 0.10)}`,
                         }}
                       />
-
                     </Box>
                   </ListItemAvatar>
                   <ListItemText
                     primary={
                       <Box>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                        <Typography 
+                          variant={isMobile ? "body2" : "subtitle2"} 
+                          sx={{ 
+                            fontWeight: 700,
+                            fontSize: isMobile ? '0.875rem' : undefined,
+                            lineHeight: isMobile ? 1.2 : undefined
+                          }}
+                        >
                           {request.User.name}
                         </Typography>
-
-
                       </Box>
                     }
+                    sx={{ pr: isMobile ? 0.5 : 1 }}
                   />
-                  <Box sx={{ display: 'flex', gap: 1 }}>
+                  <Box sx={{ 
+                    display: 'flex', 
+                    gap: isMobile ? 0.5 : 1,
+                    flexDirection: isMobile ? 'column' : 'row',
+                    alignItems: isMobile ? 'stretch' : 'center'
+                  }}>
                     <Button
                       variant="contained"
-                      size="small"
-                      startIcon={<Check />}
+                      size={isMobile ? "small" : "small"}
+                      startIcon={<Check fontSize={isMobile ? "small" : "medium"} />}
                       onClick={() => handleAcceptRequest(request.User.id)}
                       sx={{
                         borderRadius: 6,
@@ -327,6 +370,9 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                         bgcolor: 'primary.main',
                         fontWeight: 600,
                         boxShadow: 'none',
+                        fontSize: isMobile ? '0.75rem' : '0.875rem',
+                        minWidth: isMobile ? 'auto' : undefined,
+                        py: isMobile ? 0.5 : undefined,
                         '&:hover': {
                           bgcolor: 'primary.dark',
                         }
@@ -336,8 +382,8 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                     </Button>
                     <Button
                       variant="outlined"
-                      size="small"
-                      startIcon={<CloseIcon />}
+                      size={isMobile ? "small" : "small"}
+                      startIcon={<CloseIcon fontSize={isMobile ? "small" : "medium"} />}
                       onClick={() => handleDeclineRequest(request.User.id)}
                       sx={{
                         borderRadius: 6,
@@ -345,6 +391,9 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
                         borderColor: 'divider',
                         color: 'text.secondary',
                         fontWeight: 600,
+                        fontSize: isMobile ? '0.75rem' : '0.875rem',
+                        minWidth: isMobile ? 'auto' : undefined,
+                        py: isMobile ? 0.5 : undefined,
                         '&:hover': {
                           borderColor: theme.palette.error.main,
                           color: theme.palette.error.main,
@@ -363,7 +412,7 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
 
         {/* Footer */}
         <Box sx={{
-          p: 2,
+          p: isMobile ? 1.5 : 2,
           borderTop: 1,
           borderColor: 'divider',
           bgcolor: theme.palette.background.paper
@@ -375,7 +424,8 @@ function FriendRequests({ open, onClose, onRequestCountChange }) {
             sx={{
               borderRadius: 6,
               textTransform: 'none',
-              fontWeight: 600
+              fontWeight: 600,
+              py: isMobile ? 1 : undefined
             }}
           >
             Close
