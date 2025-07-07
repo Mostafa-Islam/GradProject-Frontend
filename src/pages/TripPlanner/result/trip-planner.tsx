@@ -146,6 +146,9 @@ export default function TripPlanner() {
   const navigate = useNavigate();
   const [isSaving, setIsSaving] = useState(false);
 
+  // Determine if we're viewing from MyTrips (has ID) or from trip planner results (no ID)
+  const isFromMyTrips = Boolean(id);
+
   // Initialize data from either API or state
   useEffect(() => {
     const initializeData = async () => {
@@ -170,23 +173,35 @@ export default function TripPlanner() {
           }
 
           // Handle different possible response structures
-          let tripDetails, itinerary, destination;
+          let tripDetails, itinerary, destination, packingList, visaRequirements, currencyInfo, electricalInfo;
 
           if (response.data.data) {
             // Structure: { success: true, data: { tripDetails: {...}, tripPlan: {data: {...}}, destination: {...} } }
             tripDetails = response.data.data.tripDetails;
             itinerary = response.data.data.tripPlan?.data?.itinerary;
             destination = response.data.data.destination;
+            packingList = response.data.data.packingList;
+            visaRequirements = response.data.data.visaRequirements;
+            currencyInfo = response.data.data.currencyInfo;
+            electricalInfo = response.data.data.electricalInfo;
           } else if (response.data.tripDetails) {
             // Alternative structure: { tripDetails: {...}, itinerary: [...] }
             tripDetails = response.data.tripDetails;
             itinerary = response.data.itinerary;
             destination = response.data.destination;
+            packingList = response.data.packingList;
+            visaRequirements = response.data.visaRequirements;
+            currencyInfo = response.data.currencyInfo;
+            electricalInfo = response.data.electricalInfo;
           } else {
             // Direct structure: { tripDetails: {...}, itinerary: [...] }
             tripDetails = response.data;
             itinerary = response.data.itinerary;
             destination = response.data.destination;
+            packingList = response.data.packingList;
+            visaRequirements = response.data.visaRequirements;
+            currencyInfo = response.data.currencyInfo;
+            electricalInfo = response.data.electricalInfo;
           }
 
           // Validate required data
@@ -197,7 +212,7 @@ export default function TripPlanner() {
             throw new Error('Missing required trip data in API response');
           }
 
-          console.log('Extracted data:', { tripDetails, itinerary, destination });
+
 
           // Transform API response to match the expected format
           const transformedData: LocationState = {
@@ -234,8 +249,14 @@ export default function TripPlanner() {
               country: destination?.country || itinerary[0]?.activities[0]?.location?.country || 'Unknown',
               city: destination?.city || itinerary[0]?.activities[0]?.location?.city || 'Unknown',
               weather: destination?.weather
-            }
+            },
+            visaRequirements,
+            currencyInfo,
+            electricalInfo,
+            packingList
           };
+
+
 
           setTripData(transformedData);
         } else if (location.state) {
@@ -368,7 +389,8 @@ export default function TripPlanner() {
         tripPace: tripData.tripPlan.data.pace.toLowerCase(),
         places: places,
         destinationCountry: tripData.destination.country,
-        destinationCity: tripData.destination.city
+        destinationCity: tripData.destination.city,
+        packingList: tripData.packingList
       };
 
       const response = await tripService.createTrip(tripDataToSave);
@@ -396,6 +418,17 @@ export default function TripPlanner() {
       console.error('Error saving trip:', error);
       toast.error("Failed to save trip. Please try again.");
     }
+  };
+
+  const handlePackingListSave = (updatedPackingList: any) => {
+    // Update the trip data with the new packing list without refreshing the entire trip
+    setTripData(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        packingList: updatedPackingList
+      };
+    });
   };
 
   const currentDayActivities = tripData.tripPlan.data.itinerary.find((day) => day.day === selectedDay)?.activities || [];
@@ -436,7 +469,7 @@ export default function TripPlanner() {
                 </button>
               </div>
             </div>
-            {!id && (
+            {!isFromMyTrips && (
               <Button
                 onClick={handleSave}
                 size="sm"
@@ -707,6 +740,11 @@ export default function TripPlanner() {
       <PackingListModal
         isOpen={isPackingListModalOpen}
         onClose={() => setIsPackingListModalOpen(false)}
+        packingList={tripData.packingList}
+        tripId={id ? parseInt(id) : undefined}
+        userId={localStorage.getItem('id') || undefined}
+        onSave={handlePackingListSave}
+        showSaveButton={isFromMyTrips}
       />
     </div>
   );

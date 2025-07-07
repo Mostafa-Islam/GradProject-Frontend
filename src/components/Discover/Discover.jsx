@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { 
+import {
   Box, 
   CssBaseline, 
   ThemeProvider, 
@@ -9,7 +9,6 @@ import {
   Divider,
   Button,
   useMediaQuery,
-  Fab,
   Backdrop,
   CircularProgress
 } from '@mui/material';
@@ -18,7 +17,6 @@ import TrendingPlaces from './TrendingPlaces/TrendingPlaces';
 import RecommendedSection from "./Reccomended/ReccomendedSection";
 import Collage from "./Collage/Collage";
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import TravelingBanner from './banner/banner';
 // Enhanced theme with more personality
 const theme = createTheme({
@@ -108,7 +106,6 @@ const theme = createTheme({
 
 function Discover() {
   const [loading, setLoading] = useState(false);
-  const [showScrollTop, setShowScrollTop] = useState(false);
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   // Scroll to top on mount
@@ -116,22 +113,7 @@ function Discover() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  // Show/hide scroll to top button based on scroll position
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 500);
-    };
-    
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
-  };
 
   return (
     <ThemeProvider theme={theme}>
@@ -389,24 +371,7 @@ function Discover() {
         </Container>
       </Box>
       
-      {/* Scroll to Top Button */}
-      <Fab 
-        color="primary" 
-        size="medium" 
-        aria-label="scroll to top"
-        onClick={scrollToTop}
-        sx={{
-          position: 'fixed',
-          bottom: 20,
-          right: 20,
-          opacity: showScrollTop ? 1 : 0,
-          transition: 'opacity 0.3s',
-          pointerEvents: showScrollTop ? 'all' : 'none',
-          zIndex: 1000,
-        }}
-      >
-        <KeyboardArrowUpIcon />
-      </Fab>
+
       
       {/* Loading Overlay */}
       <Backdrop
